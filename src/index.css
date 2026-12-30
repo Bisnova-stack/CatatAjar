@@ -1,0 +1,337 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-document: "Times New Roman", "Liberation Serif", Georgia, Cambria, serif;
+
+  /* Cohesive Blue Identity + Warm Amber & Soft Ice-Slate Palette (No stark white) */
+  --color-canvas: #e6eef8;
+  --color-surface: #f2f6fc;
+  --color-surface-muted: #dce7f5;
+  --color-surface-subtle: #d3e1f4;
+  --color-surface-input: #ebf2fb;
+  --color-border-hairline: #bfd2ea;
+  --color-border-strong: #94b2d8;
+  --color-ink: #0f2440;
+  --color-ink-secondary: #334e6f;
+  --color-ink-muted: #4f6a8c;
+
+  /* Primary Brand: Deep Academic Navy & Royal Blue */
+  --color-navy: #0f294a;
+  --color-navy-hover: #173a66;
+  --color-accent: #1d4ed8;
+  --color-accent-hover: #1e40af;
+  --color-accent-soft: #d5e5fa;
+  --color-accent-border: #93b8ea;
+
+  /* Harmonious Secondary Pairing: Warm Amber Gold */
+  --color-amber-accent: #d97706;
+  --color-amber-soft: #fdecc8;
+  --color-amber-fg: #8a4b08;
+  --color-amber-border: #f2ca7e;
+
+  /* Semantic Status (Pastel high-contrast) */
+  --color-status-ok-bg: #d1f2e1;
+  --color-status-ok-fg: #0e5a36;
+  --color-status-warn-bg: #fdecc8;
+  --color-status-warn-fg: #8a4b08;
+  --color-status-err-bg: #fadad8;
+  --color-status-err-fg: #8b1e1e;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Enforce crisp tabular numerals on all tables, numbers, and NIP/NISN inputs */
+  table,
+  td,
+  th,
+  input[type="number"],
+  input[type="time"],
+  input[type="date"] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    transition-property: color, background-color, border-color, opacity, transform, box-shadow;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  button:not(:disabled),
+  a[href],
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid #1d4ed8;
+    outline-offset: 2px;
+  }
+
+  /* Hide harsh number spinners for cleaner inline spreadsheet entry */
+  input[type="number"].sheet-input::-webkit-outer-spin-button,
+  input[type="number"].sheet-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"].sheet-input {
+    -moz-appearance: textfield;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-document {
+  font-family: var(--font-document);
+}
+
+/* Soft styled scrollbars harmonizing with blue-slate surfaces */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-track {
+  background: #dce7f5;
+}
+::-webkit-scrollbar-thumb {
+  background: #9bb4d4;
+  border-radius: 6px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #6c8eb8;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    font-family: var(--font-document);
+  }
+}
+
+/* ============================================================================
+   CatatAjar Opening Splash Animations
+   ============================================================================ */
+@keyframes splashLogoPop {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.76);
+  }
+  58% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes splashLogoFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes splashShimmer {
+  0%, 28% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  42% {
+    opacity: 0.9;
+  }
+  72% {
+    transform: translateX(280px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(280px);
+    opacity: 0;
+  }
+}
+
+@keyframes splashPulseRing {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  30% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.58);
+  }
+}
+
+@keyframes splashRingSpin {
+  0% {
+    transform: rotate(-18deg) scale(0.86);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(342deg) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes splashOrbit {
+  0% {
+    transform: rotate(0deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(290deg);
+    opacity: 1;
+  }
+}
+
+@keyframes splashWordmarkRise {
+  0% {
+    opacity: 0;
+    transform: translateY(100%);
+    letter-spacing: 0.04em;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    letter-spacing: -0.03em;
+  }
+}
+
+@keyframes splashTaglineRise {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes splashProgressFill {
+  0% {
+    width: 0%;
+  }
+  40% {
+    width: 58%;
+  }
+  78% {
+    width: 86%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
+@keyframes splashAura {
+  0%, 100% {
+    opacity: 0.75;
+    transform: translate(-50%, -50%) scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+}
+
+@keyframes splashFadeIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+.splash-grid-fade {
+  animation: splashFadeIn 0.8s ease-out both;
+}
+
+.splash-aura {
+  animation: splashAura 2.4s ease-in-out infinite;
+}
+
+.splash-logo-pop {
+  animation: splashLogoPop 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.splash-logo-float {
+  animation: splashLogoFloat 2.6s ease-in-out 0.85s infinite;
+}
+
+.splash-shimmer {
+  animation: splashShimmer 2.1s cubic-bezier(0.4, 0, 0.2, 1) 0.25s both;
+}
+
+.splash-pulse-ring {
+  animation: splashPulseRing 1.45s cubic-bezier(0.16, 1, 0.3, 1) 0.45s both;
+}
+
+.splash-ring-spin {
+  animation: splashRingSpin 2.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.splash-orbit {
+  animation: splashOrbit 2.6s cubic-bezier(0.22, 1, 0.36, 1) 0.22s both;
+}
+
+.splash-wordmark-rise {
+  animation: splashWordmarkRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.46s both;
+}
+
+.splash-tagline-rise {
+  animation: splashTaglineRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.7s both;
+}
+
+.splash-bar-reveal {
+  animation: splashFadeIn 0.4s ease-out 0.78s both;
+}
+
+.splash-progress-fill {
+  animation: splashProgressFill 2.0s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+}
+
+.splash-status-fade {
+  animation: splashFadeIn 0.5s ease-out 0.9s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-grid-fade,
+  .splash-aura,
+  .splash-logo-pop,
+  .splash-logo-float,
+  .splash-shimmer,
+  .splash-pulse-ring,
+  .splash-ring-spin,
+  .splash-orbit,
+  .splash-wordmark-rise,
+  .splash-tagline-rise,
+  .splash-bar-reveal,
+  .splash-progress-fill,
+  .splash-status-fade {
+    animation: none !important;
+  }
+}
+
