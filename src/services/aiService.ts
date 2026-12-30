@@ -13,6 +13,23 @@ function cleanJsonString(raw: string): string {
   return trimmed;
 }
 
+const RETIRED_GEMINI_MODELS = new Set([
+  'gemini-2.5-flash',
+  'gemini-2.5-pro',
+  'gemini-2.0-flash',
+  'gemini-2.0-pro',
+  'gemini-2.0-flash-thinking',
+  'gemini-1.5-flash',
+  'gemini-1.5-pro',
+  'gemini-pro',
+]);
+
+export function resolveActiveGeminiModel(model?: string): string {
+  const cleaned = (model || '').trim().replace(/^models\//, '');
+  if (!cleaned || RETIRED_GEMINI_MODELS.has(cleaned)) return 'gemini-helium';
+  return cleaned;
+}
+
 async function requestStructuredJson<T>(config: AIConfig, systemPrompt: string, userPrompt: string): Promise<T> {
   const key = config.apiKey.trim();
   if (!key) {
@@ -22,8 +39,9 @@ async function requestStructuredJson<T>(config: AIConfig, systemPrompt: string, 
   let textOutput = '';
 
   if (config.provider === 'gemini') {
+    const activeModel = resolveActiveGeminiModel(config.model);
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-      config.model || 'gemini-2.5-flash',
+      activeModel,
     )}:generateContent?key=${encodeURIComponent(key)}`;
     const res = await fetch(endpoint, {
       method: 'POST',
@@ -32,14 +50,13 @@ async function requestStructuredJson<T>(config: AIConfig, systemPrompt: string, 
         systemInstruction: { parts: [{ text: systemPrompt }] },
         contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
         generationConfig: {
-          temperature: 0.4,
           responseMimeType: 'application/json',
         },
       }),
     });
     if (!res.ok) {
       const errBody = await res.text().catch(() => '');
-      throw new Error(`Gemini menolak permintaan (${res.status}). Periksa API key atau model Anda. ${errBody.slice(0, 120)}`);
+      throw new Error(`Gemini menolak permintaan (${res.status}). Periksa API key atau model Anda. ${errBody.slice(0, 160)}`);
     }
     const data = await res.json();
     textOutput = data?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
@@ -100,9 +117,10 @@ export async function testAIConnection(config: AIConfig): Promise<{ ok: boolean;
     );
     const latencyMs = Math.round(performance.now() - start);
     if (result) {
+      const modelLabel = config.provider === 'gemini' ? resolveActiveGeminiModel(config.model) : config.model;
       return {
         ok: true,
-        message: `Terhubung ke ${config.model} (${latencyMs} ms).`,
+        message: `Terhubung ke ${modelLabel} (${latencyMs} ms).`,
         latencyMs,
       };
     }
