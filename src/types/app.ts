@@ -393,7 +393,7 @@ export const CURRICULUM_PRESETS: Record<Exclude<CurriculumPresetId, 'custom'>, {
 export const AI_PROVIDER_MODELS: Record<AIProviderId, { label: string; models: string[]; keyUrl: string; guide: string }> = {
   gemini: {
     label: 'Google Gemini',
-    models: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash'],
+    models: ['gemini-helium', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen'],
     keyUrl: 'https://aistudio.google.com/apikey',
     guide: 'Buka Google AI Studio, masuk dengan akun Google Anda, klik "Create API Key", lalu salin kunci yang dimulai dengan AIza...',
   },
@@ -405,7 +405,7 @@ export const AI_PROVIDER_MODELS: Record<AIProviderId, { label: string; models: s
   },
   openrouter: {
     label: 'OpenRouter',
-    models: ['google/gemini-2.5-flash', 'openai/gpt-4o-mini', 'anthropic/claude-3.5-sonnet'],
+    models: ['google/gemini-3.5-flash-lite', 'openai/gpt-4o-mini', 'anthropic/claude-3.5-sonnet'],
     keyUrl: 'https://openrouter.ai/keys',
     guide: 'Masuk ke OpenRouter.ai, buka menu Keys, buat key baru (sk-or-...), pilih model gratis maupun berbayar dalam satu akun.',
   },
