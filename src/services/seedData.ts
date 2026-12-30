@@ -26,7 +26,7 @@ export function createEmptyDatabase(): AppDatabase {
       },
       ai: {
         provider: 'gemini',
-        model: 'gemini-2.5-flash',
+        model: 'gemini-helium',
         apiKey: '',
         lastTestedAt: null,
         lastTestStatus: 'idle',
@@ -80,7 +80,7 @@ export function createSampleDatabase(): AppDatabase {
       },
       ai: {
         provider: 'gemini',
-        model: 'gemini-2.5-flash',
+        model: 'gemini-helium',
         apiKey: '',
         lastTestedAt: null,
         lastTestStatus: 'idle',
