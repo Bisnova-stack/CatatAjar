@@ -1,6 +1,7 @@
 import { AppDatabase, CurriculumElement, LearningObjective } from '../types/app';
 import { stripScoresFromReportDescription } from '../utils/grades';
 import { createEmptyDatabase, createSampleDatabase } from './seedData';
+import { resolveActiveGeminiModel } from './aiService';
 
 const STORAGE_KEY = 'ruangajar_byos_db_v1';
 
@@ -60,7 +61,14 @@ function normalizeSettings(raw: Partial<AppDatabase['settings']> | undefined): A
     scaleMode: legacyObj.scaleMode ?? base.scaleMode,
     weights: { ...base.weights, ...(legacyObj.weights || {}) },
     profile: { ...base.profile, ...(legacyObj.profile || {}) },
-    ai: { ...base.ai, ...(legacyObj.ai || {}) },
+    ai: {
+      ...base.ai,
+      ...(legacyObj.ai || {}),
+      model:
+        (legacyObj.ai?.provider ?? base.ai.provider) === 'gemini'
+          ? resolveActiveGeminiModel(legacyObj.ai?.model)
+          : (legacyObj.ai?.model || base.ai.model),
+    },
     onboardingCompleted: Boolean(legacyObj.onboardingCompleted ?? base.onboardingCompleted),
     lastSyncedAt: legacyObj.lastSyncedAt ?? legacyObj.byos?.lastSyncedAt ?? base.lastSyncedAt,
   };
