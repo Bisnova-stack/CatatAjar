@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppDatabase, NavRoute, ToastMessage } from './types/app';
 import { SyncState, loadDatabase, saveDatabaseLocal } from './services/storageService';
 import {
+  CloudSyncError,
   SessionBundle,
   TursoSyncScheduler,
   applyPullPayload,
@@ -32,6 +33,7 @@ import { OnboardingPage } from './modules/OnboardingPage';
 import { AdminView } from './modules/AdminView';
 import { OpeningSplash, SplashStatusKind } from './components/OpeningSplash';
 import { resetDashboardGuideForUser } from './components/GettingStartedGuide';
+import { ExpiredAccountModal } from './components/ExpiredAccountModal';
 import { queuePWAPromptAfterOnboarding } from './hooks/usePWAInstall';
 import { createEmptyDatabase } from './services/seedData';
 import { cn } from './components/ui/primitives';
@@ -213,7 +215,14 @@ export default function App() {
           debounceMs: 2500,
           onStateChange: (state, err) => {
             setSyncState(state === 'saved_cloud' ? 'saved_cloud' : state === 'error' ? 'error' : state);
-            if (state === 'error' && err) notify(err.message, 'error');
+            if (state === 'error' && err) {
+              if (err instanceof CloudSyncError && err.code === 'SUBSCRIPTION_EXPIRED') {
+                setCloudSession((prev) =>
+                  prev ? { ...prev, subscription: { ...prev.subscription, status: 'expired' } } : prev,
+                );
+              }
+              notify(err.message, 'error');
+            }
           },
         });
         if (cachedMatchesUser && cached.pending) scheduler.hydratePending(cached.pending);
@@ -449,6 +458,35 @@ export default function App() {
     [cloudSession, notify],
   );
 
+  const checkSessionExpired = useCallback((session: SessionBundle | null): boolean => {
+    if (!session || isAuthorizedAdminSession(session)) return false;
+    const sub = session.subscription;
+    if (!sub) return false;
+    if (sub.status !== 'active') return true;
+    if (sub.validUntil) {
+      const expiryMs = Date.parse(sub.validUntil);
+      if (!Number.isNaN(expiryMs) && expiryMs <= Date.now()) return true;
+    }
+    return false;
+  }, []);
+
+  const isAccountExpired = checkSessionExpired(cloudSession);
+
+  const handleRefreshSessionStatus = useCallback(async (): Promise<boolean> => {
+    try {
+      const fresh = await fetchCurrentSession();
+      setCloudSession(fresh);
+      const stillExpired = checkSessionExpired(fresh);
+      if (!stillExpired) {
+        notify('Masa aktif akun Anda telah aktif kembali. Selamat mengajar!', 'success');
+      }
+      return !stillExpired;
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Gagal memeriksa status akun.', 'error');
+      return false;
+    }
+  }, [checkSessionExpired, notify]);
+
   const handleSplashComplete = useCallback(() => {
     setShowSplash(false);
   }, []);
@@ -598,6 +636,13 @@ export default function App() {
 
       {toastStack}
       </AppShell>
+      {isAccountExpired && cloudSession ? (
+        <ExpiredAccountModal
+          session={cloudSession}
+          onRefreshStatus={handleRefreshSessionStatus}
+          onLogout={() => void handleReturnHome()}
+        />
+      ) : null}
       {splashOverlay}
     </>
   );
