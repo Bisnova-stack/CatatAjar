@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CATATAJAR_LOGO_SRC } from './ui/BrandLogo';
+import { AnimatedBrandLogoSvg } from './ui/AnimatedBrandLogoSvg';
 
 export type SplashStatusKind = 'checking' | 'google_ready' | 'demo_ready' | 'guest_ready';
 
@@ -12,8 +12,9 @@ interface OpeningSplashProps {
   onComplete: () => void;
 }
 
-const MIN_DURATION_MS = 2350;
-const REDUCED_DURATION_MS = 650;
+/** Total durasi storyboard: 3.5 detik (+ sedikit jeda nyaman sebelum fade-out) */
+const MIN_DURATION_MS = 3550;
+const REDUCED_DURATION_MS = 700;
 const EXIT_TRANSITION_MS = 460;
 const SKIP_ENABLE_MS = 380;
 
@@ -26,7 +27,6 @@ export const OpeningSplash: React.FC<OpeningSplashProps> = ({ authReady, statusK
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   });
 
-  // Kunci scroll latar belakang selama opening splash aktif
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -47,7 +47,6 @@ export const OpeningSplash: React.FC<OpeningSplashProps> = ({ authReady, statusK
     };
   }, [reducedMotion]);
 
-  // Mulai animasi keluar begitu durasi minimum & pengecekan sesi selesai
   useEffect(() => {
     if (exiting) return;
     if (minElapsed && authReady) {
@@ -82,136 +81,43 @@ export const OpeningSplash: React.FC<OpeningSplashProps> = ({ authReady, statusK
       aria-label="Memuat aplikasi CatatAjar"
       onClick={handleSkip}
       className={`fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden select-none transition-all duration-[460ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        exiting ? 'opacity-0 scale-[1.035] pointer-events-none' : 'opacity-100 scale-100'
+        exiting ? 'opacity-0 scale-[1.03] pointer-events-none' : 'opacity-100 scale-100'
       }`}
       style={{
-        background:
-          'radial-gradient(circle at 50% 38%, #163C6F 0%, #0F294A 48%, #091B32 100%)',
+        background: 'radial-gradient(circle at 50% 42%, #112E56 0%, #0B1F3A 56%, #071426 100%)',
       }}
     >
-      {/* Subtle architectural academic grid texture */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.09] splash-grid-fade"
-        style={{
-          backgroundImage:
-            'linear-gradient(to right, #93B8EA 1px, transparent 1px), linear-gradient(to bottom, #93B8EA 1px, transparent 1px)',
-          backgroundSize: '48px 48px',
-          maskImage: 'radial-gradient(circle at center, black 10%, transparent 72%)',
-          WebkitMaskImage: 'radial-gradient(circle at center, black 10%, transparent 72%)',
-        }}
-      />
-
-      {/* Ambient royal blue + subtle warm amber aura behind emblem */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-[44%] h-[360px] w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-full splash-aura"
-        style={{
-          background:
-            'radial-gradient(circle, rgba(29, 120, 248, 0.42) 0%, rgba(29, 78, 216, 0.16) 44%, rgba(217, 119, 6, 0.08) 65%, transparent 78%)',
-          filter: 'blur(18px)',
-        }}
-      />
-
-      {/* Centerpiece Emblem Choreography */}
-      <div className="relative z-10 flex flex-col items-center px-6">
-        <div className="relative flex h-44 w-44 sm:h-48 sm:w-48 items-center justify-center">
-          {/* Outer expanding blueprint ring */}
-          <svg
-            viewBox="0 0 200 200"
-            className="pointer-events-none absolute inset-0 h-full w-full splash-ring-spin"
-            aria-hidden="true"
-          >
-            <circle
-              cx="100"
-              cy="100"
-              r="90"
-              fill="none"
-              stroke="rgba(147, 184, 234, 0.22)"
-              strokeWidth="1"
-              strokeDasharray="4 6"
-            />
-            <circle
-              cx="100"
-              cy="100"
-              r="82"
-              fill="none"
-              stroke="url(#catatajarArcGrad)"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeDasharray="135 385"
-              className="splash-arc-draw"
-            />
-            <defs>
-              <linearGradient id="catatajarArcGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#60A5FA" />
-                <stop offset="55%" stopColor="#3B82F6" />
-                <stop offset="100%" stopColor="#F59E0B" />
-              </linearGradient>
-            </defs>
-          </svg>
-
-          {/* Expanding pulse ripple */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute h-28 w-28 sm:h-32 sm:w-32 rounded-[32px] border border-[#60A5FA]/50 splash-pulse-ring"
+      {/* Frameless Animated Logo Stage */}
+      <div className="ca-splash-stage relative z-10 flex flex-col items-center px-6">
+        <div className="relative flex h-44 w-52 sm:h-52 sm:w-60 items-center justify-center">
+          <AnimatedBrandLogoSvg
+            mode={reducedMotion ? 'static' : 'intro'}
+            navyColor="#00358a"
+            accentColor="#0172ef"
+            className="h-40 w-48 sm:h-48 sm:w-56 [filter:drop-shadow(0_0_1.5px_rgba(240,246,255,0.95))_drop-shadow(0_0_1.5px_rgba(240,246,255,0.95))_drop-shadow(0_10px_28px_rgba(1,114,239,0.28))]"
           />
-
-          {/* Orbiting warm amber spark */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 splash-orbit">
-            <span className="absolute left-1/2 top-[6px] h-2 w-2 -translate-x-1/2 rounded-full bg-[#FBBF24] shadow-[0_0_12px_2px_rgba(251,191,36,0.75)]" />
-          </div>
-
-          {/* Logo Container Card with shimmer sweep */}
-          <div className="relative flex h-28 w-28 sm:h-32 sm:w-32 items-center justify-center overflow-hidden rounded-[28px] border border-[#B2CCF0]/90 bg-[#EBF2FB] p-3 shadow-[0_22px_55px_-12px_rgba(5,18,38,0.8),0_0_0_1px_rgba(255,255,255,0.28)_inset] splash-logo-pop">
-            <img
-              src={CATATAJAR_LOGO_SRC}
-              alt="Logo CatatAjar"
-              draggable={false}
-              className="relative z-10 h-full w-full object-contain mix-blend-multiply splash-logo-float"
-            />
-            {/* Diagonal light sheen sweep */}
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute -inset-y-6 -left-16 z-20 w-12 rotate-[24deg] bg-gradient-to-r from-transparent via-[#EBF2FB]/85 to-transparent splash-shimmer"
-            />
-          </div>
         </div>
 
-        {/* Brand Wordmark Reveal */}
-        <div className="mt-5 overflow-hidden text-center">
-          <h1 className="text-[34px] sm:text-[40px] font-bold tracking-[-0.03em] leading-none text-[#F0F6FF] splash-wordmark-rise">
-            <span>Catat</span>
-            <span className="bg-gradient-to-r from-[#60A5FA] via-[#93C5FD] to-[#FCD34D] bg-clip-text text-transparent">
+        {/* Fase 4: Masking Reveal "CatatAjar" (2.5s – 3.5s) */}
+        <div className="mt-3 overflow-hidden px-2 py-1 text-center">
+          <h1 className="ca-wordmark-reveal text-[38px] sm:text-[46px] tracking-[-0.025em] leading-none">
+            <span className="font-medium text-[#E6EEF8]">Catat</span>
+            <span className="font-bold text-[#0172ef] drop-shadow-[0_0_18px_rgba(1,114,239,0.35)]">
               Ajar
             </span>
           </h1>
         </div>
 
-        {/* Tagline Reveal */}
-        <p className="mt-2.5 text-center text-xs sm:text-[13px] font-medium tracking-[0.14em] uppercase text-[#B4CAE6] splash-tagline-rise">
+        <p className="ca-tagline-reveal mt-2.5 text-center text-xs sm:text-[13px] font-medium tracking-[0.14em] uppercase text-[#B4CAE6]">
           Administrasi Guru Mata Pelajaran
         </p>
 
-        {/* Sleek Progress Track */}
-        <div className="mt-7 w-56 sm:w-64 overflow-hidden rounded-full bg-[#1C406E]/80 h-[3px] splash-bar-reveal">
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-[#3B82F6] via-[#60A5FA] to-[#F59E0B] splash-progress-fill"
-            style={
-              reducedMotion
-                ? { width: '100%' }
-                : undefined
-            }
-          />
-        </div>
-
-        {/* Live Session Status */}
-        <p className="mt-3 text-center text-[11px] sm:text-xs font-medium text-[#A9C2E2] splash-status-fade min-h-[18px]">
+        <p className="ca-tagline-reveal mt-5 text-center text-[11px] sm:text-xs font-medium text-[#9DB8DC] min-h-[18px]">
           {statusText}
         </p>
       </div>
 
-      {/* Subtle Bottom Skip Hint */}
+      {/* Subtle Bottom Skip Button */}
       <button
         type="button"
         onClick={(e) => {
