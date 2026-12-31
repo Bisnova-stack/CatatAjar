@@ -1,0 +1,461 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-document: "Times New Roman", "Liberation Serif", Georgia, Cambria, serif;
+
+  /* Cohesive Blue Identity + Warm Amber & Soft Ice-Slate Palette (No stark white) */
+  --color-canvas: #e6eef8;
+  --color-surface: #f2f6fc;
+  --color-surface-muted: #dce7f5;
+  --color-surface-subtle: #d3e1f4;
+  --color-surface-input: #ebf2fb;
+  --color-border-hairline: #bfd2ea;
+  --color-border-strong: #94b2d8;
+  --color-ink: #0f2440;
+  --color-ink-secondary: #334e6f;
+  --color-ink-muted: #4f6a8c;
+
+  /* Primary Brand: Deep Academic Navy & Royal Blue */
+  --color-navy: #0f294a;
+  --color-navy-hover: #173a66;
+  --color-accent: #1d4ed8;
+  --color-accent-hover: #1e40af;
+  --color-accent-soft: #d5e5fa;
+  --color-accent-border: #93b8ea;
+
+  /* Harmonious Secondary Pairing: Warm Amber Gold */
+  --color-amber-accent: #d97706;
+  --color-amber-soft: #fdecc8;
+  --color-amber-fg: #8a4b08;
+  --color-amber-border: #f2ca7e;
+
+  /* Semantic Status (Pastel high-contrast) */
+  --color-status-ok-bg: #d1f2e1;
+  --color-status-ok-fg: #0e5a36;
+  --color-status-warn-bg: #fdecc8;
+  --color-status-warn-fg: #8a4b08;
+  --color-status-err-bg: #fadad8;
+  --color-status-err-fg: #8b1e1e;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Enforce crisp tabular numerals on all tables, numbers, and NIP/NISN inputs */
+  table,
+  td,
+  th,
+  input[type="number"],
+  input[type="time"],
+  input[type="date"] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    transition-property: color, background-color, border-color, opacity, transform, box-shadow;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  button:not(:disabled),
+  a[href],
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid #1d4ed8;
+    outline-offset: 2px;
+  }
+
+  /* Hide harsh number spinners for cleaner inline spreadsheet entry */
+  input[type="number"].sheet-input::-webkit-outer-spin-button,
+  input[type="number"].sheet-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"].sheet-input {
+    -moz-appearance: textfield;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-document {
+  font-family: var(--font-document);
+}
+
+/* Soft styled scrollbars harmonizing with blue-slate surfaces */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-track {
+  background: #dce7f5;
+}
+::-webkit-scrollbar-thumb {
+  background: #9bb4d4;
+  border-radius: 6px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #6c8eb8;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    font-family: var(--font-document);
+  }
+}
+
+/* ============================================================================
+   CatatAjar 4-Phase Logo Animation (Total: 3.5s)
+   Easing utama: cubic-bezier(0.22, 1, 0.36, 1)
+   1. Buku Terbuka (0.0s – 0.8s)
+   2. Pena Mencatat + Shimmer (0.8s – 1.8s)
+   3. Topi Toga & Penyatuan + Pendulum Rumbai (1.8s – 2.5s)
+   4. Identitas "CatatAjar" Mask Reveal (2.5s – 3.5s)
+   ============================================================================ */
+
+/* --- Phase 1: Book cover expand + pages flip open with soft bounce --- */
+@keyframes caBookCoverExpand {
+  0% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes caBookLeftOpen {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) rotate(16deg) scaleY(0.18);
+  }
+  20% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 1;
+    transform: translateY(-6px) rotate(-2.4deg) scaleY(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg) scaleY(1);
+  }
+}
+
+@keyframes caBookRightOpen {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) rotate(-16deg) scaleY(0.18);
+  }
+  20% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 1;
+    transform: translateY(-6px) rotate(2.4deg) scaleY(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg) scaleY(1);
+  }
+}
+
+/* --- Phase 2: Pen slide-in from top-right & fast writing wiggle --- */
+@keyframes caPenWriteSeq {
+  0% {
+    opacity: 0;
+    transform: translate(195px, -210px) rotate(14deg) scale(0.92);
+  }
+  12% {
+    opacity: 1;
+  }
+  /* Arrives & nib touches center fold (~1.16s out of 1.0s segment = 36%) */
+  36% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+  /* Fast crisp writing strokes (1.16s – 1.76s) */
+  46% {
+    transform: translate(-10px, -4px) rotate(-5.5deg);
+  }
+  56% {
+    transform: translate(12px, 1px) rotate(4.2deg);
+  }
+  66% {
+    transform: translate(-13px, -5px) rotate(-5deg);
+  }
+  76% {
+    transform: translate(10px, 2px) rotate(3.6deg);
+  }
+  86% {
+    transform: translate(-5px, -2px) rotate(-2deg);
+  }
+  /* Settles upright at 1.80s */
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+}
+
+/* Subtle white shimmer on pen accent gaps & book edges */
+@keyframes caShimmerSweep {
+  0% {
+    opacity: 0;
+    stroke-dasharray: 28 100;
+    stroke-dashoffset: 30;
+  }
+  16% {
+    opacity: 0.95;
+  }
+  78% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    stroke-dasharray: 28 100;
+    stroke-dashoffset: -105;
+  }
+}
+
+/* --- Phase 3: Cap pop-up from behind pen + gravity pendulum tassel swing --- */
+@keyframes caCapBasePop {
+  0% {
+    opacity: 0;
+    transform: translateY(58px) scale(0.84);
+  }
+  18% {
+    opacity: 1;
+  }
+  76% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes caCapTopPop {
+  0% {
+    opacity: 0;
+    transform: translateY(72px) scale(0.82);
+  }
+  20% {
+    opacity: 1;
+  }
+  74% {
+    opacity: 1;
+    transform: translateY(-8px) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes caTasselSwing {
+  0% {
+    opacity: 0;
+    transform: translateY(62px) rotate(-26deg);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(-4px) rotate(19deg);
+  }
+  38% {
+    opacity: 1;
+    transform: translateY(0) rotate(-13deg);
+  }
+  58% {
+    opacity: 1;
+    transform: translateY(0) rotate(7.5deg);
+  }
+  76% {
+    opacity: 1;
+    transform: translateY(0) rotate(-3.5deg);
+  }
+  90% {
+    opacity: 1;
+    transform: translateY(0) rotate(1.2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg);
+  }
+}
+
+/* --- Phase 4: Logo lift + "CatatAjar" masked reveal (2.5s – 3.5s) --- */
+@keyframes caStageLift {
+  0% {
+    transform: translateY(24px);
+  }
+  100% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes caTextMaskReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(108%);
+    clip-path: inset(0 0 100% 0);
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0%);
+    clip-path: inset(0 0 0% 0);
+  }
+}
+
+@keyframes caTaglineFade {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* --- Spinner mode (looping Phase 2: pen writing on open book) --- */
+@keyframes caPenWriteLoop {
+  0%, 100% {
+    transform: translate(-11px, -4px) rotate(-5.5deg);
+  }
+  25% {
+    transform: translate(9px, 1px) rotate(3.8deg);
+  }
+  50% {
+    transform: translate(-12px, -5px) rotate(-5deg);
+  }
+  75% {
+    transform: translate(11px, 2px) rotate(4.2deg);
+  }
+}
+
+/* Bind intro keyframes */
+.ca-logo-intro #book-cover {
+  transform-box: view-box;
+  transform-origin: 467px 674px;
+  animation: caBookCoverExpand 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.02s both;
+}
+
+.ca-logo-intro #book-left-page {
+  transform-box: view-box;
+  transform-origin: 400px 616px;
+  animation: caBookLeftOpen 0.56s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both;
+}
+
+.ca-logo-intro #book-right-page {
+  transform-box: view-box;
+  transform-origin: 464px 665px;
+  animation: caBookRightOpen 0.56s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
+}
+
+.ca-logo-intro #pen {
+  transform-box: view-box;
+  transform-origin: 424px 631px;
+  animation: caPenWriteSeq 1.02s cubic-bezier(0.22, 1, 0.36, 1) 0.8s both;
+}
+
+.ca-logo-intro .ca-pen-shimmer path,
+.ca-logo-intro .ca-book-shimmer path {
+  fill: none;
+  animation: caShimmerSweep 0.68s cubic-bezier(0.22, 1, 0.36, 1) 1.14s both;
+}
+
+.ca-logo-intro #cap-base {
+  transform-box: view-box;
+  transform-origin: 345px 400px;
+  animation: caCapBasePop 0.44s cubic-bezier(0.22, 1, 0.36, 1) 1.8s both;
+}
+
+.ca-logo-intro #cap-top {
+  transform-box: view-box;
+  transform-origin: 468px 200px;
+  animation: caCapTopPop 0.48s cubic-bezier(0.22, 1, 0.36, 1) 1.82s both;
+}
+
+.ca-logo-intro #cap-tassel {
+  transform-box: view-box;
+  transform-origin: 808.5px 225px;
+  animation: caTasselSwing 0.68s cubic-bezier(0.22, 1, 0.36, 1) 1.86s both;
+}
+
+.ca-splash-stage {
+  animation: caStageLift 0.56s cubic-bezier(0.22, 1, 0.36, 1) 2.5s both;
+}
+
+.ca-wordmark-reveal {
+  animation: caTextMaskReveal 0.64s cubic-bezier(0.22, 1, 0.36, 1) 2.56s both;
+}
+
+.ca-tagline-reveal {
+  animation: caTaglineFade 0.5s cubic-bezier(0.22, 1, 0.36, 1) 2.94s both;
+}
+
+/* Bind spinner mode (Fase 2 loop) */
+.ca-logo-spinner #cap {
+  opacity: 0;
+}
+
+.ca-logo-spinner #pen {
+  transform-box: view-box;
+  transform-origin: 424px 631px;
+  animation: caPenWriteLoop 0.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.ca-logo-spinner .ca-pen-shimmer path,
+.ca-logo-spinner .ca-book-shimmer path {
+  fill: none;
+  animation: caShimmerSweep 0.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ca-logo-intro #book-cover,
+  .ca-logo-intro #book-left-page,
+  .ca-logo-intro #book-right-page,
+  .ca-logo-intro #pen,
+  .ca-logo-intro .ca-pen-shimmer path,
+  .ca-logo-intro .ca-book-shimmer path,
+  .ca-logo-intro #cap-base,
+  .ca-logo-intro #cap-top,
+  .ca-logo-intro #cap-tassel,
+  .ca-logo-spinner #pen,
+  .ca-logo-spinner .ca-pen-shimmer path,
+  .ca-logo-spinner .ca-book-shimmer path,
+  .ca-splash-stage,
+  .ca-wordmark-reveal,
+  .ca-tagline-reveal {
+    animation: none !important;
+  }
+}
+

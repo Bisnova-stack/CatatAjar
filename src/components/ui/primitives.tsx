@@ -1,0 +1,411 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronDown, MoreHorizontal, Trash2, X } from 'lucide-react';
+
+export function cn(...classes: Array<string | false | null | undefined>): string {
+  return classes.filter(Boolean).join(' ');
+}
+
+interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'ai';
+  size?: 'sm' | 'md';
+}
+
+export const Button: React.FC<ButtonProps> = ({
+  variant = 'secondary',
+  size = 'md',
+  className,
+  type = 'button',
+  ...props
+}) => {
+  const base =
+    'inline-flex items-center justify-center gap-1.5 font-medium rounded-lg whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed';
+  const sizes = {
+    sm: 'text-xs px-3 py-1.5 min-h-[36px]',
+    md: 'text-sm px-4 py-2 min-h-[40px]',
+  };
+  const variants = {
+    primary: 'bg-[#1D4ED8] text-[#F0F6FF] hover:bg-[#1E40AF] shadow-xs',
+    secondary: 'bg-[#E4EDF9] text-[#0F2440] border border-[#94B2D8] hover:bg-[#D5E3F6] hover:border-[#6E92BE]',
+    ghost: 'bg-transparent text-[#334E6F] hover:bg-[#D6E4F7] hover:text-[#0F2440]',
+    danger: 'bg-[#FADAD8]/75 text-[#8B1E1E] border border-[#EEA4A0] hover:bg-[#FADAD8]',
+    ai: 'bg-[#FDECC8] text-[#8A4B08] border border-[#EAB85D] hover:bg-[#FCE0A6]',
+  };
+  return <button type={type} className={cn(base, sizes[size], variants[variant], className)} {...props} />;
+};
+
+export type BadgeTone = 'emerald' | 'amber' | 'rose' | 'blue' | 'slate';
+
+export const StatusBadge: React.FC<{
+  tone?: BadgeTone;
+  children: React.ReactNode;
+  className?: string;
+}> = ({ tone = 'slate', children, className }) => {
+  const tones: Record<BadgeTone, string> = {
+    emerald: 'bg-[#D1F2E1] text-[#0E5A36] border-[#86D9B1]',
+    amber: 'bg-[#FDECC8] text-[#8A4B08] border-[#F2CA7E]',
+    rose: 'bg-[#FADAD8] text-[#8B1E1E] border-[#EEA4A0]',
+    blue: 'bg-[#D5E5FA] text-[#133C8A] border-[#93B8EA]',
+    slate: 'bg-[#DCE7F5] text-[#334E6F] border-[#B2C8E4]',
+  };
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap shrink-0 tabular-nums',
+        tones[tone],
+        className,
+      )}
+    >
+      {children}
+    </span>
+  );
+};
+
+export const Card: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ className, ...props }) => (
+  <div
+    className={cn('rounded-xl border border-[#BFD2EA] bg-[#F2F6FC] shadow-[0_1px_2px_rgba(15,41,74,0.05)]', className)}
+    {...props}
+  />
+);
+
+export const Input: React.FC<React.InputHTMLAttributes<HTMLInputElement>> = ({ className, ...props }) => (
+  <input
+    className={cn(
+      'w-full rounded-lg border border-[#94B2D8] bg-[#EBF2FB] px-3 py-2 text-sm text-[#0F2440] placeholder:text-[#647E9E] min-h-[40px] hover:border-[#6E92BE] focus:border-[#1D4ED8] focus:bg-[#F5F9FF] focus:ring-2 focus:ring-[#1D4ED8]/20 focus:outline-none disabled:bg-[#DCE7F5] disabled:text-[#4F6A8C] disabled:border-[#B2C8E4]',
+      className,
+    )}
+    {...props}
+  />
+);
+
+export const Select: React.FC<React.SelectHTMLAttributes<HTMLSelectElement>> = ({ className, children, ...props }) => (
+  <select
+    className={cn(
+      'w-full rounded-lg border border-[#94B2D8] bg-[#EBF2FB] px-3 py-2 text-sm text-[#0F2440] min-h-[40px] hover:border-[#6E92BE] focus:border-[#1D4ED8] focus:bg-[#F5F9FF] focus:ring-2 focus:ring-[#1D4ED8]/20 focus:outline-none disabled:bg-[#DCE7F5] disabled:text-[#4F6A8C]',
+      className,
+    )}
+    {...props}
+  >
+    {children}
+  </select>
+);
+
+export const Textarea: React.FC<React.TextareaHTMLAttributes<HTMLTextAreaElement>> = ({ className, ...props }) => (
+  <textarea
+    className={cn(
+      'w-full rounded-lg border border-[#94B2D8] bg-[#EBF2FB] px-3 py-2 text-sm text-[#0F2440] placeholder:text-[#647E9E] hover:border-[#6E92BE] focus:border-[#1D4ED8] focus:bg-[#F5F9FF] focus:ring-2 focus:ring-[#1D4ED8]/20 focus:outline-none leading-relaxed',
+      className,
+    )}
+    {...props}
+  />
+);
+
+export const Field: React.FC<{
+  label: string;
+  hint?: string;
+  required?: boolean;
+  children: React.ReactNode;
+  className?: string;
+}> = ({ label, hint, required, children, className }) => (
+  <label className={cn('block space-y-1.5', className)}>
+    <span className="flex items-center justify-between text-xs font-medium text-[#243D5C]">
+      <span>
+        {label}
+        {required ? <span className="text-[#B91C1C] ml-0.5">*</span> : null}
+      </span>
+      {hint ? <span className="font-normal text-[#4F6A8C]">{hint}</span> : null}
+    </span>
+    {children}
+  </label>
+);
+
+export interface TabItem {
+  id: string;
+  label: string;
+  count?: number;
+}
+
+export const SegmentedTabs: React.FC<{
+  tabs: TabItem[];
+  active: string;
+  onChange: (id: string) => void;
+  className?: string;
+}> = ({ tabs, active, onChange, className }) => (
+  <div
+    role="tablist"
+    className={cn(
+      'inline-flex items-center gap-1 rounded-lg border border-[#B2C8E4] bg-[#D3E1F4] p-1 overflow-x-auto max-w-full',
+      className,
+    )}
+  >
+    {tabs.map((tab) => {
+      const isActive = tab.id === active;
+      return (
+        <button
+          key={tab.id}
+          role="tab"
+          type="button"
+          aria-selected={isActive}
+          onClick={() => onChange(tab.id)}
+          className={cn(
+            'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 min-h-[34px]',
+            isActive
+              ? 'bg-[#1D4ED8] text-[#F0F6FF] shadow-xs font-semibold'
+              : 'text-[#2C4768] hover:bg-[#E4EDF9] hover:text-[#0F2440]',
+          )}
+        >
+          <span>{tab.label}</span>
+          {typeof tab.count === 'number' ? (
+            <span className={cn('font-mono tabular-nums text-[11px]', isActive ? 'text-[#FDE68A]' : 'text-[#4F6A8C]')}>
+              {tab.count}
+            </span>
+          ) : null}
+        </button>
+      );
+    })}
+  </div>
+);
+
+export const Drawer: React.FC<{
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  subtitle?: string;
+  widthClass?: string;
+  footer?: React.ReactNode;
+  children: React.ReactNode;
+}> = ({ open, onClose, title, subtitle, widthClass = 'max-w-xl', footer, children }) => {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="fixed inset-0 bg-[#0F2440]/45 backdrop-blur-[1px]" onClick={onClose} />
+      <div
+        className={cn(
+          'relative z-10 flex h-full w-full flex-col bg-[#F2F6FC] border-l border-[#94B2D8] shadow-2xl',
+          widthClass,
+        )}
+      >
+        <div className="flex items-start justify-between gap-4 border-b border-[#BFD2EA] bg-[#DCE7F5] px-6 py-4">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-[#0F2440] truncate">{title}</h2>
+            {subtitle ? <p className="text-xs text-[#4F6A8C] mt-0.5">{subtitle}</p> : null}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup panel"
+            className="rounded-lg p-2 text-[#334E6F] hover:bg-[#CFDFF3] hover:text-[#0F2440]"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+        {footer ? (
+          <div className="flex items-center justify-end gap-2 border-t border-[#BFD2EA] bg-[#DCE7F5] px-6 py-3.5">
+            {footer}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+};
+
+export const ActionMenu: React.FC<{
+  items: Array<{ label: string; onClick: () => void; danger?: boolean; disabled?: boolean }>;
+  label?: string;
+  compact?: boolean;
+}> = ({ items, label = 'Aksi lainnya', compact = false }) => {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onOutside = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onOutside);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative inline-flex">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-label={label}
+        aria-expanded={open}
+        className={cn(
+          'inline-flex items-center justify-center rounded-lg text-[#334E6F] hover:bg-[#D6E4F7] hover:text-[#0F2440]',
+          compact ? 'h-8 w-8 border border-[#B2C8E4] bg-[#EBF2FB]' : 'h-10 w-10 border border-[#94B2D8] bg-[#E4EDF9] hover:bg-[#D5E3F6]',
+        )}
+      >
+        <MoreHorizontal className="h-4 w-4" />
+      </button>
+      {open ? (
+        <div className="absolute right-0 top-full mt-1.5 w-52 rounded-lg border border-[#94B2D8] bg-[#F2F6FC] py-1 shadow-lg z-30">
+          {items.map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              disabled={item.disabled}
+              onClick={() => {
+                setOpen(false);
+                item.onClick();
+              }}
+              className={cn(
+                'flex w-full items-center px-3.5 py-2 text-left text-xs font-medium disabled:opacity-50',
+                item.danger ? 'text-[#8B1E1E] hover:bg-[#FADAD8]' : 'text-[#243D5C] hover:bg-[#DCE7F5]',
+              )}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+};
+
+export const Accordion: React.FC<{
+  title: string;
+  subtitle?: string;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+}> = ({ title, subtitle, defaultOpen = false, children }) => {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className="border-t border-[#BFD2EA] pt-4">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center justify-between text-left py-1.5 rounded-md hover:bg-[#E4EDF9]/70 px-2 -mx-2"
+      >
+        <div>
+          <span className="text-sm font-semibold text-[#0F2440]">{title}</span>
+          {subtitle ? <span className="ml-2 text-xs text-[#4F6A8C]">{subtitle}</span> : null}
+        </div>
+        <ChevronDown className={cn('h-4 w-4 text-[#4F6A8C]', open && 'rotate-180')} />
+      </button>
+      {open ? <div className="pt-3">{children}</div> : null}
+    </div>
+  );
+};
+
+export const EmptyState: React.FC<{
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}> = ({ icon, title, description, actionLabel, onAction }) => (
+  <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#94B2D8] bg-[#EDF3FB] px-6 py-12 text-center">
+    <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-lg bg-[#D5E5FA] text-[#1D4ED8] border border-[#93B8EA]">
+      {icon}
+    </div>
+    <h3 className="text-sm font-semibold text-[#0F2440]">{title}</h3>
+    <p className="mt-1 max-w-sm text-sm text-[#4F6A8C] leading-relaxed">{description}</p>
+    {actionLabel && onAction ? (
+      <div className="mt-4">
+        <Button variant="primary" size="sm" onClick={onAction}>
+          {actionLabel}
+        </Button>
+      </div>
+    ) : null}
+  </div>
+);
+
+export const ConfirmBar: React.FC<{
+  title?: string;
+  message: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}> = ({
+  title = 'Konfirmasi Hapus',
+  message,
+  confirmLabel = 'Hapus',
+  cancelLabel = 'Batal',
+  onConfirm,
+  onCancel,
+}) => {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCancel();
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [onCancel]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="confirm-modal-title"
+      aria-describedby="confirm-modal-desc"
+    >
+      <div
+        className="fixed inset-0 bg-[#0F2440]/45 backdrop-blur-[1px]"
+        onClick={onCancel}
+        aria-hidden="true"
+      />
+      <div className="relative z-10 w-full max-w-md rounded-xl border border-[#94B2D8] bg-[#F2F6FC] shadow-2xl overflow-hidden">
+        <div className="flex items-start gap-3.5 px-6 pt-5 pb-4">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#FADAD8] text-[#8B1E1E] border border-[#EEA4A0]">
+            <Trash2 className="h-4 w-4" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h3 id="confirm-modal-title" className="text-base font-semibold text-[#0F2440] leading-snug">
+              {title}
+            </h3>
+            <p id="confirm-modal-desc" className="mt-1.5 text-sm text-[#334E6F] leading-relaxed">
+              {message}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onCancel}
+            aria-label="Tutup dialog"
+            className="rounded-lg p-1.5 text-[#4F6A8C] hover:bg-[#DCE7F5] hover:text-[#0F2440] -mr-1.5 -mt-1"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="flex items-center justify-end gap-2 border-t border-[#BFD2EA] bg-[#DCE7F5] px-6 py-3.5">
+          <Button size="sm" variant="secondary" onClick={onCancel}>
+            {cancelLabel}
+          </Button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#B91C1C] px-3.5 py-1.5 min-h-[36px] text-xs font-medium text-[#FEF2F2] hover:bg-[#991B1B] whitespace-nowrap shrink-0"
+          >
+            {confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
