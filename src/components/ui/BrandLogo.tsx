@@ -1,60 +1,40 @@
 import React from 'react';
 import { cn } from './primitives';
 
-export const CATATAJAR_LOGO_SRC = '/assets/aistudio/Blue_Graduation_Cap_and_Open_Book_Icon_b42eed84.png';
+export const CATATAJAR_LOGO_SRC = '/assets/aistudio/Blue_Graduation_Cap_and_Open_Book_Icon-removebg_ffd9c81e.png';
 
 type BrandLogoSize = 'xs' | 'sm' | 'md' | 'lg' | 'hero';
-type BrandLogoVariant = 'badge' | 'bare';
+type BrandLogoTone = 'default' | 'onDark';
 
 interface BrandLogoProps {
   size?: BrandLogoSize;
-  variant?: BrandLogoVariant;
+  tone?: BrandLogoTone;
   className?: string;
   alt?: string;
 }
 
-const BADGE_SIZE_MAP: Record<BrandLogoSize, string> = {
-  xs: 'h-6 w-6 rounded-md p-[2px]',
-  sm: 'h-7 w-7 rounded-lg p-[2.5px]',
-  md: 'h-8 w-8 rounded-lg p-[3px]',
-  lg: 'h-12 w-12 rounded-2xl p-1.5',
-  hero: 'h-24 w-24 sm:h-28 sm:w-28 rounded-[26px] p-3',
+const SIZE_MAP: Record<BrandLogoSize, string> = {
+  xs: 'h-8 w-8',
+  sm: 'h-10 w-10',
+  md: 'h-12 w-12',
+  lg: 'h-16 w-16',
+  hero: 'h-36 w-36 sm:h-44 sm:w-44',
 };
 
-const BARE_SIZE_MAP: Record<BrandLogoSize, string> = {
-  xs: 'h-5 w-5',
-  sm: 'h-6 w-6',
-  md: 'h-8 w-8',
-  lg: 'h-12 w-12',
-  hero: 'h-24 w-24 sm:h-28 sm:w-28',
-};
+const ON_DARK_FILTER =
+  '[filter:drop-shadow(0_0_1px_rgba(235,242,251,0.95))_drop-shadow(0_0_1px_rgba(235,242,251,0.95))_drop-shadow(0_0_6px_rgba(96,165,250,0.45))]';
 
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   size = 'md',
-  variant = 'badge',
+  tone = 'default',
   className,
   alt = 'Logo CatatAjar',
 }) => {
-  if (variant === 'bare') {
-    return (
-      <img
-        src={CATATAJAR_LOGO_SRC}
-        alt={alt}
-        draggable={false}
-        className={cn(
-          'object-contain select-none mix-blend-multiply shrink-0',
-          BARE_SIZE_MAP[size],
-          className,
-        )}
-      />
-    );
-  }
-
   return (
     <span
       className={cn(
-        'inline-flex items-center justify-center shrink-0 overflow-hidden border border-[#93B8EA]/80 bg-[#EBF2FB] shadow-xs',
-        BADGE_SIZE_MAP[size],
+        'relative inline-flex items-center justify-center shrink-0 select-none',
+        SIZE_MAP[size],
         className,
       )}
     >
@@ -62,7 +42,10 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         src={CATATAJAR_LOGO_SRC}
         alt={alt}
         draggable={false}
-        className="h-full w-full object-contain select-none mix-blend-multiply"
+        className={cn(
+          'pointer-events-none h-full w-full object-contain select-none scale-[1.35] translate-y-[3%]',
+          tone === 'onDark' && ON_DARK_FILTER,
+        )}
       />
     </span>
   );
