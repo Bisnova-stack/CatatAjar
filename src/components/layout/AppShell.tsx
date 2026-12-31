@@ -113,7 +113,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             onClick={() => handleNav('dashboard')}
             className="flex items-center gap-2.5 text-[16px] font-bold tracking-tight text-[#F0F6FF] whitespace-nowrap shrink-0 pl-0.5"
           >
-            <BrandLogo size="sm" />
+            <BrandLogo size="sm" tone="onDark" />
             <span>CatatAjar</span>
           </button>
         ) : null}
