@@ -1,21 +1,32 @@
 import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowRight,
   BarChart3,
   BookOpen,
+  Box,
   CalendarDays,
+  Check,
   CheckCircle2,
   ClipboardCheck,
   ClipboardList,
+  Clock,
   Copy,
   Download,
   Eye,
   FileSpreadsheet,
   FileText,
   FolderArchive,
+  GraduationCap,
+  ListChecks,
   Loader2,
+  Percent,
   Printer,
   Sparkles,
+  Star,
+  Target,
+  TrendingUp,
+  Trophy,
   Users,
 } from 'lucide-react';
 import {
@@ -1118,17 +1129,21 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header & Tabs */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="text-xs font-medium text-[#4F6A8C]">Administrasi Siap Cetak &amp; Supervisi</p>
-          <h2 className="text-xl font-semibold tracking-tight text-[#0F2440] mt-0.5">
-            Laporan &amp; Cetak
-          </h2>
-          <p className="text-sm text-[#4F6A8C] mt-1">
-            Seluruh dokumen ditarik otomatis dari kelas, perangkat ajar, KBM, dan nilai Anda.
-          </p>
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+        <div className="flex items-center gap-4 min-w-0">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#2563EB] text-white shadow-[0_6px_16px_rgba(37,99,235,0.28)]">
+            <Printer className="h-7 w-7" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-2xl font-bold tracking-tight text-[#0F2440]">
+              Laporan &amp; Cetak
+            </h2>
+            <p className="text-sm text-[#4F6A8C] mt-0.5">
+              Seluruh dokumen dicetak otomatis dari kelas, perangkat ajar, KBM, dan nilai Anda.
+            </p>
+          </div>
         </div>
 
         <SegmentedTabs
@@ -1143,10 +1158,18 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
       </div>
 
       {/* Global Filter Strip */}
-      <Card className="p-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Field label="Cakupan Kelas">
-            <Select value={selectedClassId} onChange={(e) => setSelectedClassId(e.target.value)}>
+      <div className="rounded-2xl border border-[#DCE6F3] bg-white px-5 py-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="block space-y-1.5">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-[#1E3A5F]">
+              <Users className="h-3.5 w-3.5 text-[#2563EB]" />
+              <span>Cakupan Kelas</span>
+            </span>
+            <Select
+              value={selectedClassId}
+              onChange={(e) => setSelectedClassId(e.target.value)}
+              className="rounded-xl border-[#D5E1F0] bg-[#F8FBFF] hover:border-[#93B8EA] focus:bg-white"
+            >
               <option value="all">Semua Kelas ({db.classes.length})</option>
               {db.classes.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -1154,20 +1177,33 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                 </option>
               ))}
             </Select>
-          </Field>
+          </label>
 
-          <Field label="Semester">
+          <label className="block space-y-1.5">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-[#1E3A5F]">
+              <CalendarDays className="h-3.5 w-3.5 text-[#2563EB]" />
+              <span>Semester</span>
+            </span>
             <Select
               value={semester}
               onChange={(e) => handleSemesterChange(e.target.value as 'Ganjil' | 'Genap')}
+              className="rounded-xl border-[#D5E1F0] bg-[#F8FBFF] hover:border-[#93B8EA] focus:bg-white"
             >
               <option value="Ganjil">Semester Ganjil (Jul–Des)</option>
               <option value="Genap">Semester Genap (Jan–Jun)</option>
             </Select>
-          </Field>
+          </label>
 
-          <Field label="Rentang Bulan (Presensi & Jurnal)">
-            <Select value={selectedMonth} onChange={(e) => setSelectedMonth(e.target.value)}>
+          <label className="block space-y-1.5">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-[#1E3A5F]">
+              <CalendarDays className="h-3.5 w-3.5 text-[#2563EB]" />
+              <span>Rentang Bulan (Presensi &amp; Jurnal)</span>
+            </span>
+            <Select
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(e.target.value)}
+              className="rounded-xl border-[#D5E1F0] bg-[#F8FBFF] hover:border-[#93B8EA] focus:bg-white"
+            >
               <option value="all">Semua Bulan ({semester})</option>
               {semesterMonths.map((m) => (
                 <option key={m} value={String(m)}>
@@ -1175,169 +1211,255 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                 </option>
               ))}
             </Select>
-          </Field>
+          </label>
 
-          <Field label="Tahun Ajaran">
-            <div className="flex min-h-[40px] items-center justify-between rounded-lg border border-[#BFD2EA] bg-[#DCE7F5] px-3 text-sm font-medium text-[#0F2440] tabular-nums">
+          <div className="block space-y-1.5">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-[#1E3A5F]">
+              <GraduationCap className="h-3.5 w-3.5 text-[#2563EB]" />
+              <span>Tahun Ajaran</span>
+            </span>
+            <div className="flex min-h-[40px] items-center justify-between rounded-xl border border-[#D5E1F0] bg-[#F8FBFF] px-3.5 text-sm font-semibold text-[#0F2440] tabular-nums">
               <span>{settings.profile.tahunAjaran}</span>
-              <StatusBadge tone="slate">Aktif</StatusBadge>
+              <span className="rounded-full bg-[#DCEAFF] px-2 py-0.5 text-[10px] font-bold text-[#1D4ED8]">
+                Aktif
+              </span>
             </div>
-          </Field>
+          </div>
         </div>
-      </Card>
+      </div>
 
       {/* SUB-TAB 1: PUSAT DOKUMEN & CETAK */}
       {activeTab === 'dokumen' ? (
         <div className="space-y-5">
           {/* Non-blocking readiness checklist */}
           {readinessIssues.length > 0 ? (
-            <div className="rounded-xl border border-[#F2CA7E] bg-[#FDECC8]/45 px-4 py-3.5">
-              <div className="flex items-start gap-3">
-                <AlertTriangle className="h-4 w-4 text-[#8A4B08] shrink-0 mt-0.5" />
-                <div className="min-w-0 flex-1 space-y-2">
-                  <div>
-                    <p className="text-sm font-semibold text-[#8A4B08]">
+            <div className="rounded-2xl border border-[#F5CE87] bg-[#FEF6E6] px-5 py-4 shadow-[0_1px_3px_rgba(180,83,9,0.06)]">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3 min-w-0 flex-1">
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FDE7BA] text-[#D97706]">
+                    <AlertTriangle className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold text-[#78350F]">
                       Ceklis Kesiapan Sebelum Cetak ({readinessIssues.length} catatan)
                     </p>
-                    <p className="text-xs text-[#8A4B08]/85 mt-0.5">
+                    <p className="text-xs text-[#92400E]/90 mt-0.5">
                       Anda tetap dapat mencetak dokumen sekarang, atau lengkapi beberapa detail berikut agar hasil lebih rapi.
                     </p>
-                  </div>
-                  <ul className="space-y-1.5">
-                    {readinessIssues.map((it) => (
-                      <li
-                        key={it.label}
-                        className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#78350F]"
-                      >
-                        <span>• {it.label}</span>
-                        <button
-                          type="button"
-                          onClick={() => onNavigate(it.route, it.tab ? { tab: it.tab } : undefined)}
-                          className="font-semibold underline underline-offset-2 hover:text-[#0F2440]"
+                    <ul className="mt-2 space-y-1.5">
+                      {readinessIssues.map((it) => (
+                        <li
+                          key={it.label}
+                          className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#78350F]"
                         >
-                          {it.actionLabel}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#D97706] shrink-0" />
+                            <span>{it.label}</span>
+                          </span>
+                          {readinessIssues.length > 1 ? (
+                            <button
+                              type="button"
+                              onClick={() => onNavigate(it.route, it.tab ? { tab: it.tab } : undefined)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#E5A747] bg-[#FDE7BA] px-2.5 py-1 text-[11px] font-semibold text-[#78350F] hover:bg-[#FCD88B] whitespace-nowrap"
+                            >
+                              <span>{it.actionLabel}</span>
+                              <ArrowRight className="h-3 w-3" />
+                            </button>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
+                {readinessIssues.length === 1 ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onNavigate(
+                        readinessIssues[0].route,
+                        readinessIssues[0].tab ? { tab: readinessIssues[0].tab } : undefined,
+                      )
+                    }
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E5A747] bg-[#FDE7BA] px-4 py-2 text-xs font-bold text-[#78350F] hover:bg-[#FCD88B] whitespace-nowrap shrink-0 self-start sm:self-center shadow-xs"
+                  >
+                    <span>{readinessIssues[0].actionLabel}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                ) : null}
               </div>
             </div>
           ) : (
-            <div className="flex items-center gap-2.5 rounded-xl border border-[#86D9B1] bg-[#D1F2E1]/50 px-4 py-3 text-sm text-[#0E5A36]">
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <div className="flex items-center gap-3 rounded-2xl border border-[#86D9B1] bg-[#ECFDF5] px-5 py-3.5 text-sm font-medium text-[#0E5A36]">
+              <CheckCircle2 className="h-5 w-5 text-[#16A34A] shrink-0" />
               <span>Profil sekolah, tanda tangan, jurnal, dan data nilai sudah lengkap dan siap cetak.</span>
             </div>
           )}
 
           {/* Print Layout Strip */}
-          <Card className="p-4">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:w-[440px]">
-                <Field label="Ukuran Kertas PDF">
-                  <Select value={paperSize} onChange={(e) => setPaperSize(e.target.value as 'A4' | 'F4')}>
-                    <option value="A4">A4 (210 × 297 mm)</option>
-                    <option value="F4">F4 / Folio (215 × 330 mm)</option>
-                  </Select>
-                </Field>
-                <Field label="Tanggal Pengesahan / Cetak">
-                  <Input type="date" value={printDate} onChange={(e) => setPrintDate(e.target.value)} />
-                </Field>
+          <div className="rounded-2xl border border-[#DCE6F3] bg-white px-5 py-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center lg:divide-x lg:divide-[#E4ECF6]">
+                <div className="flex items-center gap-3 sm:pr-5">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EDF4FF] text-[#2563EB]">
+                    <FileText className="h-4.5 w-4.5" />
+                  </div>
+                  <div className="min-w-[190px] flex-1 space-y-1">
+                    <span className="block text-[11px] font-semibold text-[#4F6A8C]">Ukuran Kertas PDF</span>
+                    <Select
+                      value={paperSize}
+                      onChange={(e) => setPaperSize(e.target.value as 'A4' | 'F4')}
+                      className="min-h-[38px] rounded-xl border-[#D5E1F0] bg-[#F8FBFF] text-xs font-semibold hover:border-[#93B8EA] focus:bg-white"
+                    >
+                      <option value="A4">A4 (210 × 297 mm)</option>
+                      <option value="F4">F4 / Folio (215 × 330 mm)</option>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 lg:pl-5">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EDF4FF] text-[#2563EB]">
+                    <CalendarDays className="h-4.5 w-4.5" />
+                  </div>
+                  <div className="min-w-[180px] flex-1 space-y-1">
+                    <span className="block text-[11px] font-semibold text-[#4F6A8C]">Tanggal Pengesahan / Cetak</span>
+                    <Input
+                      type="date"
+                      value={printDate}
+                      onChange={(e) => setPrintDate(e.target.value)}
+                      className="min-h-[38px] rounded-xl border-[#D5E1F0] bg-[#F8FBFF] text-xs font-semibold hover:border-[#93B8EA] focus:bg-white"
+                    />
+                  </div>
+                </div>
               </div>
-              <div className="flex flex-wrap items-center gap-5 pb-2">
-                <label className="inline-flex items-center gap-2 text-sm text-[#0F2440] cursor-pointer">
+
+              <div className="flex flex-wrap items-center gap-5 pt-1 lg:pt-0">
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#0F2440] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={includeKop}
                     onChange={(e) => setIncludeKop(e.target.checked)}
-                    className="h-4 w-4 rounded border-[#94B2D8] accent-[#1D4ED8]"
+                    className="h-4 w-4 rounded border-[#94B2D8] accent-[#2563EB]"
                   />
                   <span>Tampilkan Kop Surat</span>
                 </label>
-                <label className="inline-flex items-center gap-2 text-sm text-[#0F2440] cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#0F2440] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={includeSignature}
                     onChange={(e) => setIncludeSignature(e.target.checked)}
-                    className="h-4 w-4 rounded border-[#94B2D8] accent-[#1D4ED8]"
+                    className="h-4 w-4 rounded border-[#94B2D8] accent-[#2563EB]"
                   />
                   <span>Tanda Tangan Kepsek &amp; Guru</span>
                 </label>
               </div>
             </div>
-          </Card>
+          </div>
 
-          {/* Grouped Document Catalog */}
-          <div className="space-y-5">
-            {/* Group 1: Perencanaan */}
-            <section className="space-y-2.5">
-              <div className="flex items-center gap-2 px-0.5">
-                <BookOpen className="h-4 w-4 text-[#1D4ED8]" />
-                <h3 className="text-sm font-semibold text-[#0F2440]">Perencanaan Pembelajaran</h3>
+          {/* Grouped Document Catalog (Matching Reference Tinted Containers + Crisp White Cards) */}
+          <div className="space-y-4">
+            {/* Group 1: Perencanaan Pembelajaran */}
+            <section className="rounded-2xl border border-[#D7E6FA] bg-[#EDF4FF]/80 p-3 space-y-2.5">
+              <div className="flex items-center gap-2.5 px-1.5 pt-0.5">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#2563EB] text-white shadow-xs">
+                  <FileText className="h-3.5 w-3.5" />
+                </span>
+                <h3 className="text-sm font-bold text-[#0F2440]">Perencanaan Pembelajaran</h3>
               </div>
-              <Card className="divide-y divide-[#BFD2EA]">
-                {/* Jadwal */}
-                <div className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="text-sm font-medium text-[#0F2440]">Jadwal Mengajar &amp; Kalender Akademik</p>
-                      <StatusBadge tone={db.schedules.length > 0 ? 'emerald' : 'slate'}>
-                        {db.schedules.length} slot · {db.calendar.length} agenda
-                      </StatusBadge>
+
+              <div className="space-y-2">
+                {/* Jadwal Mengajar & Kalender Akademik */}
+                <div className="flex flex-col gap-3 rounded-xl border border-[#E2EBF6] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,41,74,0.03)] hover:border-[#BFD4F2] transition-colors md:flex-row md:items-center md:justify-between">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
+                      <BookOpen className="h-5 w-5" />
                     </div>
-                    <p className="text-xs text-[#4F6A8C] mt-0.5">
-                      Daftar jadwal mingguan guru lengkap dengan rincian agenda kalender pendidikan.
-                    </p>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-sm font-bold text-[#0F2440]">Jadwal Mengajar &amp; Kalender Akademik</p>
+                        <span
+                          className={cn(
+                            'rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap tabular-nums',
+                            db.schedules.length > 0
+                              ? 'bg-[#DCFCE7] text-[#166534]'
+                              : 'bg-[#DBEAFE] text-[#1E40AF]',
+                          )}
+                        >
+                          {db.schedules.length} slot · {db.calendar.length} agenda
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#5B7290] mt-0.5">
+                        Daftar jadwal mengajar guru lengkap dengan rincian agenda kalender pendidikan.
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <Button size="sm" variant="ghost" onClick={() => setPreviewKey('jadwal')}>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0 pl-14 md:pl-0">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewKey('jadwal')}
+                      className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#334E6F] hover:bg-[#EFF5FD] hover:text-[#0F2440] whitespace-nowrap"
+                    >
                       <Eye className="h-3.5 w-3.5" /> Pratinjau
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => {
                         exportScheduleXlsx(db.schedules, db.classes, db.calendar, settings);
                         notify('Excel jadwal & kalender diunduh.', 'success');
                       }}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBE4D4] bg-white px-3.5 py-2 text-xs font-semibold text-[#14532D] hover:bg-[#ECFDF5] hover:border-[#86D9B1] whitespace-nowrap shadow-xs"
                     >
-                      <FileSpreadsheet className="h-3.5 w-3.5" /> Excel
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="primary"
+                      <FileSpreadsheet className="h-3.5 w-3.5 text-[#16A34A]" /> Excel
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => {
                         exportSchedulePdf(db.schedules, db.classes, db.calendar, settings, printOpts);
                         notify('Dialog cetak PDF jadwal dibuka.', 'info');
                       }}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8] whitespace-nowrap shadow-xs"
                     >
                       <Printer className="h-3.5 w-3.5" /> PDF
-                    </Button>
+                    </button>
                   </div>
                 </div>
 
                 {/* Prota & Promes */}
-                <div className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="text-sm font-medium text-[#0F2440]">
-                        {settings.labels.prota} &amp; {settings.labels.promes} ({settings.labels.alur})
-                      </p>
-                      <StatusBadge tone={scopedObjectives.length > 0 ? 'emerald' : 'amber'}>
-                        {scopedObjectives.length} {settings.labels.tujuan}
-                      </StatusBadge>
+                <div className="flex flex-col gap-3 rounded-xl border border-[#E2EBF6] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,41,74,0.03)] hover:border-[#BFD4F2] transition-colors md:flex-row md:items-center md:justify-between">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
+                      <BarChart3 className="h-5 w-5" />
                     </div>
-                    <p className="text-xs text-[#4F6A8C] mt-0.5">
-                      Distribusi alokasi JP tahunan serta matriks minggu efektif semester {semester}.
-                    </p>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-sm font-bold text-[#0F2440]">
+                          {settings.labels.prota} &amp; {settings.labels.promes} ({settings.labels.alur})
+                        </p>
+                        <span
+                          className={cn(
+                            'rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap tabular-nums',
+                            scopedObjectives.length > 0
+                              ? 'bg-[#DCFCE7] text-[#166534]'
+                              : 'bg-[#FEF3C7] text-[#92400E]',
+                          )}
+                        >
+                          {scopedObjectives.length} {settings.labels.tujuan}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#5B7290] mt-0.5">
+                        Distribusi alokasi JP tahunan serta matriks minggu efektif semester {semester}.
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <Button size="sm" variant="ghost" onClick={() => setPreviewKey('prota_promes')}>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0 pl-14 md:pl-0">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewKey('prota_promes')}
+                      className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#334E6F] hover:bg-[#EFF5FD] hover:text-[#0F2440] whitespace-nowrap"
+                    >
                       <Eye className="h-3.5 w-3.5" /> Pratinjau
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => {
                         const cls = requireClassOrNotify();
                         if (!cls) return;
@@ -1348,12 +1470,12 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                         });
                         notify('Berkas Word Prota & Promes sedang diunduh.', 'success');
                       }}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD8EA] bg-white px-3.5 py-2 text-xs font-semibold text-[#1E3A5F] hover:bg-[#EFF6FF] hover:border-[#93B8EA] whitespace-nowrap shadow-xs"
                     >
-                      <FileText className="h-3.5 w-3.5" /> Word
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
+                      <FileText className="h-3.5 w-3.5 text-[#2563EB]" /> Word
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => {
                         const cls = requireClassOrNotify();
                         if (!cls) return;
@@ -1365,12 +1487,12 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                         });
                         notify('Excel Prota & Promes multi-sheet diunduh.', 'success');
                       }}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBE4D4] bg-white px-3.5 py-2 text-xs font-semibold text-[#14532D] hover:bg-[#ECFDF5] hover:border-[#86D9B1] whitespace-nowrap shadow-xs"
                     >
-                      <FileSpreadsheet className="h-3.5 w-3.5" /> Excel
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
+                      <FileSpreadsheet className="h-3.5 w-3.5 text-[#16A34A]" /> Excel
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => {
                         const cls = requireClassOrNotify();
                         if (!cls) return;
@@ -1383,53 +1505,66 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                         });
                         notify('Dialog cetak PDF Prota & Promes dibuka.', 'info');
                       }}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5C2C0] bg-[#FEF2F2] px-3.5 py-2 text-xs font-semibold text-[#B91C1C] hover:bg-[#FEE2E2] whitespace-nowrap shadow-xs"
                     >
-                      <Printer className="h-3.5 w-3.5" /> PDF
-                    </Button>
+                      <FileText className="h-3.5 w-3.5 text-[#DC2626]" /> PDF
+                    </button>
                   </div>
                 </div>
 
                 {/* Modul Ajar */}
-                <div className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between">
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="text-sm font-medium text-[#0F2440]">{settings.labels.modulAjar}</p>
-                      <StatusBadge tone={scopedPlans.length > 0 ? 'emerald' : 'slate'}>
-                        {scopedPlans.length} dokumen
-                      </StatusBadge>
+                <div className="flex flex-col gap-3 rounded-xl border border-[#E2EBF6] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,41,74,0.03)] hover:border-[#BFD4F2] transition-colors md:flex-row md:items-center md:justify-between">
+                  <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
+                      <Box className="h-5 w-5" />
                     </div>
-                    {scopedPlans.length > 0 ? (
-                      <div className="max-w-md">
-                        <Select
-                          value={activePlan?.id || ''}
-                          onChange={(e) => setSelectedPlanId(e.target.value)}
-                          aria-label={`Pilih ${settings.labels.modulAjar}`}
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-sm font-bold text-[#0F2440]">{settings.labels.modulAjar}</p>
+                        <span
+                          className={cn(
+                            'rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap tabular-nums',
+                            scopedPlans.length > 0
+                              ? 'bg-[#DCFCE7] text-[#166534]'
+                              : 'bg-[#E2E8F0] text-[#475569]',
+                          )}
                         >
-                          {scopedPlans.map((pl) => (
-                            <option key={pl.id} value={pl.id}>
-                              {pl.judul} (Pert. {pl.pertemuanKe} · {pl.durasiJP} JP)
-                            </option>
-                          ))}
-                        </Select>
+                          {scopedPlans.length} dokumen
+                        </span>
                       </div>
-                    ) : (
-                      <p className="text-xs text-[#4F6A8C]">
-                        Belum ada {settings.labels.modulAjar} pada filter kelas ini.
-                      </p>
-                    )}
+                      {scopedPlans.length > 0 ? (
+                        <div className="max-w-md">
+                          <Select
+                            value={activePlan?.id || ''}
+                            onChange={(e) => setSelectedPlanId(e.target.value)}
+                            aria-label={`Pilih ${settings.labels.modulAjar}`}
+                            className="min-h-[36px] rounded-xl border-[#D5E1F0] bg-[#F8FBFF] text-xs"
+                          >
+                            {scopedPlans.map((pl) => (
+                              <option key={pl.id} value={pl.id}>
+                                {pl.judul} (Pert. {pl.pertemuanKe} · {pl.durasiJP} JP)
+                              </option>
+                            ))}
+                          </Select>
+                        </div>
+                      ) : (
+                        <p className="text-xs text-[#5B7290]">
+                          Belum ada {settings.labels.modulAjar} pada filter kelas ini.
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <Button
-                      size="sm"
-                      variant="ghost"
+                  <div className="flex flex-wrap items-center gap-2 shrink-0 pl-14 md:pl-0">
+                    <button
+                      type="button"
                       disabled={!activePlan}
                       onClick={() => setPreviewKey('modul_ajar')}
+                      className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#334E6F] hover:bg-[#EFF5FD] hover:text-[#0F2440] whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed"
                     >
                       <Eye className="h-3.5 w-3.5" /> Pratinjau
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
+                    </button>
+                    <button
+                      type="button"
                       disabled={!activePlan}
                       onClick={() => {
                         if (!activePlan) return;
@@ -1443,12 +1578,17 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                         );
                         notify(`Berkas Word ${settings.labels.modulAjar} sedang diunduh.`, 'success');
                       }}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold whitespace-nowrap',
+                        activePlan
+                          ? 'border-[#CBD8EA] bg-white text-[#1E3A5F] hover:bg-[#EFF6FF] hover:border-[#93B8EA] shadow-xs'
+                          : 'border-[#DCE5F0] bg-[#F1F5FA] text-[#8FA2BA] cursor-not-allowed',
+                      )}
                     >
-                      <FileText className="h-3.5 w-3.5" /> Word
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
+                      <FileText className={cn('h-3.5 w-3.5', activePlan ? 'text-[#2563EB]' : 'text-[#94A3B8]')} /> Word
+                    </button>
+                    <button
+                      type="button"
                       disabled={!activePlan}
                       onClick={() => {
                         if (!activePlan) return;
@@ -1462,92 +1602,134 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                         );
                         notify(`Dialog cetak PDF ${settings.labels.modulAjar} dibuka.`, 'info');
                       }}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold whitespace-nowrap',
+                        activePlan
+                          ? 'border-[#F5C2C0] bg-[#FEF2F2] text-[#B91C1C] hover:bg-[#FEE2E2] shadow-xs'
+                          : 'border-[#DCE5F0] bg-[#F1F5FA] text-[#8FA2BA] cursor-not-allowed',
+                      )}
                     >
-                      <Printer className="h-3.5 w-3.5" /> PDF
-                    </Button>
+                      <Printer className={cn('h-3.5 w-3.5', activePlan ? 'text-[#DC2626]' : 'text-[#94A3B8]')} /> PDF
+                    </button>
                   </div>
                 </div>
-              </Card>
+              </div>
             </section>
 
             {/* Group 2: Pelaksanaan KBM */}
-            <section className="space-y-2.5">
-              <div className="flex items-center gap-2 px-0.5">
-                <CalendarDays className="h-4 w-4 text-[#1D4ED8]" />
-                <h3 className="text-sm font-semibold text-[#0F2440]">Pelaksanaan KBM</h3>
+            <section className="rounded-2xl border border-[#D7E6FA] bg-[#EDF4FF]/80 p-3 space-y-2.5">
+              <div className="flex items-center gap-2.5 px-1.5 pt-0.5">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#2563EB] text-white shadow-xs">
+                  <BarChart3 className="h-3.5 w-3.5" />
+                </span>
+                <h3 className="text-sm font-bold text-[#0F2440]">Pelaksanaan KBM</h3>
               </div>
-              <Card>
-                <div className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between">
+
+              <div className="flex flex-col gap-3 rounded-xl border border-[#E2EBF6] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,41,74,0.03)] hover:border-[#BFD4F2] transition-colors md:flex-row md:items-center md:justify-between">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
+                    <CalendarDays className="h-5 w-5" />
+                  </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <p className="text-sm font-medium text-[#0F2440]">Rekap Presensi &amp; Jurnal Mengajar</p>
-                      <StatusBadge tone={scopedAttendance.length + scopedJournals.length > 0 ? 'emerald' : 'amber'}>
+                      <p className="text-sm font-bold text-[#0F2440]">Rekap Presensi &amp; Jurnal Mengajar</p>
+                      <span
+                        className={cn(
+                          'rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap tabular-nums',
+                          scopedAttendance.length + scopedJournals.length > 0
+                            ? 'bg-[#DCFCE7] text-[#166534]'
+                            : 'bg-[#FEF3C7] text-[#92400E]',
+                        )}
+                      >
                         {scopedAttendance.length} presensi · {scopedJournals.length} jurnal
-                      </StatusBadge>
+                      </span>
                     </div>
-                    <p className="text-xs text-[#4F6A8C] mt-0.5">
+                    <p className="text-xs text-[#5B7290] mt-0.5">
                       Rekap H/S/I/A per siswa serta daftar kegiatan, kendala, dan refleksi mengajar sesuai filter bulan.
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <Button size="sm" variant="ghost" onClick={() => setPreviewKey('presensi_jurnal')}>
-                      <Eye className="h-3.5 w-3.5" /> Pratinjau
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => {
-                        const cls = requireClassOrNotify();
-                        if (!cls) return;
-                        exportAttendanceAndJournalXlsx(cls, scopedStudents, scopedAttendance, scopedJournals, db.objectives);
-                        notify('Excel rekap presensi & jurnal diunduh.', 'success');
-                      }}
-                    >
-                      <FileSpreadsheet className="h-3.5 w-3.5" /> Excel
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => {
-                        const cls = requireClassOrNotify();
-                        if (!cls) return;
-                        exportAttendanceAndJournalPdf(cls, scopedStudents, scopedAttendance, scopedJournals, settings, printOpts);
-                        notify('Dialog cetak PDF presensi & jurnal dibuka.', 'info');
-                      }}
-                    >
-                      <Printer className="h-3.5 w-3.5" /> PDF
-                    </Button>
-                  </div>
                 </div>
-              </Card>
+                <div className="flex flex-wrap items-center gap-2 shrink-0 pl-14 md:pl-0">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewKey('presensi_jurnal')}
+                    className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#334E6F] hover:bg-[#EFF5FD] hover:text-[#0F2440] whitespace-nowrap"
+                  >
+                    <Eye className="h-3.5 w-3.5" /> Pratinjau
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cls = requireClassOrNotify();
+                      if (!cls) return;
+                      exportAttendanceAndJournalXlsx(cls, scopedStudents, scopedAttendance, scopedJournals, db.objectives);
+                      notify('Excel rekap presensi & jurnal diunduh.', 'success');
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBE4D4] bg-white px-3.5 py-2 text-xs font-semibold text-[#14532D] hover:bg-[#ECFDF5] hover:border-[#86D9B1] whitespace-nowrap shadow-xs"
+                  >
+                    <FileSpreadsheet className="h-3.5 w-3.5 text-[#16A34A]" /> Excel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cls = requireClassOrNotify();
+                      if (!cls) return;
+                      exportAttendanceAndJournalPdf(cls, scopedStudents, scopedAttendance, scopedJournals, settings, printOpts);
+                      notify('Dialog cetak PDF presensi & jurnal dibuka.', 'info');
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8] whitespace-nowrap shadow-xs"
+                  >
+                    <Printer className="h-3.5 w-3.5" /> PDF
+                  </button>
+                </div>
+              </div>
             </section>
 
             {/* Group 3: Asesmen & Nilai */}
-            <section className="space-y-2.5">
-              <div className="flex items-center gap-2 px-0.5">
-                <ClipboardCheck className="h-4 w-4 text-[#1D4ED8]" />
-                <h3 className="text-sm font-semibold text-[#0F2440]">Asesmen &amp; Nilai</h3>
+            <section className="rounded-2xl border border-[#D9E0FA] bg-[#EEF2FF]/80 p-3 space-y-2.5">
+              <div className="flex items-center gap-2.5 px-1.5 pt-0.5">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#4F46E5] text-white shadow-xs">
+                  <ClipboardCheck className="h-3.5 w-3.5" />
+                </span>
+                <h3 className="text-sm font-bold text-[#0F2440]">Asesmen &amp; Nilai</h3>
               </div>
-              <Card className="divide-y divide-[#BFD2EA]">
-                <div className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="text-sm font-medium text-[#0F2440]">Leger Nilai &amp; Deskripsi Rapor</p>
-                      <StatusBadge tone={summary.dinilai > 0 ? 'emerald' : 'amber'}>
-                        {summary.dinilai}/{summary.totalSiswa} dinilai
-                      </StatusBadge>
+
+              <div className="space-y-2">
+                {/* Leger Nilai & Deskripsi Rapor */}
+                <div className="flex flex-col gap-3 rounded-xl border border-[#E2EBF6] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,41,74,0.03)] hover:border-[#BFD4F2] transition-colors md:flex-row md:items-center md:justify-between">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
+                      <Trophy className="h-5 w-5" />
                     </div>
-                    <p className="text-xs text-[#4F6A8C] mt-0.5">
-                      Format nilai bulat 0–100, {isMerdeka ? 'kategori capaian deskriptif' : 'predikat A–D'}, dan deskripsi e-Rapor.
-                    </p>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-sm font-bold text-[#0F2440]">Leger Nilai &amp; Deskripsi Rapor</p>
+                        <span
+                          className={cn(
+                            'rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap tabular-nums',
+                            summary.dinilai > 0
+                              ? 'bg-[#DCFCE7] text-[#166534]'
+                              : 'bg-[#FEF3C7] text-[#92400E]',
+                          )}
+                        >
+                          {summary.dinilai}/{summary.totalSiswa} dinilai
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#5B7290] mt-0.5">
+                        Format nilai bulat 0–100, {isMerdeka ? 'kategori capaian deskriptif' : 'predikat A–D'}, dan deskripsi e-Rapor.
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <Button size="sm" variant="ghost" onClick={() => setPreviewKey('leger_nilai')}>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0 pl-14 md:pl-0">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewKey('leger_nilai')}
+                      className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#334E6F] hover:bg-[#EFF5FD] hover:text-[#0F2440] whitespace-nowrap"
+                    >
                       <Eye className="h-3.5 w-3.5" /> Pratinjau
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => {
                         const cls = requireClassOrNotify();
                         if (!cls) return;
@@ -1555,12 +1737,12 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                         exportGradesXlsx(cls, scopedStudents, scopedGrades, settings, semObjs);
                         notify('Excel leger nilai diunduh.', 'success');
                       }}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBE4D4] bg-white px-3.5 py-2 text-xs font-semibold text-[#14532D] hover:bg-[#ECFDF5] hover:border-[#86D9B1] whitespace-nowrap shadow-xs"
                     >
-                      <FileSpreadsheet className="h-3.5 w-3.5" /> Excel
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
+                      <FileSpreadsheet className="h-3.5 w-3.5 text-[#16A34A]" /> Excel
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => {
                         const cls = requireClassOrNotify();
                         if (!cls) return;
@@ -1568,31 +1750,48 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                         exportGradesPdf(cls, scopedStudents, scopedGrades, settings, printOpts, semObjs);
                         notify('Dialog cetak PDF leger nilai dibuka.', 'info');
                       }}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8] whitespace-nowrap shadow-xs"
                     >
                       <Printer className="h-3.5 w-3.5" /> PDF
-                    </Button>
+                    </button>
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="text-sm font-medium text-[#0F2440]">Kisi-Kisi, Naskah Soal &amp; Kunci Jawaban</p>
-                      <StatusBadge tone={scopedQuestions.length > 0 ? 'emerald' : 'slate'}>
-                        {scopedQuestions.length} butir
-                      </StatusBadge>
+                {/* Kisi-Kisi, Naskah Soal & Kunci Jawaban */}
+                <div className="flex flex-col gap-3 rounded-xl border border-[#E2EBF6] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,41,74,0.03)] hover:border-[#BFD4F2] transition-colors md:flex-row md:items-center md:justify-between">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
+                      <Star className="h-5 w-5" />
                     </div>
-                    <p className="text-xs text-[#4F6A8C] mt-0.5">
-                      Dokumen Word terstruktur lengkap dengan total skor dan pemisahan halaman otomatis.
-                    </p>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-sm font-bold text-[#0F2440]">Kisi-Kisi, Naskah Soal &amp; Kunci Jawaban</p>
+                        <span
+                          className={cn(
+                            'rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap tabular-nums',
+                            scopedQuestions.length > 0
+                              ? 'bg-[#DCFCE7] text-[#166534]'
+                              : 'bg-[#E2E8F0] text-[#475569]',
+                          )}
+                        >
+                          {scopedQuestions.length} butir
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#5B7290] mt-0.5">
+                        Dokumen Word terstruktur lengkap dengan total skor dan pemisahan halaman otomatis.
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <Button size="sm" variant="ghost" onClick={() => setPreviewKey('bank_soal')}>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0 pl-14 md:pl-0">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewKey('bank_soal')}
+                      className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#334E6F] hover:bg-[#EFF5FD] hover:text-[#0F2440] whitespace-nowrap"
+                    >
                       <Eye className="h-3.5 w-3.5" /> Pratinjau
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
+                    </button>
+                    <button
+                      type="button"
                       disabled={scopedQuestions.length === 0}
                       onClick={() => {
                         const cls = requireClassOrNotify();
@@ -1600,12 +1799,17 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                         void exportQuestionsDocx(scopedQuestions, cls, db.objectives, settings, true, printOpts);
                         notify('Berkas Word kisi-kisi & bank soal sedang diunduh.', 'success');
                       }}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold whitespace-nowrap',
+                        scopedQuestions.length > 0
+                          ? 'border-[#CBD8EA] bg-white text-[#1E3A5F] hover:bg-[#EFF6FF] hover:border-[#93B8EA] shadow-xs'
+                          : 'border-[#DCE5F0] bg-[#F1F5FA] text-[#8FA2BA] cursor-not-allowed',
+                      )}
                     >
-                      <FileText className="h-3.5 w-3.5" /> Word
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
+                      <FileText className={cn('h-3.5 w-3.5', scopedQuestions.length > 0 ? 'text-[#2563EB]' : 'text-[#94A3B8]')} /> Word
+                    </button>
+                    <button
+                      type="button"
                       disabled={scopedQuestions.length === 0}
                       onClick={() => {
                         const cls = requireClassOrNotify();
@@ -1613,73 +1817,100 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                         exportQuestionsPdf(scopedQuestions, cls, db.objectives, settings, true, printOpts);
                         notify('Dialog cetak PDF kisi-kisi & bank soal dibuka.', 'info');
                       }}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold whitespace-nowrap',
+                        scopedQuestions.length > 0
+                          ? 'border-[#F5C2C0] bg-[#FEF2F2] text-[#B91C1C] hover:bg-[#FEE2E2] shadow-xs'
+                          : 'border-[#DCE5F0] bg-[#F1F5FA] text-[#8FA2BA] cursor-not-allowed',
+                      )}
                     >
-                      <Printer className="h-3.5 w-3.5" /> PDF
-                    </Button>
+                      <Printer className={cn('h-3.5 w-3.5', scopedQuestions.length > 0 ? 'text-[#DC2626]' : 'text-[#94A3B8]')} /> PDF
+                    </button>
                   </div>
                 </div>
-              </Card>
+              </div>
             </section>
 
-            {/* Group 4: Blanko Siap Cetak */}
-            <section className="space-y-2.5">
-              <div className="flex items-center gap-2 px-0.5">
-                <ClipboardList className="h-4 w-4 text-[#1D4ED8]" />
-                <h3 className="text-sm font-semibold text-[#0F2440]">Blanko Siap Cetak (Manual)</h3>
+            {/* Group 4: Blanko Siap Cetak (Manual) */}
+            <section className="rounded-2xl border border-[#BBF7D0] bg-[#ECFDF5]/85 p-3 space-y-2.5">
+              <div className="flex items-center gap-2.5 px-1.5 pt-0.5">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#16A34A] text-white shadow-xs">
+                  <ClipboardList className="h-3.5 w-3.5" />
+                </span>
+                <h3 className="text-sm font-bold text-[#0F2440]">Blanko Siap Cetak (Manual)</h3>
               </div>
-              <Card className="divide-y divide-[#BFD2EA]">
-                <div className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-[#0F2440]">Blanko Daftar Hadir Kosong (12 Pertemuan)</p>
-                    <p className="text-xs text-[#4F6A8C] mt-0.5">
-                      Format lanskap berisi daftar nama siswa siap isi tangan untuk cadangan di kelas.
-                    </p>
+
+              <div className="space-y-2">
+                <div className="flex flex-col gap-3 rounded-xl border border-[#DCF2E4] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,41,74,0.03)] hover:border-[#86D9B1] transition-colors md:flex-row md:items-center md:justify-between">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
+                      <FileText className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-[#0F2440]">Blanko Daftar Hadir Kosong (12 Pertemuan)</p>
+                      <p className="text-xs text-[#5B7290] mt-0.5">
+                        Format lanskap berisi daftar nama siswa siap isi tangan untuk cadangan di kelas.
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <Button size="sm" variant="ghost" onClick={() => setPreviewKey('blanko_absensi')}>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0 pl-14 md:pl-0">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewKey('blanko_absensi')}
+                      className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#334E6F] hover:bg-[#EFF5FD] hover:text-[#0F2440] whitespace-nowrap"
+                    >
                       <Eye className="h-3.5 w-3.5" /> Pratinjau
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => {
                         const cls = requireClassOrNotify();
                         if (!cls) return;
                         exportBlankFormsPdf('absensi', cls, scopedStudents, settings, printOpts);
                         notify('Dialog cetak PDF blanko hadir dibuka.', 'info');
                       }}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5C2C0] bg-[#FEF2F2] px-3.5 py-2 text-xs font-semibold text-[#B91C1C] hover:bg-[#FEE2E2] whitespace-nowrap shadow-xs"
                     >
-                      <Printer className="h-3.5 w-3.5" /> PDF
-                    </Button>
+                      <FileText className="h-3.5 w-3.5 text-[#DC2626]" /> PDF
+                    </button>
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-[#0F2440]">Blanko Daftar Nilai Kosong</p>
-                    <p className="text-xs text-[#4F6A8C] mt-0.5">
-                      Kolom Tugas, Praktik, {settings.labels.ulanganHarian}, Sumatif, dan Nilai Rapor siap cetak.
-                    </p>
+                <div className="flex flex-col gap-3 rounded-xl border border-[#DCF2E4] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,41,74,0.03)] hover:border-[#86D9B1] transition-colors md:flex-row md:items-center md:justify-between">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
+                      <FileText className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-[#0F2440]">Blanko Daftar Nilai Kosong</p>
+                      <p className="text-xs text-[#5B7290] mt-0.5">
+                        Kolom Tugas, Praktik, {settings.labels.ulanganHarian}, Sumatif, dan Nilai Rapor siap cetak.
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <Button size="sm" variant="ghost" onClick={() => setPreviewKey('blanko_nilai')}>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0 pl-14 md:pl-0">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewKey('blanko_nilai')}
+                      className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#334E6F] hover:bg-[#EFF5FD] hover:text-[#0F2440] whitespace-nowrap"
+                    >
                       <Eye className="h-3.5 w-3.5" /> Pratinjau
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => {
                         const cls = requireClassOrNotify();
                         if (!cls) return;
                         exportBlankFormsPdf('nilai', cls, scopedStudents, settings, printOpts);
                         notify('Dialog cetak PDF blanko nilai dibuka.', 'info');
                       }}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5C2C0] bg-[#FEF2F2] px-3.5 py-2 text-xs font-semibold text-[#B91C1C] hover:bg-[#FEE2E2] whitespace-nowrap shadow-xs"
                     >
-                      <Printer className="h-3.5 w-3.5" /> PDF
-                    </Button>
+                      <FileText className="h-3.5 w-3.5 text-[#DC2626]" /> PDF
+                    </button>
                   </div>
                 </div>
-              </Card>
+              </div>
             </section>
           </div>
         </div>
@@ -1688,61 +1919,63 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
       {/* SUB-TAB 2: ANALISIS & REKAPITULASI */}
       {activeTab === 'analisis' ? (
         <div className="space-y-5">
+          {/* Action Toolbar */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h3 className="text-sm font-semibold text-[#0F2440]">Ringkasan Hasil Belajar &amp; Keterlaksanaan KBM</h3>
-              <p className="text-xs text-[#4F6A8C] mt-0.5">
-                {selectedClass
-                  ? `Kelas ${selectedClass.nama} · ${selectedClass.mapel} · ${settings.labels.ketuntasan}: ${selectedClass.kktpOverride ?? settings.kktp}`
-                  : `Gabungan ${db.classes.length} kelas · ${settings.labels.ketuntasan} acuan: ${settings.kktp}`}
-              </p>
-            </div>
+            <p className="text-xs font-medium text-[#4F6A8C]">
+              {selectedClass
+                ? `Kelas ${selectedClass.nama} · ${selectedClass.mapel} · ${settings.labels.ketuntasan}: ${selectedClass.kktpOverride ?? settings.kktp}`
+                : `Gabungan ${db.classes.length} kelas · ${settings.labels.ketuntasan} acuan: ${settings.kktp}`}
+            </p>
             <div className="flex flex-wrap items-center gap-2">
-              <Button
-                size="sm"
-                variant="ai"
+              <button
+                type="button"
                 disabled={analysisAiBusy || summary.totalSiswa === 0}
                 onClick={handleGenerateClassAnalysisAI}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#F2C97D] bg-[#FFFBEB] px-3.5 py-2 text-xs font-semibold text-[#9A5B0B] shadow-xs transition-colors hover:bg-[#FEF3C7] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
               >
-                {analysisAiBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                {analysisAiBusy ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#D97706]" />
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
+                )}
                 Buat Analisis AI
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
+              </button>
+              <button
+                type="button"
                 onClick={() => {
                   const cls = requireClassOrNotify();
                   if (!cls) return;
                   exportMasteryAnalysisXlsx(cls, scopedStudents, scopedGrades, scopedAttendance, settings);
                   notify('Excel analisis ketuntasan diunduh.', 'success');
                 }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#BBE5C9] bg-white px-3.5 py-2 text-xs font-semibold text-[#14532D] shadow-xs transition-colors hover:border-[#86D9B1] hover:bg-[#ECFDF5] whitespace-nowrap"
               >
-                <Download className="h-3.5 w-3.5" /> Ekspor Excel
-              </Button>
-              <Button
-                size="sm"
-                variant="primary"
+                <FileSpreadsheet className="h-3.5 w-3.5 text-[#16A34A]" /> Ekspor Excel
+              </button>
+              <button
+                type="button"
                 onClick={() => {
                   const cls = requireClassOrNotify();
                   if (!cls) return;
                   exportMasteryAnalysisPdf(cls, scopedStudents, scopedGrades, scopedAttendance, settings, printOpts);
                   notify('Dialog cetak PDF analisis dibuka.', 'info');
                 }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.24)] transition-colors hover:bg-[#1D4ED8] whitespace-nowrap"
               >
                 <Printer className="h-3.5 w-3.5" /> Cetak PDF
-              </Button>
+              </button>
             </div>
           </div>
 
           {analysisAi ? (
-            <Card className="border-[#EAB85D] bg-[#FCEFD2] p-5 space-y-3">
+            <div className="rounded-2xl border border-[#F2C97D] bg-[#FFF8E8] p-5 space-y-3 shadow-[0_2px_10px_rgba(180,83,9,0.06)]">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div>
                   <h4 className="text-sm font-bold text-[#8A4B08] flex items-center gap-1.5">
-                    <Sparkles className="h-4 w-4" />
+                    <Sparkles className="h-4 w-4 text-[#D97706]" />
                     Narasi Analisis Ketuntasan Kelas (Siap Supervisi)
                   </h4>
-                  <p className="text-[11px] text-[#8A4B08]/90 mt-0.5">
+                  <p className="text-[11px] text-[#92400E]/90 mt-0.5">
                     Disusun dari angka agregat kelas &amp; capaian {settings.labels.tujuan} tanpa mengirim nama/NISN siswa.
                   </p>
                 </div>
@@ -1773,136 +2006,195 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2 text-xs text-[#243D5C]">
-                <div className="rounded-lg border border-[#F2CA7E] bg-[#F2F6FC] p-3">
+                <div className="rounded-xl border border-[#F4DFB8] bg-white p-3.5">
                   <p className="font-semibold text-[#0F2440] mb-1">Ringkasan Umum</p>
                   <p className="leading-relaxed">{analysisAi.ringkasan || '—'}</p>
                 </div>
-                <div className="rounded-lg border border-[#F2CA7E] bg-[#F2F6FC] p-3">
+                <div className="rounded-xl border border-[#F4DFB8] bg-white p-3.5">
                   <p className="font-semibold text-[#0F2440] mb-1">Kekuatan Utama</p>
                   <p className="leading-relaxed">{analysisAi.kekuatan || '—'}</p>
                 </div>
-                <div className="rounded-lg border border-[#F2CA7E] bg-[#F2F6FC] p-3">
+                <div className="rounded-xl border border-[#F4DFB8] bg-white p-3.5">
                   <p className="font-semibold text-[#0F2440] mb-1">Area yang Perlu Dikuatkan</p>
                   <p className="leading-relaxed">{analysisAi.areaPerbaikan || '—'}</p>
                 </div>
-                <div className="rounded-lg border border-[#F2CA7E] bg-[#F2F6FC] p-3">
+                <div className="rounded-xl border border-[#F4DFB8] bg-white p-3.5">
                   <p className="font-semibold text-[#0F2440] mb-1">Rekomendasi Tindak Lanjut</p>
                   <p className="leading-relaxed">{analysisAi.rekomendasi || '—'}</p>
                 </div>
               </div>
-            </Card>
+            </div>
           ) : null}
 
-          {/* 4 KPI Cards */}
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Card className="p-4">
-              <div className="flex items-start justify-between">
-                <span className="text-xs font-medium text-[#4F6A8C]">Total Siswa</span>
-                <Users className="h-4 w-4 text-[#1D4ED8]" />
+          {/* 4 Pastel KPI Cards */}
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#D4E3FA] bg-gradient-to-br from-[#F0F6FF] to-[#E2EEFF] p-4 shadow-[0_2px_8px_rgba(37,99,235,0.06)]">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1E3A5F]">
+                  <Users className="h-3.5 w-3.5 text-[#2563EB]" />
+                  <span>Total Siswa</span>
+                </div>
+                <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0F2440] tabular-nums">
+                  {summary.totalSiswa}
+                </p>
+                <p className="mt-1 text-[11px] font-semibold text-[#1D4ED8] tabular-nums">
+                  {summary.dinilai} sudah dinilai
+                </p>
               </div>
-              <p className="mt-2 text-2xl font-semibold text-[#0F2440] tabular-nums">{summary.totalSiswa}</p>
-              <p className="text-xs text-[#4F6A8C] mt-1 tabular-nums">{summary.dinilai} sudah dinilai</p>
-            </Card>
-            <Card className="p-4">
-              <div className="flex items-start justify-between">
-                <span className="text-xs font-medium text-[#4F6A8C]">Rata-rata Rapor</span>
-                <BarChart3 className="h-4 w-4 text-[#1D4ED8]" />
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#D1E3FF] text-[#2563EB]">
+                <Users className="h-5 w-5" />
               </div>
-              <p className="mt-2 text-2xl font-semibold text-[#0F2440] tabular-nums">{summary.avg ?? '-'}</p>
-              <p className="text-xs text-[#4F6A8C] mt-1">
-                {isMerdeka ? 'Skala bulat 0–100' : `Acuan ${settings.labels.ketuntasan} ${settings.kktp}`}
-              </p>
-            </Card>
-            <Card className="p-4">
-              <div className="flex items-start justify-between">
-                <span className="text-xs font-medium text-[#4F6A8C]">Tertinggi / Terendah</span>
-                <CheckCircle2 className="h-4 w-4 text-[#1D4ED8]" />
+            </div>
+
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#BFEBD2] bg-gradient-to-br from-[#F0FDF4] to-[#DCFCE7] p-4 shadow-[0_2px_8px_rgba(22,163,74,0.06)]">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#14532D]">
+                  <FileText className="h-3.5 w-3.5 text-[#16A34A]" />
+                  <span>Rata-rata Rapor</span>
+                </div>
+                <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0F2440] tabular-nums">
+                  {summary.avg ?? '-'}
+                </p>
+                <p className="mt-1 text-[11px] font-semibold text-[#15803D]">
+                  {isMerdeka ? 'Skala bulat 0–100' : `Acuan ${settings.labels.ketuntasan} ${settings.kktp}`}
+                </p>
               </div>
-              <p className="mt-2 text-2xl font-semibold text-[#0F2440] tabular-nums">
-                {summary.high ?? '-'} <span className="text-base font-normal text-[#647E9E]">/</span> {summary.low ?? '-'}
-              </p>
-              <p className="text-xs text-[#4F6A8C] mt-1">Rentang capaian kelas</p>
-            </Card>
-            <Card className="p-4">
-              <div className="flex items-start justify-between">
-                <span className="text-xs font-medium text-[#4F6A8C]">% Ketuntasan</span>
-                <ClipboardCheck className="h-4 w-4 text-[#1D4ED8]" />
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#C6F4D8] text-[#16A34A]">
+                <BarChart3 className="h-5 w-5" />
               </div>
-              <p className="mt-2 text-2xl font-semibold text-[#0F2440] tabular-nums">
-                {summary.dinilai > 0 ? `${summary.tuntasPct}%` : '-'}
-              </p>
-              <p className="text-xs text-[#4F6A8C] mt-1 tabular-nums">
-                {summary.tuntasTotal} tuntas · {summary.remedial} tindak lanjut
-              </p>
-            </Card>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#F6D7A8] bg-gradient-to-br from-[#FFF9EE] to-[#FFEFD5] p-4 shadow-[0_2px_8px_rgba(217,119,6,0.06)]">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#78350F]">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#D97706]" />
+                  <span>Tertinggi / Terendah</span>
+                </div>
+                <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0F2440] tabular-nums">
+                  {summary.high ?? '-'} <span className="text-lg font-semibold text-[#9A5B0B]/70">/</span>{' '}
+                  {summary.low ?? '-'}
+                </p>
+                <p className="mt-1 text-[11px] font-semibold text-[#9A5B0B]">Rentang capaian kelas</p>
+              </div>
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#FDE4B8] text-[#D97706]">
+                <Trophy className="h-5 w-5" />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#DDD0FA] bg-gradient-to-br from-[#F7F3FF] to-[#EDE5FF] p-4 shadow-[0_2px_8px_rgba(124,58,237,0.06)]">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#4C1D95]">
+                  <Percent className="h-3.5 w-3.5 text-[#7C3AED]" />
+                  <span>Ketuntasan</span>
+                </div>
+                <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0F2440] tabular-nums">
+                  {summary.dinilai > 0 ? `${summary.tuntasPct}%` : '-'}
+                </p>
+                <p className="mt-1 text-[11px] font-semibold text-[#6D28D9] tabular-nums">
+                  {summary.tuntasTotal} tuntas · {summary.remedial} tindak lanjut
+                </p>
+              </div>
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#E1D4FC] text-[#7C3AED]">
+                <Target className="h-5 w-5" />
+              </div>
+            </div>
           </div>
 
-          {/* Distribution & KBM realization */}
+          {/* Distribution Donut & KBM Realization */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <Card className="p-5 space-y-4">
-              <div>
-                <h4 className="text-sm font-semibold text-[#0F2440]">Distribusi Ketuntasan Belajar</h4>
-                <p className="text-xs text-[#4F6A8C] mt-0.5">
-                  Proporsi capaian siswa berdasarkan batas {settings.labels.ketuntasan}.
-                </p>
+            <div className="rounded-2xl border border-[#DCE6F3] bg-white p-5 shadow-[0_2px_10px_rgba(15,41,74,0.04)] flex flex-col gap-4">
+              <div className="flex items-center gap-2">
+                <BarChart3 className="h-4.5 w-4.5 text-[#2563EB]" />
+                <h4 className="text-sm font-bold text-[#0F2440]">Distribusi Ketuntasan Belajar</h4>
               </div>
-              <div className="flex h-3 w-full overflow-hidden rounded-full bg-[#D3E1F4]">
-                {summary.totalSiswa > 0 ? (
-                  <>
-                    <div
-                      style={{ width: `${(summary.pengayaan / summary.totalSiswa) * 100}%` }}
-                      className="bg-[#1D4ED8]"
-                      title={`Pengayaan: ${summary.pengayaan}`}
-                    />
-                    <div
-                      style={{ width: `${(summary.tuntasOnly / summary.totalSiswa) * 100}%` }}
-                      className="bg-[#22C55E]"
-                      title={`Tuntas: ${summary.tuntasOnly}`}
-                    />
-                    <div
-                      style={{ width: `${(summary.remedial / summary.totalSiswa) * 100}%` }}
-                      className="bg-[#F59E0B]"
-                      title={`${isMerdeka ? 'Perlu Bimbingan' : 'Remedial'}: ${summary.remedial}`}
-                    />
-                  </>
-                ) : null}
-              </div>
-              <div className="grid grid-cols-2 gap-2.5 text-xs tabular-nums">
-                <div className="flex items-center justify-between rounded-lg border border-[#BFD2EA] px-3 py-2">
-                  <span className="flex items-center gap-2 text-[#243D5C]">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#1D4ED8]" /> Pengayaan
-                  </span>
-                  <span className="font-semibold text-[#0F2440]">{summary.pengayaan}</span>
-                </div>
-                <div className="flex items-center justify-between rounded-lg border border-[#BFD2EA] px-3 py-2">
-                  <span className="flex items-center gap-2 text-[#243D5C]">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#22C55E]" /> Tuntas
-                  </span>
-                  <span className="font-semibold text-[#0F2440]">{summary.tuntasOnly}</span>
-                </div>
-                <div className="flex items-center justify-between rounded-lg border border-[#BFD2EA] px-3 py-2">
-                  <span className="flex items-center gap-2 text-[#243D5C]">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#F59E0B]" />{' '}
-                    {isMerdeka ? 'Perlu Bimbingan' : 'Remedial'}
-                  </span>
-                  <span className="font-semibold text-[#0F2440]">{summary.remedial}</span>
-                </div>
-                <div className="flex items-center justify-between rounded-lg border border-[#BFD2EA] px-3 py-2">
-                  <span className="flex items-center gap-2 text-[#243D5C]">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#94B2D8]" /> Belum Dinilai
-                  </span>
-                  <span className="font-semibold text-[#0F2440]">{summary.belumDinilai}</span>
-                </div>
-              </div>
-            </Card>
 
-            <Card className="p-5 space-y-4">
-              <div>
-                <h4 className="text-sm font-semibold text-[#0F2440]">Keterlaksanaan KBM vs Target Minggu Efektif</h4>
-                <p className="text-xs text-[#4F6A8C] mt-0.5">
-                  Perbandingan catatan mengajar semester {semester} terhadap estimasi minggu efektif kalender.
-                </p>
+              {(() => {
+                const total = summary.totalSiswa;
+                const radius = 56;
+                const circumference = 2 * Math.PI * radius;
+                const segments = [
+                  { label: 'Pengayaan', value: summary.pengayaan, color: '#1D4ED8' },
+                  { label: 'Tuntas', value: summary.tuntasOnly, color: '#22C55E' },
+                  {
+                    label: isMerdeka ? 'Perlu Bimbingan' : 'Remedial',
+                    value: summary.remedial,
+                    color: '#F59E0B',
+                  },
+                  { label: 'Belum Dinilai', value: summary.belumDinilai, color: '#A3B3C8' },
+                ];
+                let cumulativeOffset = 0;
+
+                return (
+                  <div className="flex flex-1 flex-col items-center gap-6 sm:flex-row sm:items-center sm:justify-around">
+                    <div className="relative flex h-36 w-36 shrink-0 items-center justify-center">
+                      <svg viewBox="0 0 144 144" className="h-36 w-36 -rotate-90">
+                        <circle
+                          cx="72"
+                          cy="72"
+                          r={radius}
+                          fill="none"
+                          stroke="#E8EEF6"
+                          strokeWidth="18"
+                        />
+                        {total > 0
+                          ? segments.map((seg) => {
+                              if (seg.value <= 0) return null;
+                              const segLen = (seg.value / total) * circumference;
+                              const dashOffset = -cumulativeOffset;
+                              cumulativeOffset += segLen;
+                              return (
+                                <circle
+                                  key={seg.label}
+                                  cx="72"
+                                  cy="72"
+                                  r={radius}
+                                  fill="none"
+                                  stroke={seg.color}
+                                  strokeWidth="18"
+                                  strokeDasharray={`${segLen} ${circumference}`}
+                                  strokeDashoffset={dashOffset}
+                                >
+                                  <title>{`${seg.label}: ${seg.value}`}</title>
+                                </circle>
+                              );
+                            })
+                          : null}
+                      </svg>
+                      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                        <span className="text-xl font-extrabold text-[#0F2440] tabular-nums leading-tight">
+                          {summary.dinilai > 0 ? `${summary.tuntasPct}%` : '-'}
+                        </span>
+                        <span className="text-[11px] font-medium text-[#5B7290]">Tuntas</span>
+                      </div>
+                    </div>
+
+                    <div className="w-full max-w-[230px] space-y-2.5 text-sm tabular-nums">
+                      {segments.map((seg) => (
+                        <div key={seg.label} className="flex items-center justify-between gap-4">
+                          <span className="flex items-center gap-2.5 text-[#334E6F] font-medium">
+                            <span
+                              className="h-2.5 w-2.5 shrink-0 rounded-full"
+                              style={{ backgroundColor: seg.color }}
+                            />
+                            <span>{seg.label}</span>
+                          </span>
+                          <span className="font-bold text-[#0F2440]">{seg.value}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+
+            <div className="rounded-2xl border border-[#DCE6F3] bg-white p-5 shadow-[0_2px_10px_rgba(15,41,74,0.04)] flex flex-col justify-between gap-4">
+              <div className="flex items-center gap-2">
+                <TrendingUp className="h-4.5 w-4.5 text-[#2563EB]" />
+                <h4 className="text-sm font-bold text-[#0F2440]">
+                  Keterlaksanaan KBM vs Target Minggu Efektif
+                </h4>
               </div>
+
               {(() => {
                 const scopedClassList = selectedClass ? [selectedClass] : db.classes;
                 const totalWeeklySlots = scopedClassList.reduce((acc, c) => {
@@ -1913,73 +2205,124 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                 const realisasi = scopedAttendance.length;
                 const pct = Math.min(100, Math.round((realisasi / targetPertemuan) * 100));
                 return (
-                  <div className="space-y-3">
-                    <div className="flex items-baseline justify-between tabular-nums">
-                      <span className="text-2xl font-semibold text-[#0F2440]">{pct}%</span>
-                      <span className="text-xs text-[#4F6A8C]">
-                        {realisasi} dari {targetPertemuan} target pertemuan
-                      </span>
-                    </div>
-                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#D3E1F4]">
-                      <div className="h-full rounded-full bg-[#1D4ED8]" style={{ width: `${pct}%` }} />
-                    </div>
-                    <div className="grid grid-cols-3 gap-2 pt-1 text-center tabular-nums">
-                      <div className="rounded-lg bg-[#DCE7F5] px-2 py-2">
-                        <p className="text-xs text-[#4F6A8C]">Minggu Efektif</p>
-                        <p className="text-sm font-semibold text-[#0F2440] mt-0.5">{effectiveWeeksSem}</p>
+                  <div className="space-y-4">
+                    <div>
+                      <div className="flex items-end justify-between gap-2 tabular-nums">
+                        <div>
+                          <span className="text-3xl font-extrabold tracking-tight text-[#0F2440]">
+                            {pct}%
+                          </span>
+                          <p className="text-xs font-medium text-[#5B7290]">Terlaksana</p>
+                        </div>
+                        <span className="text-xs text-[#4F6A8C] pb-1">
+                          <span className="font-bold text-[#0F2440]">{realisasi}</span> dari{' '}
+                          {targetPertemuan} target pertemuan
+                        </span>
                       </div>
-                      <div className="rounded-lg bg-[#DCE7F5] px-2 py-2">
-                        <p className="text-xs text-[#4F6A8C]">Presensi Terisi</p>
-                        <p className="text-sm font-semibold text-[#0F2440] mt-0.5">{scopedAttendance.length}</p>
+                      <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-[#E6EEF8]">
+                        <div
+                          className="h-full rounded-full bg-[#2563EB] transition-all"
+                          style={{ width: `${Math.max(pct, realisasi > 0 ? 2 : 0)}%` }}
+                        />
                       </div>
-                      <div className="rounded-lg bg-[#DCE7F5] px-2 py-2">
-                        <p className="text-xs text-[#4F6A8C]">Jurnal Terisi</p>
-                        <p className="text-sm font-semibold text-[#0F2440] mt-0.5">{scopedJournals.length}</p>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 tabular-nums">
+                      <div className="flex items-center gap-3 rounded-xl border border-[#E2EBF6] bg-[#F8FBFF] px-3.5 py-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#E6F0FF] text-[#2563EB]">
+                          <CalendarDays className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-medium text-[#5B7290] truncate">
+                            Minggu Efektif
+                          </p>
+                          <p className="text-lg font-extrabold text-[#0F2440] leading-tight">
+                            {effectiveWeeksSem}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3 rounded-xl border border-[#E2EBF6] bg-[#F8FBFF] px-3.5 py-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#E6F0FF] text-[#2563EB]">
+                          <ListChecks className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-medium text-[#5B7290] truncate">
+                            Presensi Terisi
+                          </p>
+                          <p className="text-lg font-extrabold text-[#0F2440] leading-tight">
+                            {scopedAttendance.length}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3 rounded-xl border border-[#E2EBF6] bg-[#F8FBFF] px-3.5 py-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#E6F0FF] text-[#2563EB]">
+                          <Clock className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-medium text-[#5B7290] truncate">
+                            Jurnal Terisi
+                          </p>
+                          <p className="text-lg font-extrabold text-[#0F2440] leading-tight">
+                            {scopedJournals.length}
+                          </p>
+                        </div>
                       </div>
                     </div>
                   </div>
                 );
               })()}
-            </Card>
+            </div>
           </div>
 
           {/* Sticky-header Table 1: Tindak Lanjut Remedial / Perlu Bimbingan */}
-          <Card className="overflow-hidden">
-            <div className="flex items-center justify-between gap-3 border-b border-[#BFD2EA] px-4 py-3.5">
-              <div>
-                <h4 className="text-sm font-semibold text-[#0F2440]">
-                  Daftar Tindak Lanjut ({isMerdeka ? 'Perlu Bimbingan' : 'Remedial'})
-                </h4>
-                <p className="text-xs text-[#4F6A8C] mt-0.5">
-                  Siswa dengan nilai akhir di bawah batas ketuntasan kelas.
-                </p>
+          <div className="overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F3DEB8] bg-[#FFF8EB] px-5 py-3.5">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FDE7BA] text-[#D97706]">
+                  <AlertTriangle className="h-4.5 w-4.5" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-sm font-bold text-[#0F2440]">
+                    Daftar Tindak Lanjut ({isMerdeka ? 'Perlu Bimbingan' : 'Remedial'})
+                  </h4>
+                  <p className="text-xs text-[#6B5B45] mt-0.5">
+                    Siswa dengan nilai akhir di bawah batas ketuntasan kelas.
+                  </p>
+                </div>
               </div>
-              <StatusBadge tone={remedialRows.length > 0 ? 'amber' : 'emerald'}>
+              <span
+                className={cn(
+                  'inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold whitespace-nowrap tabular-nums',
+                  remedialRows.length > 0
+                    ? 'border-[#F2C97D] bg-[#FDE7BA] text-[#8A4B08]'
+                    : 'border-[#86D9B1] bg-[#DCFCE7] text-[#166534]',
+                )}
+              >
                 {remedialRows.length} siswa
-              </StatusBadge>
+              </span>
             </div>
             {remedialRows.length === 0 ? (
-              <div className="px-4 py-8 text-center text-sm text-[#4F6A8C]">
+              <div className="px-5 py-8 text-center text-sm text-[#5B7290]">
                 Seluruh siswa yang telah dinilai sudah mencapai batas ketuntasan.
               </div>
             ) : (
-              <div className="max-h-[380px] overflow-auto">
-                <table className="w-full min-w-[780px] border-collapse text-sm tabular-nums">
-                  <thead className="sticky top-0 z-10 bg-[#DCE7F5] text-xs font-medium text-[#4F6A8C]">
-                    <tr className="border-b border-[#BFD2EA]">
-                      <th className="sticky left-0 z-20 bg-[#DCE7F5] px-3 py-2.5 text-left min-w-[180px]">
+              <div className="max-h-[400px] overflow-auto">
+                <table className="w-full min-w-[820px] border-collapse text-sm tabular-nums">
+                  <thead className="sticky top-0 z-10 bg-[#F2F6FC] text-xs font-semibold text-[#4F6A8C]">
+                    <tr className="border-b border-[#E2EBF6]">
+                      <th className="sticky left-0 z-20 bg-[#F2F6FC] px-4 py-3 text-left min-w-[180px]">
                         Nama Siswa
                       </th>
-                      <th className="px-3 py-2.5 text-left">Kelas</th>
-                      <th className="px-3 py-2.5 text-right">Nilai Awal</th>
-                      <th className="px-3 py-2.5 text-right">{settings.labels.ketuntasan}</th>
-                      <th className="px-3 py-2.5 text-left w-36">Status Remedial</th>
-                      <th className="px-3 py-2.5 text-right w-28">Nilai Sesudah</th>
-                      <th className="px-3 py-2.5 text-left min-w-[210px]">Catatan Tindak Lanjut</th>
-                      <th className="px-3 py-2.5 text-right w-28">Bantuan</th>
+                      <th className="px-3 py-3 text-left">Kelas</th>
+                      <th className="px-3 py-3 text-center">Nilai Awal</th>
+                      <th className="px-3 py-3 text-center">{settings.labels.ketuntasan}</th>
+                      <th className="px-3 py-3 text-left w-36">Status Remedial</th>
+                      <th className="px-3 py-3 text-center w-28">Nilai Sesudah</th>
+                      <th className="px-3 py-3 text-left min-w-[220px]">Catatan Tindak Lanjut</th>
+                      <th className="px-4 py-3 text-right w-32">Bantuan</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#BFD2EA]">
+                  <tbody className="divide-y divide-[#EDF2F8]">
                     {remedialRows.map((r) => {
                       const rec = (db.remedialRecords || []).find(
                         (item) =>
@@ -1988,16 +2331,16 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                           item.semester === semester,
                       );
                       return (
-                        <tr key={r.student.id} className="hover:bg-[#DCE7F5]/60">
-                          <td className="sticky left-0 bg-[#F2F6FC] px-3 py-2.5 font-medium text-[#0F2440]">
+                        <tr key={r.student.id} className="bg-white transition-colors hover:bg-[#F8FBFF]">
+                          <td className="sticky left-0 bg-inherit px-4 py-3 font-semibold text-[#0F2440]">
                             {r.student.nama}
                           </td>
-                          <td className="px-3 py-2.5 text-[#334E6F]">{r.cls?.nama || '-'}</td>
-                          <td className="px-3 py-2.5 text-right font-semibold text-[#8A4B08]">{r.finalScore}</td>
-                          <td className="px-3 py-2.5 text-right text-[#4F6A8C]">{r.kktp}</td>
-                          <td className="px-3 py-2">
+                          <td className="px-3 py-3 text-[#334E6F]">{r.cls?.nama || '-'}</td>
+                          <td className="px-3 py-3 text-center font-bold text-[#D97706]">{r.finalScore}</td>
+                          <td className="px-3 py-3 text-center font-medium text-[#334E6F]">{r.kktp}</td>
+                          <td className="px-3 py-2.5">
                             <Select
-                              className="min-h-[34px] py-1 text-xs"
+                              className="min-h-[34px] rounded-lg border-[#D5E1F0] bg-[#F8FBFF] py-1 text-xs font-medium"
                               aria-label={`Status remedial ${r.student.nama}`}
                               value={rec?.status || 'Belum'}
                               onChange={(e) =>
@@ -2011,13 +2354,13 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                               <option value="Pengayaan">Pengayaan</option>
                             </Select>
                           </td>
-                          <td className="px-3 py-2">
+                          <td className="px-3 py-2.5">
                             <Input
                               type="number"
                               min={0}
                               max={100}
                               placeholder="0–100"
-                              className="min-h-[34px] py-1 text-xs text-right tabular-nums"
+                              className="min-h-[34px] rounded-lg border-[#D5E1F0] bg-[#F8FBFF] py-1 text-xs text-center tabular-nums"
                               aria-label={`Nilai sesudah remedial ${r.student.nama}`}
                               value={rec?.nilaiSesudah ?? ''}
                               onChange={(e) => {
@@ -2029,9 +2372,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                               }}
                             />
                           </td>
-                          <td className="px-3 py-2">
+                          <td className="px-3 py-2.5">
                             <Input
-                              className="min-h-[34px] py-1 text-xs"
+                              className="min-h-[34px] rounded-lg border-[#D5E1F0] bg-[#F8FBFF] py-1 text-xs"
                               placeholder="Pendampingan TP belum tuntas..."
                               aria-label={`Catatan tindak lanjut ${r.student.nama}`}
                               value={rec?.catatan ?? ''}
@@ -2042,11 +2385,15 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                               }
                             />
                           </td>
-                          <td className="px-3 py-2 text-right">
-                            <Button size="sm" variant="ai" onClick={() => handleOpenRemedialAI(r)}>
-                              <Sparkles className="h-3.5 w-3.5" />
+                          <td className="px-4 py-2.5 text-right">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenRemedialAI(r)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#F2C97D] bg-[#FFF4DC] px-3 py-1.5 text-xs font-semibold text-[#9A5B0B] transition-colors hover:bg-[#FDE6B8] whitespace-nowrap"
+                            >
+                              <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
                               Saran AI
-                            </Button>
+                            </button>
                           </td>
                         </tr>
                       );
@@ -2055,56 +2402,70 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                 </table>
               </div>
             )}
-          </Card>
+          </div>
 
           {/* Sticky-header Table 2: Siswa Perlu Perhatian Kehadiran */}
-          <Card className="overflow-hidden">
-            <div className="flex items-center justify-between gap-3 border-b border-[#BFD2EA] px-4 py-3.5">
-              <div>
-                <h4 className="text-sm font-semibold text-[#0F2440]">
-                  Siswa Perlu Perhatian Kehadiran (&lt; 85% atau Alpa ≥ 3)
-                </h4>
-                <p className="text-xs text-[#4F6A8C] mt-0.5">
-                  Dipantau otomatis dari catatan presensi pada rentang bulan terpilih.
-                </p>
+          <div className="overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DFE2FA] bg-[#F4F5FF] px-5 py-3.5">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E0E4FE] text-[#4F46E5]">
+                  <ClipboardList className="h-4.5 w-4.5" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-sm font-bold text-[#0F2440]">
+                    Siswa Perlu Perhatian Kehadiran (&lt; 85% atau Alpa ≥ 3)
+                  </h4>
+                  <p className="text-xs text-[#5B7290] mt-0.5">
+                    Dipantau otomatis dari catatan presensi pada rentang bulan terpilih.
+                  </p>
+                </div>
               </div>
-              <StatusBadge tone={attendanceAlertRows.length > 0 ? 'rose' : 'emerald'}>
-                {attendanceAlertRows.length} siswa
-              </StatusBadge>
+              <span
+                className={cn(
+                  'inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold whitespace-nowrap tabular-nums',
+                  attendanceAlertRows.length > 0
+                    ? 'border-[#C7D2FE] bg-[#E0E7FF] text-[#4338CA]'
+                    : 'border-[#86D9B1] bg-[#DCFCE7] text-[#166534]',
+                )}
+              >
+                {attendanceAlertRows.length} Siswa
+              </span>
             </div>
             {attendanceAlertRows.length === 0 ? (
-              <div className="px-4 py-8 text-center text-sm text-[#4F6A8C]">
+              <div className="px-5 py-8 text-center text-sm text-[#5B7290]">
                 Tidak ada siswa di bawah ambang perhatian kehadiran pada periode ini.
               </div>
             ) : (
-              <div className="max-h-[340px] overflow-auto">
-                <table className="w-full border-collapse text-sm tabular-nums">
-                  <thead className="sticky top-0 z-10 bg-[#DCE7F5] text-xs font-medium text-[#4F6A8C]">
-                    <tr className="border-b border-[#BFD2EA]">
-                      <th className="sticky left-0 z-20 bg-[#DCE7F5] px-3 py-2.5 text-left min-w-[180px]">
+              <div className="max-h-[360px] overflow-auto">
+                <table className="w-full min-w-[640px] border-collapse text-sm tabular-nums">
+                  <thead className="sticky top-0 z-10 bg-[#F2F6FC] text-xs font-semibold text-[#4F6A8C]">
+                    <tr className="border-b border-[#E2EBF6]">
+                      <th className="sticky left-0 z-20 bg-[#F2F6FC] px-4 py-3 text-left min-w-[200px]">
                         Nama Siswa
                       </th>
-                      <th className="px-3 py-2.5 text-left">Kelas</th>
-                      <th className="px-3 py-2.5 text-center">H</th>
-                      <th className="px-3 py-2.5 text-center">S</th>
-                      <th className="px-3 py-2.5 text-center">I</th>
-                      <th className="px-3 py-2.5 text-center">A</th>
-                      <th className="px-3 py-2.5 text-right">% Hadir</th>
+                      <th className="px-3 py-3 text-left">Kelas</th>
+                      <th className="px-3 py-3 text-center">H</th>
+                      <th className="px-3 py-3 text-center">S</th>
+                      <th className="px-3 py-3 text-center">I</th>
+                      <th className="px-3 py-3 text-center">A</th>
+                      <th className="px-4 py-3 text-right">% Hadir</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#BFD2EA]">
+                  <tbody className="divide-y divide-[#EDF2F8]">
                     {attendanceAlertRows.map((r) => (
-                      <tr key={r.student.id} className="hover:bg-[#DCE7F5]/60">
-                        <td className="sticky left-0 bg-[#F2F6FC] px-3 py-2.5 font-medium text-[#0F2440]">
+                      <tr key={r.student.id} className="bg-white transition-colors hover:bg-[#F8FBFF]">
+                        <td className="sticky left-0 bg-inherit px-4 py-3 font-semibold text-[#0F2440]">
                           {r.student.nama}
                         </td>
-                        <td className="px-3 py-2.5 text-[#334E6F]">{r.cls?.nama || '-'}</td>
-                        <td className="px-3 py-2.5 text-center text-[#0E5A36]">{r.attCounts.H}</td>
-                        <td className="px-3 py-2.5 text-center text-[#8A4B08]">{r.attCounts.S}</td>
-                        <td className="px-3 py-2.5 text-center text-[#8A4B08]">{r.attCounts.I}</td>
-                        <td className="px-3 py-2.5 text-center font-semibold text-[#8B1E1E]">{r.attCounts.A}</td>
-                        <td className="px-3 py-2.5 text-right">
-                          <StatusBadge tone="rose">{r.attPct}%</StatusBadge>
+                        <td className="px-3 py-3 text-[#334E6F]">{r.cls?.nama || '-'}</td>
+                        <td className="px-3 py-3 text-center font-medium text-[#0E5A36]">{r.attCounts.H}</td>
+                        <td className="px-3 py-3 text-center font-medium text-[#8A4B08]">{r.attCounts.S}</td>
+                        <td className="px-3 py-3 text-center font-medium text-[#8A4B08]">{r.attCounts.I}</td>
+                        <td className="px-3 py-3 text-center font-bold text-[#B91C1C]">{r.attCounts.A}</td>
+                        <td className="px-4 py-3 text-right">
+                          <span className="inline-flex items-center rounded-full border border-[#FECACA] bg-[#FEE2E2] px-3 py-0.5 text-xs font-bold text-[#B91C1C]">
+                            {r.attPct}%
+                          </span>
                         </td>
                       </tr>
                     ))}
@@ -2112,29 +2473,30 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                 </table>
               </div>
             )}
-          </Card>
+          </div>
         </div>
       ) : null}
 
       {/* SUB-TAB 3: BUNDEL SUPERVISI */}
       {activeTab === 'bundel' ? (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_390px] xl:grid-cols-[minmax(0,1fr)_410px]">
           <div className="space-y-4">
-            <Card className="p-5 space-y-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <FolderArchive className="h-4 w-4 text-[#1D4ED8]" />
-                    <h3 className="text-sm font-semibold text-[#0F2440]">Pilih Isi Bundel Supervisi</h3>
+            <div className="overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E6EEF8] px-5 py-4 sm:items-center">
+                <div className="flex items-start gap-3 min-w-0">
+                  <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#2563EB] text-white shadow-xs">
+                    <Check className="h-4 w-4 stroke-[2.75]" />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-bold text-[#0F2440]">Pilih Isi Bundel Supervisi</h3>
+                    <p className="text-xs text-[#5B7290] mt-0.5">
+                      Centang dokumen yang ingin digabungkan menjadi satu berkas arsip Excel multi-sheet atau PDF siap cetak.
+                    </p>
                   </div>
-                  <p className="text-xs text-[#4F6A8C] mt-0.5">
-                    Centang dokumen yang ingin digabungkan menjadi satu berkas arsip Excel multi-sheet atau PDF siap cetak.
-                  </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    size="sm"
-                    variant="ghost"
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
                     onClick={() =>
                       setBundleSel({
                         jadwal: true,
@@ -2145,12 +2507,13 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                         soal: true,
                       })
                     }
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD8EA] bg-white px-3.5 py-2 text-xs font-semibold text-[#1E3A5F] shadow-xs transition-colors hover:border-[#93B8EA] hover:bg-[#EFF6FF] whitespace-nowrap"
                   >
+                    <ListChecks className="h-3.5 w-3.5 text-[#2563EB]" />
                     Pilih Semua
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="secondary"
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => {
                       const next: BundleSelection = {
                         jadwal: db.schedules.length > 0,
@@ -2162,126 +2525,159 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                       };
                       setBundleSel(next);
                     }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD8EA] bg-white px-3.5 py-2 text-xs font-semibold text-[#1E3A5F] shadow-xs transition-colors hover:border-[#93B8EA] hover:bg-[#EFF6FF] whitespace-nowrap"
                   >
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#2563EB]" />
                     Hanya Lengkap
-                  </Button>
+                  </button>
                 </div>
               </div>
 
-              <div className="divide-y divide-[#BFD2EA] border-t border-[#BFD2EA]">
+              <div className="divide-y divide-[#EDF2F8]">
                 {bundleItems.map((item) => {
                   const checked = bundleSel[item.key];
+                  const iconMap: Record<keyof BundleSelection, React.ReactNode> = {
+                    jadwal: <BookOpen className="h-5 w-5" />,
+                    protaPromes: <FileText className="h-5 w-5" />,
+                    presensiJurnal: <ClipboardCheck className="h-5 w-5" />,
+                    nilaiRapor: <BarChart3 className="h-5 w-5" />,
+                    analisis: <TrendingUp className="h-5 w-5" />,
+                    soal: <Star className="h-5 w-5" />,
+                  };
                   return (
                     <label
                       key={item.key}
                       className={cn(
-                        'flex items-start justify-between gap-3 py-3.5 cursor-pointer',
-                        !checked && 'opacity-75',
+                        'flex items-center justify-between gap-3 px-5 py-3.5 cursor-pointer transition-colors hover:bg-[#F6FAFF]',
+                        !checked && 'opacity-70',
                       )}
                     >
-                      <div className="flex items-start gap-3 min-w-0">
+                      <div className="flex items-center gap-3.5 min-w-0">
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={(e) =>
                             setBundleSel((prev) => ({ ...prev, [item.key]: e.target.checked }))
                           }
-                          className="mt-0.5 h-4 w-4 rounded border-[#94B2D8] accent-[#1D4ED8]"
+                          className="h-4.5 w-4.5 shrink-0 rounded-md border-[#94B2D8] accent-[#2563EB] cursor-pointer"
                         />
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EDF4FF] text-[#2563EB]">
+                          {iconMap[item.key]}
+                        </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-medium text-[#0F2440]">{item.label}</p>
-                          <p className="text-xs text-[#4F6A8C] mt-0.5">{item.description}</p>
+                          <p className="text-sm font-bold text-[#0F2440]">{item.label}</p>
+                          <p className="text-xs text-[#5B7290] mt-0.5">{item.description}</p>
                         </div>
                       </div>
-                      <StatusBadge tone={item.count > 0 ? 'emerald' : 'slate'}>
+                      <span
+                        className={cn(
+                          'inline-flex shrink-0 items-center rounded-full border px-3 py-1 text-[11px] font-semibold whitespace-nowrap tabular-nums',
+                          item.count > 0
+                            ? 'border-[#BBF7D0] bg-[#DCFCE7] text-[#166534]'
+                            : 'border-[#E2E8F0] bg-[#F1F5F9] text-[#64748B]',
+                        )}
+                      >
                         {item.count > 0 ? `${item.count} ${item.unit}` : 'Kosong'}
-                      </StatusBadge>
+                      </span>
                     </label>
                   );
                 })}
               </div>
-            </Card>
+            </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-2.5">
-              <Button
-                variant="secondary"
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <button
+                type="button"
                 disabled={selectedBundleCount === 0}
                 onClick={() => {
                   exportSupervisionBundleXlsx(db, selectedClass, bundleSel);
                   notify('Bundel supervisi Excel multi-sheet diunduh.', 'success');
                 }}
+                className="inline-flex items-center gap-2 rounded-xl border border-[#8CB9F5] bg-white px-5 py-2.5 text-sm font-semibold text-[#1E3A5F] shadow-xs transition-colors hover:border-[#2563EB] hover:bg-[#EFF6FF] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
               >
-                <FileSpreadsheet className="h-4 w-4" /> Unduh Excel Multi-Sheet (.xlsx)
-              </Button>
-              <Button
-                variant="primary"
+                <FileSpreadsheet className="h-4 w-4 text-[#2563EB]" />
+                Unduh Excel Multi-Sheet (.xlsx)
+              </button>
+              <button
+                type="button"
                 disabled={selectedBundleCount === 0}
                 onClick={() => {
                   exportSupervisionBundlePdf(db, selectedClass, bundleSel, printOpts);
                   notify('Dialog cetak PDF bundel supervisi dibuka.', 'info');
                 }}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-6 py-2.5 text-sm font-semibold text-white shadow-[0_6px_16px_rgba(37,99,235,0.28)] transition-colors hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
               >
-                <Printer className="h-4 w-4" /> Cetak Bundel Lengkap (PDF)
-              </Button>
+                <Printer className="h-4 w-4" />
+                Cetak Bundel Lengkap (PDF)
+              </button>
             </div>
           </div>
 
           {/* Live Serif Cover & TOC Preview */}
-          <Card className="p-6 font-document text-[#0F2440] h-fit bg-[#FDFDFB] border-[#94B2D8] shadow-sm">
-            <div className="text-center border-b border-[#BFD2EA] pb-4">
-              <p className="text-[10px] uppercase tracking-widest text-[#334E6F]">
-                Pratinjau Sampul &amp; Daftar Isi
-              </p>
-              <p className="text-[15px] font-bold mt-2 leading-snug">
-                BUKU ADMINISTRASI &amp; SUPERVISI GURU MATA PELAJARAN
-              </p>
-              <p className="text-[12px] text-[#243D5C] mt-1">
-                {selectedClass ? `Kelas ${selectedClass.nama} — ${selectedClass.mapel}` : 'Seluruh Kelas Diampu'}
-              </p>
-              <p className="text-[11px] text-[#4F6A8C] tabular-nums mt-0.5">
-                TA {settings.profile.tahunAjaran} · Semester {semester}
-              </p>
+          <div className="h-fit rounded-2xl border border-[#DCE6F3] bg-white p-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+            <div className="flex items-center gap-2 px-1 pb-3">
+              <Eye className="h-4 w-4 text-[#2563EB]" />
+              <h4 className="text-sm font-bold text-[#0F2440]">Pratinjau Sampul &amp; Daftar Isi</h4>
             </div>
 
-            <div className="py-4 text-[11px] space-y-1 border-b border-[#BFD2EA]">
-              <div className="flex justify-between gap-2">
-                <span className="text-[#334E6F]">Sekolah</span>
-                <span className="font-semibold text-right">{settings.profile.namaSekolah || '-'}</span>
+            <div className="rounded-xl border border-[#E7E3D7] bg-[#FDFCF8] p-5 font-document text-[#0F2440] shadow-[0_2px_8px_rgba(15,41,74,0.04)]">
+              <div className="border-b border-[#E5EAF2] pb-4 text-center">
+                <p className="text-[14.5px] font-bold leading-snug tracking-tight">
+                  BUKU ADMINISTRASI &amp; SUPERVISI GURU MATA PELAJARAN
+                </p>
+                <p className="mt-1.5 text-[12px] text-[#243D5C]">
+                  {selectedClass ? `Kelas ${selectedClass.nama} — ${selectedClass.mapel}` : 'Seluruh Kelas Diampu'}
+                </p>
+                <p className="mt-0.5 text-[11px] text-[#5B7290] tabular-nums">
+                  TA {settings.profile.tahunAjaran} · Semester {semester}
+                </p>
               </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-[#334E6F]">Guru</span>
-                <span className="font-semibold text-right">{settings.profile.namaGuru || '-'}</span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-[#334E6F]">NIP / NUPTK</span>
-                <span className="tabular-nums text-right">{settings.profile.nipGuru || '-'}</span>
-              </div>
-            </div>
 
-            <div className="pt-4">
-              <p className="text-[11px] font-bold uppercase tracking-wide mb-2">
-                Daftar Isi ({selectedBundleCount} bagian)
-              </p>
-              {selectedBundleCount === 0 ? (
-                <p className="text-xs text-[#4F6A8C] italic">Belum ada bagian yang dipilih.</p>
-              ) : (
-                <ol className="space-y-1.5 text-[11.5px] tabular-nums">
-                  {bundleItems
-                    .filter((i) => bundleSel[i.key])
-                    .map((i, idx) => (
-                      <li key={i.key} className="flex items-start justify-between gap-2">
-                        <span>
-                          {idx + 1}. {i.label}
-                        </span>
-                        <span className="text-[#334E6F] shrink-0">
-                          {i.count > 0 ? '✓' : '—'}
-                        </span>
-                      </li>
-                    ))}
-                </ol>
-              )}
+              <div className="space-y-1.5 border-b border-[#E5EAF2] py-4 text-[11.5px]">
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#4F6A8C]">Sekolah</span>
+                  <span className="text-right font-semibold">{settings.profile.namaSekolah || '-'}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#4F6A8C]">Guru</span>
+                  <span className="text-right font-semibold">{settings.profile.namaGuru || '-'}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#4F6A8C]">NIP / NUPTK</span>
+                  <span className="text-right tabular-nums">{settings.profile.nipGuru || '-'}</span>
+                </div>
+              </div>
+
+              <div className="pt-4">
+                <p className="mb-2.5 text-[11px] font-bold uppercase tracking-wide text-[#0F2440]">
+                  Daftar Isi ({selectedBundleCount} bagian)
+                </p>
+                {selectedBundleCount === 0 ? (
+                  <p className="text-xs italic text-[#5B7290]">Belum ada bagian yang dipilih.</p>
+                ) : (
+                  <ol className="space-y-1.5 text-[11.5px] tabular-nums">
+                    {bundleItems
+                      .filter((i) => bundleSel[i.key])
+                      .map((i, idx) => (
+                        <li key={i.key} className="flex items-start justify-between gap-2">
+                          <span className="text-[#1E3A5F]">
+                            {idx + 1}. {i.label}
+                          </span>
+                          <span
+                            className={cn(
+                              'shrink-0 font-bold',
+                              i.count > 0 ? 'text-[#2563EB]' : 'text-[#94A3B8]',
+                            )}
+                          >
+                            {i.count > 0 ? '✓' : '—'}
+                          </span>
+                        </li>
+                      ))}
+                  </ol>
+                )}
+              </div>
             </div>
-          </Card>
+          </div>
         </div>
       ) : null}
 
