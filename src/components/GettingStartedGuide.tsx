@@ -55,11 +55,30 @@ export function resetDashboardGuideForUser(email?: string): void {
   writeJsonMap(GUIDE_VISITED_KEY, visited);
 }
 
+export function countGuideCompletedSteps(db: AppDatabase): { completed: number; total: number } {
+  const userKey = normalizeEmailKey(db.settings.profile.emailGuru);
+  const visitedMap = readJsonMap<string[]>(GUIDE_VISITED_KEY);
+  const visitedIds = Array.isArray(visitedMap[userKey]) ? visitedMap[userKey] : [];
+  const checks = [
+    visitedIds.includes('kurikulum') || db.settings.curriculumPreset !== 'merdeka' || db.objectives.length > 0,
+    db.classes.length > 0,
+    db.students.length > 0,
+    db.schedules.length > 0,
+    db.objectives.length > 0 || db.lessonPlans.length > 0,
+    db.attendance.length > 0 || db.journals.length > 0 || db.grades.length > 0,
+  ];
+  return {
+    completed: checks.filter(Boolean).length,
+    total: checks.length,
+  };
+}
+
 interface GettingStartedGuideProps {
   db: AppDatabase;
   onNavigate: (route: NavRoute, options?: { tab?: string; classId?: string }) => void;
   forceShow?: boolean;
   onCloseForceShow?: () => void;
+  hideCollapsedButton?: boolean;
 }
 
 interface GuideStep {
@@ -78,6 +97,7 @@ export const GettingStartedGuide: React.FC<GettingStartedGuideProps> = ({
   onNavigate,
   forceShow = false,
   onCloseForceShow,
+  hideCollapsedButton = false,
 }) => {
   const userKey = normalizeEmailKey(db.settings.profile.emailGuru);
 
@@ -212,6 +232,7 @@ export const GettingStartedGuide: React.FC<GettingStartedGuideProps> = ({
 
   // Sembunyikan otomatis jika sudah pernah ditutup ATAU sudah semua selesai (kecuali dibuka ulang manual)
   if ((dismissed || allDone) && !forceShow) {
+    if (hideCollapsedButton) return null;
     return (
       <div className="flex justify-end -mt-2">
         <button
