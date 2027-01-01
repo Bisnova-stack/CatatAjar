@@ -3,9 +3,11 @@ import {
   ExternalLink,
   FileText,
   FolderOpen,
+  Layers,
   Link2,
   Plus,
   Presentation,
+  Target,
   Trash2,
   UploadCloud,
   Video,
@@ -19,17 +21,15 @@ import {
 } from '../../types/app';
 import { uid } from '../../utils/grades';
 import {
-  BadgeTone,
   Button,
-  Card,
   ConfirmBar,
   Drawer,
   EmptyState,
   Field,
   Input,
   Select,
-  StatusBadge,
   Textarea,
+  cn,
 } from '../../components/ui/primitives';
 
 interface ResourcesTabProps {
@@ -42,12 +42,45 @@ interface ResourcesTabProps {
   notify: (title: string, tone?: 'success' | 'error' | 'info') => void;
 }
 
-const TYPE_META: Record<ResourceType, { label: string; tone: BadgeTone; icon: React.ReactNode }> = {
-  slide: { label: 'Slide', tone: 'blue', icon: <Presentation className="h-4 w-4 text-blue-600" /> },
-  pdf: { label: 'PDF / Modul', tone: 'rose', icon: <FileText className="h-4 w-4 text-[#8B1E1E]" /> },
-  video: { label: 'Video', tone: 'amber', icon: <Video className="h-4 w-4 text-amber-600" /> },
-  link: { label: 'Tautan', tone: 'emerald', icon: <Link2 className="h-4 w-4 text-[#1D4ED8]" /> },
-  lkpd: { label: 'LKPD', tone: 'slate', icon: <FileText className="h-4 w-4 text-[#334E6F]" /> },
+const TYPE_META: Record<
+  ResourceType,
+  {
+    label: string;
+    iconBg: string;
+    badgeCls: string;
+    icon: React.ReactNode;
+  }
+> = {
+  slide: {
+    label: 'Slide',
+    iconBg: 'bg-[#DBEAFE] text-[#2563EB]',
+    badgeCls: 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]',
+    icon: <Presentation className="h-5 w-5" />,
+  },
+  pdf: {
+    label: 'PDF / Modul',
+    iconBg: 'bg-[#FEE2E2] text-[#DC2626]',
+    badgeCls: 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]',
+    icon: <FileText className="h-5 w-5" />,
+  },
+  video: {
+    label: 'Video',
+    iconBg: 'bg-[#FEF3C7] text-[#D97706]',
+    badgeCls: 'border-[#F2C97D] bg-[#FFFBEB] text-[#9A5B0B]',
+    icon: <Video className="h-5 w-5" />,
+  },
+  link: {
+    label: 'Tautan',
+    iconBg: 'bg-[#DCFCE7] text-[#16A34A]',
+    badgeCls: 'border-[#BBF7D0] bg-[#ECFDF5] text-[#166534]',
+    icon: <Link2 className="h-5 w-5" />,
+  },
+  lkpd: {
+    label: 'LKPD',
+    iconBg: 'bg-[#EDE5FF] text-[#7C3AED]',
+    badgeCls: 'border-[#DDD0FA] bg-[#F5F3FF] text-[#5B21B6]',
+    icon: <FileText className="h-5 w-5" />,
+  },
 };
 
 export const ResourcesTab: React.FC<ResourcesTabProps> = ({
@@ -89,7 +122,6 @@ export const ResourcesTab: React.FC<ResourcesTabProps> = ({
     e.target.value = '';
     if (!file) return;
     if (file.size > 1_500_000) {
-      // Save Drive-ready metadata without bloating localStorage
       setForm((prev) => ({
         ...prev,
         fileName: file.name,
@@ -151,13 +183,19 @@ export const ResourcesTab: React.FC<ResourcesTabProps> = ({
 
   return (
     <div className="space-y-5">
-      <Card className="p-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="w-44">
-            <Select
+      {/* Filter Bar */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-[#DCE6F3] bg-white p-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)] md:flex-row md:items-end md:justify-between">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 flex-1 max-w-2xl">
+          <label className="block space-y-1.5">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-[#183153]">
+              <Layers className="h-3.5 w-3.5 text-[#2563EB]" />
+              Tipe Media
+            </span>
+            <select
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value as 'all' | ResourceType)}
               aria-label="Filter tipe media"
+              className="w-full rounded-xl border border-[#D5E1F0] bg-[#F8FBFF] px-3 py-2 text-sm font-medium text-[#0F2440] transition-colors hover:border-[#93B8EA] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
             >
               <option value="all">Semua Tipe Media</option>
               <option value="slide">Slide Presentasi</option>
@@ -165,13 +203,19 @@ export const ResourcesTab: React.FC<ResourcesTabProps> = ({
               <option value="video">Video Pembelajaran</option>
               <option value="link">Tautan Eksternal</option>
               <option value="lkpd">LKPD</option>
-            </Select>
-          </div>
-          <div className="w-60">
-            <Select
+            </select>
+          </label>
+
+          <label className="block space-y-1.5">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-[#183153]">
+              <Target className="h-3.5 w-3.5 text-[#2563EB]" />
+              Rujukan {labels.tujuan}
+            </span>
+            <select
               value={tpFilter}
               onChange={(e) => setTpFilter(e.target.value)}
               aria-label={`Filter ${labels.tujuan}`}
+              className="w-full rounded-xl border border-[#D5E1F0] bg-[#F8FBFF] px-3 py-2 text-sm font-medium text-[#0F2440] transition-colors hover:border-[#93B8EA] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
             >
               <option value="all">Semua {labels.tujuan}</option>
               {objectives.map((o) => (
@@ -179,14 +223,19 @@ export const ResourcesTab: React.FC<ResourcesTabProps> = ({
                   {o.kode} — {o.elemen}
                 </option>
               ))}
-            </Select>
-          </div>
+            </select>
+          </label>
         </div>
-        <Button variant="primary" size="sm" onClick={openNew}>
-          <Plus className="h-3.5 w-3.5" />
+
+        <button
+          type="button"
+          onClick={openNew}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.24)] transition-all hover:bg-[#1D4ED8] shrink-0"
+        >
+          <Plus className="h-4 w-4" />
           Tambah Bahan Ajar
-        </Button>
-      </Card>
+        </button>
+      </div>
 
       {pendingDelete ? (
         <ConfirmBar
@@ -201,13 +250,15 @@ export const ResourcesTab: React.FC<ResourcesTabProps> = ({
       ) : null}
 
       {visibleResources.length === 0 ? (
-        <EmptyState
-          icon={<FolderOpen className="h-5 w-5" />}
-          title="Katalog bahan ajar masih kosong"
-          description="Simpan slide, PDF, LKPD, video, atau tautan per TP agar siap dipakai langsung saat mengisi Jurnal Mengajar."
-          actionLabel="Tambah Bahan Ajar"
-          onAction={openNew}
-        />
+        <div className="rounded-2xl border border-[#DCE6F3] bg-white p-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+          <EmptyState
+            icon={<FolderOpen className="h-5 w-5 text-[#2563EB]" />}
+            title="Katalog bahan ajar masih kosong"
+            description="Simpan slide, PDF, LKPD, video, atau tautan per TP agar siap dipakai langsung saat mengisi Jurnal Mengajar."
+            actionLabel="Tambah Bahan Ajar"
+            onAction={openNew}
+          />
+        </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {visibleResources.map((res) => {
@@ -216,43 +267,61 @@ export const ResourcesTab: React.FC<ResourcesTabProps> = ({
             const plan = db.lessonPlans.find((p) => p.id === res.lessonPlanId);
             const canOpen = isExternalLink(res.urlOrDriveId) || isDataUrl(res.urlOrDriveId);
             return (
-              <Card key={res.id} className="p-5 flex flex-col justify-between gap-4">
+              <div
+                key={res.id}
+                className="flex flex-col justify-between gap-4 rounded-2xl border border-[#DCE6F3] bg-white p-5 shadow-[0_2px_10px_rgba(15,41,74,0.04)] transition-all hover:border-[#BBD4F7] hover:shadow-[0_6px_18px_rgba(15,41,74,0.07)]"
+              >
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#D3E1F4] shrink-0">
+                    <div className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl', meta.iconBg)}>
                       {meta.icon}
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
+                      <span
+                        className={cn(
+                          'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold',
+                          meta.badgeCls,
+                        )}
+                      >
+                        {meta.label}
+                      </span>
                       <button
                         type="button"
                         onClick={() => setPendingDelete(res)}
                         aria-label="Hapus bahan ajar"
-                        className="rounded-lg p-1.5 text-[#647E9E] hover:bg-[#FADAD8] hover:text-[#8B1E1E]"
+                        className="rounded-lg p-1.5 text-[#647E9E] transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </div>
                   <div>
-                    <h3 className="text-sm font-semibold text-[#0F2440] leading-snug">{res.title}</h3>
-                    {res.notes ? <p className="text-xs text-[#4F6A8C] mt-1 line-clamp-2">{res.notes}</p> : null}
+                    <h3 className="text-sm font-bold leading-snug text-[#0F2440]">{res.title}</h3>
+                    {res.notes ? (
+                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#4F6A8C]">{res.notes}</p>
+                    ) : null}
                     {res.fileName ? (
-                      <p className="text-[11px] font-mono text-[#647E9E] mt-1.5 truncate">{res.fileName}</p>
+                      <p className="mt-1.5 truncate text-[11px] font-medium text-[#647E9E]">{res.fileName}</p>
                     ) : null}
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {tp ? <StatusBadge tone="emerald">{tp.kode}</StatusBadge> : null}
-                    {plan ? (
-                      <StatusBadge tone="slate" className="max-w-[180px] truncate">
-                        {plan.judul}
-                      </StatusBadge>
-                    ) : null}
-                  </div>
+                  {(tp || plan) ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {tp ? (
+                        <span className="inline-flex items-center rounded-full border border-[#BBF7D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[#166534]">
+                          {tp.kode}
+                        </span>
+                      ) : null}
+                      {plan ? (
+                        <span className="inline-flex max-w-[190px] truncate items-center rounded-full border border-[#E2E8F0] bg-[#F1F5F9] px-2.5 py-0.5 text-[11px] font-semibold text-[#475569]">
+                          {plan.judul}
+                        </span>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
 
-                <div className="border-t border-[#BFD2EA]/80 pt-3 flex items-center justify-between text-xs">
-                  <span className="text-[#647E9E] truncate max-w-[160px]">
+                <div className="flex items-center justify-between border-t border-[#EDF2F8] pt-3 text-xs">
+                  <span className="max-w-[170px] truncate font-medium tabular-nums text-[#647E9E]">
                     {res.urlOrDriveId.startsWith('gdrive://') ? 'Siap Unggah Drive' : res.createdAt}
                   </span>
                   {canOpen ? (
@@ -261,16 +330,18 @@ export const ResourcesTab: React.FC<ResourcesTabProps> = ({
                       target="_blank"
                       rel="noopener noreferrer"
                       download={isDataUrl(res.urlOrDriveId) ? res.fileName || res.title : undefined}
-                      className="inline-flex items-center gap-1 font-medium text-[#1E40AF] hover:text-[#1E40AF]"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#EFF6FF] px-2.5 py-1 font-semibold text-[#1D4ED8] transition-colors hover:bg-[#DBEAFE]"
                     >
                       {isDataUrl(res.urlOrDriveId) ? 'Unduh' : 'Buka'}
                       <ExternalLink className="h-3.5 w-3.5" />
                     </a>
                   ) : (
-                    <span className="text-[#647E9E]">Tersimpan</span>
+                    <span className="rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-semibold text-[#64748B]">
+                      Tersimpan
+                    </span>
                   )}
                 </div>
-              </Card>
+              </div>
             );
           })}
         </div>
@@ -345,14 +416,16 @@ export const ResourcesTab: React.FC<ResourcesTabProps> = ({
             />
           </Field>
           <div className="space-y-1.5">
-            <span className="block text-xs font-medium text-[#243D5C]">Atau Unggah Berkas Lokal (Siap Folder Drive Bahan_Ajar)</span>
+            <span className="block text-xs font-semibold text-[#183153]">
+              Atau Unggah Berkas Lokal (Siap Folder Drive Bahan_Ajar)
+            </span>
             <input ref={fileRef} type="file" className="hidden" onChange={handleFilePick} />
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#94B2D8] bg-[#DCE7F5]/60 px-4 py-4 text-xs font-medium text-[#334E6F] hover:border-[#1D4ED8] hover:bg-[#D5E5FA]/40"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#93B8EA] bg-[#F8FBFF] px-4 py-4 text-xs font-semibold text-[#1E3A5F] transition-colors hover:border-[#2563EB] hover:bg-[#EFF6FF]"
             >
-              <UploadCloud className="h-4 w-4 text-[#647E9E]" />
+              <UploadCloud className="h-5 w-5 text-[#2563EB]" />
               {form.fileName ? `Terpilih: ${form.fileName}` : 'Pilih berkas PDF, PPT, gambar, atau LKPD'}
             </button>
           </div>
