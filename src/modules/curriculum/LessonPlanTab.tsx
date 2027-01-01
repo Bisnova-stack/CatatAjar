@@ -2,9 +2,11 @@ import React, { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
+  Clock3,
   Eye,
   FileDown,
   FileText,
+  GraduationCap,
   Plus,
   Printer,
   Search,
@@ -28,17 +30,13 @@ import { formatTanggalID, getTodayISO, uid } from '../../utils/grades';
 import {
   Accordion,
   ActionMenu,
-  BadgeTone,
   Button,
-  Card,
   ConfirmBar,
   Drawer,
   EmptyState,
   Field,
   Input,
-  SegmentedTabs,
   Select,
-  StatusBadge,
   Textarea,
   cn,
 } from '../../components/ui/primitives';
@@ -66,11 +64,11 @@ const LEARNING_MODELS = [
   'Pembelajaran Berdiferensiasi',
 ];
 
-const STATUS_TONE: Record<LessonPlanStatus, BadgeTone> = {
-  Draf: 'amber',
-  'Siap Pakai': 'emerald',
-  'Dipakai di Kelas': 'blue',
-  Arsip: 'slate',
+const STATUS_BADGE_CLS: Record<LessonPlanStatus, string> = {
+  Draf: 'border-[#F2C97D] bg-[#FEF3C7] text-[#9A5B0B]',
+  'Siap Pakai': 'border-[#BBF7D0] bg-[#DCFCE7] text-[#166534]',
+  'Dipakai di Kelas': 'border-[#BFDBFE] bg-[#DBEAFE] text-[#1D4ED8]',
+  Arsip: 'border-[#E2E8F0] bg-[#F1F5F9] text-[#475569]',
 };
 
 function createBlankPlan(activeClass: ClassRoom | undefined, tp: LearningObjective | undefined): LessonPlan {
@@ -267,62 +265,68 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
 
     return (
       <div className="space-y-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        {/* Top Editor Action Bar */}
+        <div className="flex flex-col gap-3 rounded-2xl border border-[#DCE6F3] bg-white p-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)] sm:flex-row sm:items-center sm:justify-between">
           <button
             type="button"
             onClick={() => setEditingPlan(null)}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#334E6F] hover:text-[#0F2440]"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#CBD8EA] bg-[#F8FBFF] px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#1E3A5F] transition-colors hover:bg-[#EFF6FF] hover:text-[#1D4ED8] w-fit"
           >
             <ArrowLeft className="h-4 w-4" />
             Kembali ke Daftar {labels.modulAjar}
           </button>
+
           <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex items-center gap-1.5 text-xs text-[#334E6F] mr-1 cursor-pointer">
+            <label className="mr-1 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2EBF6] bg-[#F8FBFF] px-2.5 py-1.5 text-xs font-medium text-[#334E6F]">
               <input
                 type="checkbox"
                 checked={includeCover}
                 onChange={(e) => setIncludeCover(e.target.checked)}
-                className="rounded border-[#94B2D8] text-[#1D4ED8] focus:ring-[#1D4ED8]"
+                className="rounded border-[#93B8EA] text-[#2563EB] focus:ring-[#2563EB]"
               />
               Sertakan Sampul
             </label>
-            <Button
-              size="sm"
-              variant="secondary"
+            <button
+              type="button"
               onClick={() => setPreviewPlan(editingPlan)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD8EA] bg-white px-3 py-2 text-xs font-semibold text-[#334E6F] transition-colors hover:bg-[#EFF6FF] hover:text-[#1D4ED8]"
             >
               <Eye className="h-3.5 w-3.5" />
               Pratinjau
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
+            </button>
+            <button
+              type="button"
               onClick={() => exportLessonPlanPdf(editingPlan, planClass, planTp, db.settings, includeCover)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5C2C0] bg-[#FEF2F2] px-3 py-2 text-xs font-semibold text-[#B91C1C] transition-colors hover:bg-[#FEE2E2]"
             >
               <Printer className="h-3.5 w-3.5" />
               PDF
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
+            </button>
+            <button
+              type="button"
               onClick={() => exportLessonPlanDocx(editingPlan, planClass, planTp, db.settings, includeCover)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD8EA] bg-white px-3 py-2 text-xs font-semibold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF]"
             >
               <FileDown className="h-3.5 w-3.5" />
               Word
-            </Button>
-            <Button size="sm" variant="primary" onClick={saveEditor}>
+            </button>
+            <button
+              type="button"
+              onClick={saveEditor}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.24)] transition-all hover:bg-[#1D4ED8]"
+            >
               Simpan {labels.modulAjar}
-            </Button>
+            </button>
           </div>
         </div>
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           {/* Left Panel: Stepper Navigation */}
-          <Card className="p-4 lg:col-span-4 xl:col-span-3 h-fit space-y-4">
+          <div className="h-fit space-y-4 rounded-2xl border border-[#DCE6F3] bg-white p-5 shadow-[0_2px_10px_rgba(15,41,74,0.04)] lg:col-span-4 xl:col-span-3">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#4F6A8C]">Status Dokumen</p>
-              <Select
-                className="mt-1.5"
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#647E9E]">Status Dokumen</p>
+              <select
+                className="mt-1.5 w-full rounded-xl border border-[#D5E1F0] bg-[#F8FBFF] px-3 py-2 text-sm font-semibold text-[#0F2440] transition-colors hover:border-[#93B8EA] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
                 value={editingPlan.status || 'Draf'}
                 onChange={(e) => patchPlan({ status: e.target.value as LessonPlanStatus })}
               >
@@ -330,11 +334,11 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
                 <option value="Siap Pakai">Siap Pakai</option>
                 <option value="Dipakai di Kelas">Dipakai di Kelas</option>
                 <option value="Arsip">Arsip</option>
-              </Select>
+              </select>
             </div>
 
-            <div className="space-y-1.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#4F6A8C]">Langkah Penyusunan</p>
+            <div className="space-y-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#647E9E]">Langkah Penyusunan</p>
               {stepChecks.map((s) => {
                 const active = editorStep === s.step;
                 return (
@@ -343,40 +347,50 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
                     type="button"
                     onClick={() => setEditorStep(s.step)}
                     className={cn(
-                      'flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-xs font-medium border transition-colors',
+                      'flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs font-semibold transition-all',
                       active
-                        ? 'bg-[#D5E5FA] text-[#1E40AF] border-[#93B8EA]'
-                        : 'bg-[#F2F6FC] text-[#243D5C] border-transparent hover:bg-[#DCE7F5]',
+                        ? 'border-[#2563EB] bg-[#EFF6FF] text-[#1D4ED8] shadow-[0_2px_8px_rgba(37,99,235,0.1)]'
+                        : 'border-[#E6EEF8] bg-[#F8FBFF] text-[#334E6F] hover:border-[#CBD8EA] hover:bg-white',
                     )}
                   >
                     <span>{s.label}</span>
-                    {s.done ? <CheckCircle2 className="h-3.5 w-3.5 text-[#1D4ED8] shrink-0" /> : null}
+                    {s.done ? (
+                      <CheckCircle2 className={cn('h-4 w-4 shrink-0', active ? 'text-[#2563EB]' : 'text-[#16A34A]')} />
+                    ) : null}
                   </button>
                 );
               })}
             </div>
 
-            <div className="border-t border-[#BFD2EA] pt-3 text-xs text-[#4F6A8C] space-y-1">
-              <p>
-                <strong className="text-[#243D5C]">Kategori:</strong>{' '}
-                {editingPlan.type === 'kokurikuler' ? 'Kokurikuler / Projek' : 'Intrakurikuler'}
+            <div className="space-y-2 rounded-xl border border-[#E6EEF8] bg-[#F8FBFF] p-3.5 text-xs text-[#4F6A8C]">
+              <p className="flex justify-between gap-2">
+                <span>Kategori</span>
+                <strong className="text-[#0F2440]">
+                  {editingPlan.type === 'kokurikuler' ? 'Kokurikuler' : 'Intrakurikuler'}
+                </strong>
               </p>
-              <p>
-                <strong className="text-[#243D5C]">Kelas:</strong> {planClass?.nama || '-'} ({planClass?.mapel || '-'})
+              <p className="flex justify-between gap-2">
+                <span>Kelas</span>
+                <strong className="text-right text-[#0F2440]">
+                  {planClass?.nama || '-'} ({planClass?.mapel || '-'})
+                </strong>
               </p>
-              <p>
-                <strong className="text-[#243D5C]">Durasi:</strong> {editingPlan.durasiJP} JP (Pertemuan {editingPlan.pertemuanKe})
+              <p className="flex justify-between gap-2">
+                <span>Durasi</span>
+                <strong className="tabular-nums text-[#0F2440]">
+                  {editingPlan.durasiJP} JP (Pert. {editingPlan.pertemuanKe})
+                </strong>
               </p>
             </div>
-          </Card>
+          </div>
 
           {/* Right Panel: Spacious Active Step Form */}
-          <Card className="p-6 lg:col-span-8 xl:col-span-9 space-y-5">
+          <div className="space-y-5 rounded-2xl border border-[#DCE6F3] bg-white p-6 shadow-[0_2px_10px_rgba(15,41,74,0.04)] lg:col-span-8 xl:col-span-9">
             {editorStep === 1 ? (
               <div className="space-y-4">
-                <div className="border-b border-[#BFD2EA]/80 pb-3">
-                  <h2 className="text-base font-semibold text-[#0F2440]">1. Informasi Umum</h2>
-                  <p className="text-xs text-[#4F6A8C] mt-0.5">
+                <div className="border-b border-[#E6EEF8] pb-3.5">
+                  <h2 className="text-base font-bold text-[#0F2440]">1. Informasi Umum</h2>
+                  <p className="mt-0.5 text-xs text-[#4F6A8C]">
                     Pilih rujukan {labels.tujuan} agar fase, kelas, mapel, dan alokasi JP terisi otomatis.
                   </p>
                 </div>
@@ -453,8 +467,8 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
                 </div>
 
                 {db.classes.length > 1 ? (
-                  <div className="space-y-1.5">
-                    <span className="block text-xs font-medium text-[#243D5C]">
+                  <div className="space-y-2">
+                    <span className="block text-xs font-semibold text-[#183153]">
                       Berlaku Juga untuk Kelas Paralel (Opsional)
                     </span>
                     <div className="flex flex-wrap gap-2">
@@ -466,10 +480,10 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
                           <label
                             key={c.id}
                             className={cn(
-                              'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs cursor-pointer',
+                              'inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors',
                               checked
-                                ? 'border-[#93B8EA] bg-[#D5E5FA] text-[#1E40AF]'
-                                : 'border-[#BFD2EA] bg-[#F2F6FC] text-[#334E6F] hover:bg-[#DCE7F5]',
+                                ? 'border-[#93B8EA] bg-[#EFF6FF] text-[#1D4ED8]'
+                                : 'border-[#D5E1F0] bg-[#F8FBFF] text-[#4F6A8C] hover:bg-white',
                             )}
                           >
                             <input
@@ -483,7 +497,7 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
                                 current.add(editingPlan.classId);
                                 patchPlan({ classIds: Array.from(current) });
                               }}
-                              className="rounded border-[#94B2D8] text-[#1D4ED8] focus:ring-[#1D4ED8]"
+                              className="rounded border-[#93B8EA] text-[#2563EB] focus:ring-[#2563EB]"
                             />
                             <span>{c.nama}</span>
                           </label>
@@ -521,7 +535,7 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
                   </Field>
                 </div>
 
-                <div className="flex justify-end pt-3 border-t border-[#BFD2EA]">
+                <div className="flex justify-end border-t border-[#E6EEF8] pt-4">
                   <Button variant="primary" size="sm" onClick={() => setEditorStep(2)}>
                     Lanjut ke Komponen Inti →
                   </Button>
@@ -529,10 +543,10 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
               </div>
             ) : editorStep === 2 ? (
               <div className="space-y-5">
-                <div className="border-b border-[#BFD2EA]/80 pb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6EEF8] pb-3.5">
                   <div>
-                    <h2 className="text-base font-semibold text-[#0F2440]">2. Komponen Inti &amp; Skenario Pembelajaran</h2>
-                    <p className="text-xs text-[#4F6A8C] mt-0.5">
+                    <h2 className="text-base font-bold text-[#0F2440]">2. Komponen Inti &amp; Skenario Pembelajaran</h2>
+                    <p className="mt-0.5 text-xs text-[#4F6A8C]">
                       Gunakan tombol AI kontekstual pada setiap bagian untuk menyusun draf sesuai model belajar.
                     </p>
                   </div>
@@ -546,18 +560,20 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
                   />
                 </Field>
 
-                <div className="rounded-xl border border-[#BFD2EA]/80 bg-[#DCE7F5]/50 p-4 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#183153]">Pemahaman Bermakna &amp; Pertanyaan Pemantik</span>
-                    <Button
-                      size="sm"
-                      variant="ai"
+                <div className="space-y-3 rounded-2xl border border-[#D4E3FA] bg-[#F0F6FF] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-[#0F2440]">
+                      Pemahaman Bermakna &amp; Pertanyaan Pemantik
+                    </span>
+                    <button
+                      type="button"
                       disabled={aiBusySection !== null}
                       onClick={() => runSectionAI('pemantik')}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#F2C97D] bg-[#FFFBEB] px-3 py-1.5 text-xs font-semibold text-[#9A5B0B] transition-colors hover:bg-[#FEF3C7] disabled:opacity-50"
                     >
-                      <Sparkles className="h-3.5 w-3.5" />
+                      <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
                       {aiBusySection === 'pemantik' ? 'Menyusun...' : 'Bantu Susun dengan AI'}
-                    </Button>
+                    </button>
                   </div>
                   <Field label="Pemahaman Bermakna">
                     <Textarea
@@ -576,19 +592,19 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
                 </div>
 
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#183153]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-[#0F2440]">
                       Langkah Pembelajaran ({editingPlan.learningModel || 'Model Umum'})
                     </span>
-                    <Button
-                      size="sm"
-                      variant="ai"
+                    <button
+                      type="button"
                       disabled={aiBusySection !== null}
                       onClick={() => runSectionAI('skenario')}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#F2C97D] bg-[#FFFBEB] px-3 py-1.5 text-xs font-semibold text-[#9A5B0B] transition-colors hover:bg-[#FEF3C7] disabled:opacity-50"
                     >
-                      <Sparkles className="h-3.5 w-3.5" />
+                      <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
                       {aiBusySection === 'skenario' ? 'Menyusun...' : 'Bantu Susun dengan AI'}
-                    </Button>
+                    </button>
                   </div>
                   <Field label="Kegiatan Pendahuluan">
                     <Textarea
@@ -643,7 +659,7 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
                       />
                     </Field>
                   </div>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 mt-3">
+                  <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <Field label="Program Pengayaan">
                       <Textarea
                         rows={2}
@@ -665,7 +681,7 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
                   </div>
                 </Accordion>
 
-                <div className="flex justify-between pt-3 border-t border-[#BFD2EA]">
+                <div className="flex justify-between border-t border-[#E6EEF8] pt-4">
                   <Button variant="secondary" size="sm" onClick={() => setEditorStep(1)}>
                     ← Informasi Umum
                   </Button>
@@ -676,26 +692,26 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
               </div>
             ) : (
               <div className="space-y-5">
-                <div className="border-b border-[#BFD2EA]/80 pb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6EEF8] pb-3.5">
                   <div>
-                    <h2 className="text-base font-semibold text-[#0F2440]">3. Lampiran, LKPD &amp; Rubrik Asesmen</h2>
-                    <p className="text-xs text-[#4F6A8C] mt-0.5">
+                    <h2 className="text-base font-bold text-[#0F2440]">3. Lampiran, LKPD &amp; Rubrik Asesmen</h2>
+                    <p className="mt-0.5 text-xs text-[#4F6A8C]">
                       Lengkapi lembar kerja peserta didik, rubrik penilaian, glosarium, dan daftar pustaka.
                     </p>
                   </div>
-                  <Button
-                    size="sm"
-                    variant="ai"
+                  <button
+                    type="button"
                     disabled={aiBusySection !== null}
                     onClick={() => runSectionAI('lkpd_rubrik')}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#F2C97D] bg-[#FFFBEB] px-3 py-2 text-xs font-semibold text-[#9A5B0B] transition-colors hover:bg-[#FEF3C7] disabled:opacity-50"
                   >
-                    <Sparkles className="h-3.5 w-3.5" />
+                    <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
                     {aiBusySection === 'lkpd_rubrik' ? 'Menyusun...' : 'Bantu Susun LKPD & Rubrik (AI)'}
-                  </Button>
+                  </button>
                 </div>
 
-                <div className="space-y-3 rounded-xl border border-[#BFD2EA]/80 bg-[#DCE7F5]/50 p-4">
-                  <p className="text-xs font-semibold text-[#183153]">Editor LKPD</p>
+                <div className="space-y-3 rounded-2xl border border-[#D4E3FA] bg-[#F0F6FF] p-4">
+                  <p className="text-xs font-bold text-[#0F2440]">Editor LKPD</p>
                   <Field label="Judul LKPD">
                     <Input
                       value={editingPlan.lkpd?.judul || ''}
@@ -720,10 +736,9 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
 
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[#183153]">Rubrik Asesmen &amp; Ceklis Observasi</span>
-                    <Button
-                      size="sm"
-                      variant="secondary"
+                    <span className="text-xs font-bold text-[#0F2440]">Rubrik Asesmen &amp; Ceklis Observasi</span>
+                    <button
+                      type="button"
                       onClick={() =>
                         patchPlan({
                           rubrikItems: [
@@ -732,22 +747,23 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
                           ],
                         })
                       }
+                      className="inline-flex items-center gap-1 rounded-xl border border-[#CBD8EA] bg-white px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF]"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Baris Rubrik
-                    </Button>
+                    </button>
                   </div>
-                  <div className="rounded-lg border border-[#BFD2EA] overflow-x-auto">
+                  <div className="overflow-x-auto rounded-xl border border-[#DCE6F3]">
                     <table className="w-full min-w-[540px] text-xs">
                       <thead>
-                        <tr className="bg-[#DCE7F5] border-b border-[#BFD2EA] text-left text-[#4F6A8C]">
-                          <th className="px-3 py-2 w-32">Tahap</th>
-                          <th className="px-3 py-2 w-44">Aspek Penilaian</th>
-                          <th className="px-3 py-2">Kriteria Ketuntasan</th>
-                          <th className="px-2 py-2 w-10" />
+                        <tr className="border-b border-[#E2EBF6] bg-[#F2F6FC] text-left font-semibold text-[#4F6A8C]">
+                          <th className="px-3 py-2.5 w-32">Tahap</th>
+                          <th className="px-3 py-2.5 w-44">Aspek Penilaian</th>
+                          <th className="px-3 py-2.5">Kriteria Ketuntasan</th>
+                          <th className="px-2 py-2.5 w-10" />
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#BFD2EA]/80">
+                      <tbody className="divide-y divide-[#EDF2F8] bg-white">
                         {(editingPlan.rubrikItems || []).map((row, idx) => (
                           <tr key={idx}>
                             <td className="p-2">
@@ -795,7 +811,7 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
                                     rubrikItems: (editingPlan.rubrikItems || []).filter((_, i) => i !== idx),
                                   })
                                 }
-                                className="p-1 text-[#647E9E] hover:text-[#8B1E1E]"
+                                className="rounded-lg p-1 text-[#647E9E] transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -810,21 +826,21 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
                 <Accordion title="Glosarium, Refleksi & Daftar Pustaka" defaultOpen>
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium text-[#243D5C]">Istilah Glosarium</span>
-                      <Button
-                        size="sm"
-                        variant="ghost"
+                      <span className="text-xs font-semibold text-[#183153]">Istilah Glosarium</span>
+                      <button
+                        type="button"
                         onClick={() =>
                           patchPlan({
                             glosarium: [...(editingPlan.glosarium || []), { istilah: '', definisi: '' }],
                           })
                         }
+                        className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-[#1D4ED8] hover:bg-[#EFF6FF]"
                       >
                         <Plus className="h-3 w-3" /> Tambah Istilah
-                      </Button>
+                      </button>
                     </div>
                     {(editingPlan.glosarium || []).map((g, i) => (
-                      <div key={i} className="grid grid-cols-12 gap-2 items-center">
+                      <div key={i} className="grid grid-cols-12 items-center gap-2">
                         <Input
                           className="col-span-4 min-h-[34px] py-1 text-xs"
                           placeholder="Istilah"
@@ -850,7 +866,7 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
                           onClick={() =>
                             patchPlan({ glosarium: (editingPlan.glosarium || []).filter((_, idx) => idx !== i) })
                           }
-                          className="col-span-1 flex justify-center text-[#647E9E] hover:text-[#8B1E1E]"
+                          className="col-span-1 flex justify-center rounded-lg p-1 text-[#647E9E] hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -873,7 +889,7 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
                   </div>
                 </Accordion>
 
-                <div className="flex justify-between pt-3 border-t border-[#BFD2EA]">
+                <div className="flex justify-between border-t border-[#E6EEF8] pt-4">
                   <Button variant="secondary" size="sm" onClick={() => setEditorStep(2)}>
                     ← Komponen Inti
                   </Button>
@@ -883,7 +899,7 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
                 </div>
               </div>
             )}
-          </Card>
+          </div>
         </div>
 
         <Drawer
@@ -921,162 +937,162 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
           }
         >
           {previewPlan ? (
-            <div className="rounded-xl bg-[#C5D6EB] p-4 sm:p-5 border border-[#94B2D8]">
-            <article className="font-document bg-[#FDFDFB] border border-[#94B2D8] rounded-md shadow-sm p-8 text-[13px] leading-relaxed text-[#0F2440] space-y-5">
-              <header className="border-b-2 border-[#0F2440] pb-3 text-center">
-                <p className="text-base font-bold uppercase tracking-wide">
-                  {db.settings.profile.namaSekolah || 'Nama Satuan Pendidikan'}
-                </p>
-                <p className="text-xs text-[#243D5C] mt-0.5">
-                  {db.settings.profile.alamatSekolah || 'Alamat Sekolah'} · TA {db.settings.profile.tahunAjaran} · Semester {db.settings.profile.semester}
-                </p>
-              </header>
-              <div className="text-center space-y-0.5">
-                <h3 className="text-[15px] font-bold uppercase">{labels.modulAjar}</h3>
-                <p className="text-[13px] font-semibold">{previewPlan.judul}</p>
-              </div>
-              <table className="w-full border-collapse text-[12px]">
-                <tbody>
-                  <tr>
-                    <td className="border border-[#647E9E] px-2.5 py-1.5 w-40 font-bold bg-[#D3E1F4]">Penyusun</td>
-                    <td className="border border-[#647E9E] px-2.5 py-1.5">{db.settings.profile.namaGuru || '-'}</td>
-                    <td className="border border-[#647E9E] px-2.5 py-1.5 w-32 font-bold bg-[#D3E1F4]">Kelas / Mapel</td>
-                    <td className="border border-[#647E9E] px-2.5 py-1.5">
-                      {planClass?.nama || '-'} / {planClass?.mapel || '-'}
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="border border-[#647E9E] px-2.5 py-1.5 font-bold bg-[#D3E1F4]">Model Belajar</td>
-                    <td className="border border-[#647E9E] px-2.5 py-1.5">{previewPlan.learningModel || '-'}</td>
-                    <td className="border border-[#647E9E] px-2.5 py-1.5 font-bold bg-[#D3E1F4]">Alokasi Waktu</td>
-                    <td className="border border-[#647E9E] px-2.5 py-1.5 tabular-nums">
-                      {previewPlan.durasiJP} JP (Pert. {previewPlan.pertemuanKe})
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-              <section className="space-y-2">
-                <h4 className="font-bold text-[13px]">I. Informasi &amp; Tujuan Pembelajaran</h4>
-                <p className="whitespace-pre-line">{previewPlan.tujuan || '-'}</p>
-                {previewPlan.profilDimensi ? (
-                  <p><strong>8 Dimensi Profil Lulusan:</strong> {previewPlan.profilDimensi}</p>
-                ) : null}
-                {previewPlan.saranaPrasarana ? (
-                  <p><strong>Sarana &amp; Prasarana:</strong> {previewPlan.saranaPrasarana}</p>
-                ) : null}
-              </section>
-              {previewPlan.pemahamanBermakna || previewPlan.pemantik ? (
+            <div className="rounded-2xl border border-[#DCE6F3] bg-[#E6EEF8] p-4 sm:p-5">
+              <article className="font-document space-y-5 rounded-lg border border-[#CBD8EA] bg-[#FDFDFB] p-8 text-[13px] leading-relaxed text-[#0F2440] shadow-sm">
+                <header className="border-b-2 border-[#0F2440] pb-3 text-center">
+                  <p className="text-base font-bold uppercase tracking-wide">
+                    {db.settings.profile.namaSekolah || 'Nama Satuan Pendidikan'}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#243D5C]">
+                    {db.settings.profile.alamatSekolah || 'Alamat Sekolah'} · TA {db.settings.profile.tahunAjaran} · Semester {db.settings.profile.semester}
+                  </p>
+                </header>
+                <div className="space-y-0.5 text-center">
+                  <h3 className="text-[15px] font-bold uppercase">{labels.modulAjar}</h3>
+                  <p className="text-[13px] font-semibold">{previewPlan.judul}</p>
+                </div>
+                <table className="w-full border-collapse text-[12px]">
+                  <tbody>
+                    <tr>
+                      <td className="w-40 border border-[#647E9E] bg-[#EEF4FC] px-2.5 py-1.5 font-bold">Penyusun</td>
+                      <td className="border border-[#647E9E] px-2.5 py-1.5">{db.settings.profile.namaGuru || '-'}</td>
+                      <td className="w-32 border border-[#647E9E] bg-[#EEF4FC] px-2.5 py-1.5 font-bold">Kelas / Mapel</td>
+                      <td className="border border-[#647E9E] px-2.5 py-1.5">
+                        {planClass?.nama || '-'} / {planClass?.mapel || '-'}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="border border-[#647E9E] bg-[#EEF4FC] px-2.5 py-1.5 font-bold">Model Belajar</td>
+                      <td className="border border-[#647E9E] px-2.5 py-1.5">{previewPlan.learningModel || '-'}</td>
+                      <td className="border border-[#647E9E] bg-[#EEF4FC] px-2.5 py-1.5 font-bold">Alokasi Waktu</td>
+                      <td className="border border-[#647E9E] px-2.5 py-1.5 tabular-nums">
+                        {previewPlan.durasiJP} JP (Pert. {previewPlan.pertemuanKe})
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
                 <section className="space-y-2">
-                  <h4 className="font-bold text-[13px]">II. Pemahaman Bermakna &amp; Pertanyaan Pemantik</h4>
-                  {previewPlan.pemahamanBermakna ? (
-                    <p className="whitespace-pre-line"><strong>Pemahaman Bermakna:</strong> {previewPlan.pemahamanBermakna}</p>
+                  <h4 className="text-[13px] font-bold">I. Informasi &amp; Tujuan Pembelajaran</h4>
+                  <p className="whitespace-pre-line">{previewPlan.tujuan || '-'}</p>
+                  {previewPlan.profilDimensi ? (
+                    <p><strong>8 Dimensi Profil Lulusan:</strong> {previewPlan.profilDimensi}</p>
                   ) : null}
-                  {previewPlan.pemantik ? (
-                    <p className="whitespace-pre-line"><strong>Pertanyaan Pemantik:</strong> {previewPlan.pemantik}</p>
+                  {previewPlan.saranaPrasarana ? (
+                    <p><strong>Sarana &amp; Prasarana:</strong> {previewPlan.saranaPrasarana}</p>
                   ) : null}
                 </section>
-              ) : null}
-              <section className="space-y-2">
-                <h4 className="font-bold text-[13px]">III. Kegiatan Pembelajaran</h4>
-                <p className="whitespace-pre-line"><strong>Pendahuluan:</strong> {previewPlan.pendahuluan || '-'}</p>
-                <p className="whitespace-pre-line"><strong>Kegiatan Inti:</strong> {previewPlan.kegiatanInti || '-'}</p>
-                <p className="whitespace-pre-line"><strong>Penutup:</strong> {previewPlan.penutup || '-'}</p>
-              </section>
-              {previewPlan.diferensiasi &&
-              (previewPlan.diferensiasi.konten ||
-                previewPlan.diferensiasi.proses ||
-                previewPlan.diferensiasi.produk ||
-                previewPlan.diferensiasi.pengayaan ||
-                previewPlan.diferensiasi.remedial) ? (
-                <section className="space-y-1.5">
-                  <h4 className="font-bold text-[13px]">IV. Diferensiasi, Pengayaan &amp; Remedial</h4>
-                  {previewPlan.diferensiasi.konten ? <p className="whitespace-pre-line"><strong>Konten:</strong> {previewPlan.diferensiasi.konten}</p> : null}
-                  {previewPlan.diferensiasi.proses ? <p className="whitespace-pre-line"><strong>Proses:</strong> {previewPlan.diferensiasi.proses}</p> : null}
-                  {previewPlan.diferensiasi.produk ? <p className="whitespace-pre-line"><strong>Produk:</strong> {previewPlan.diferensiasi.produk}</p> : null}
-                  {previewPlan.diferensiasi.pengayaan ? <p className="whitespace-pre-line"><strong>Pengayaan:</strong> {previewPlan.diferensiasi.pengayaan}</p> : null}
-                  {previewPlan.diferensiasi.remedial ? <p className="whitespace-pre-line"><strong>Remedial:</strong> {previewPlan.diferensiasi.remedial}</p> : null}
-                </section>
-              ) : null}
-              <section className="space-y-2">
-                <h4 className="font-bold text-[13px]">V. Asesmen &amp; Rubrik Penilaian</h4>
-                <p className="whitespace-pre-line">{previewPlan.asesmen || '-'}</p>
-                {(previewPlan.rubrikItems || []).length > 0 ? (
-                  <table className="w-full border-collapse text-[12px] mt-1">
-                    <thead>
-                      <tr className="bg-[#D3E1F4]">
-                        <th className="border border-[#647E9E] px-2 py-1 text-left w-28">Tahap</th>
-                        <th className="border border-[#647E9E] px-2 py-1 text-left w-40">Aspek</th>
-                        <th className="border border-[#647E9E] px-2 py-1 text-left">Kriteria</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(previewPlan.rubrikItems || []).map((r, i) => (
-                        <tr key={i}>
-                          <td className="border border-[#647E9E] px-2 py-1 font-semibold">{r.tahap}</td>
-                          <td className="border border-[#647E9E] px-2 py-1">{r.aspek || '-'}</td>
-                          <td className="border border-[#647E9E] px-2 py-1">{r.kriteria || '-'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                {previewPlan.pemahamanBermakna || previewPlan.pemantik ? (
+                  <section className="space-y-2">
+                    <h4 className="text-[13px] font-bold">II. Pemahaman Bermakna &amp; Pertanyaan Pemantik</h4>
+                    {previewPlan.pemahamanBermakna ? (
+                      <p className="whitespace-pre-line"><strong>Pemahaman Bermakna:</strong> {previewPlan.pemahamanBermakna}</p>
+                    ) : null}
+                    {previewPlan.pemantik ? (
+                      <p className="whitespace-pre-line"><strong>Pertanyaan Pemantik:</strong> {previewPlan.pemantik}</p>
+                    ) : null}
+                  </section>
                 ) : null}
-              </section>
-              {previewPlan.lkpd && (previewPlan.lkpd.judul || previewPlan.lkpd.petunjuk || previewPlan.lkpd.langkah) ? (
-                <section className="space-y-1.5 border border-[#94B2D8] rounded p-3 bg-[#E9F0FA]">
-                  <h4 className="font-bold text-[13px]">VI. Lampiran LKPD{previewPlan.lkpd.judul ? ` — ${previewPlan.lkpd.judul}` : ''}</h4>
-                  {previewPlan.lkpd.petunjuk ? <p className="whitespace-pre-line"><strong>Petunjuk:</strong> {previewPlan.lkpd.petunjuk}</p> : null}
-                  {previewPlan.lkpd.langkah ? <p className="whitespace-pre-line"><strong>Langkah Kerja:</strong> {previewPlan.lkpd.langkah}</p> : null}
+                <section className="space-y-2">
+                  <h4 className="text-[13px] font-bold">III. Kegiatan Pembelajaran</h4>
+                  <p className="whitespace-pre-line"><strong>Pendahuluan:</strong> {previewPlan.pendahuluan || '-'}</p>
+                  <p className="whitespace-pre-line"><strong>Kegiatan Inti:</strong> {previewPlan.kegiatanInti || '-'}</p>
+                  <p className="whitespace-pre-line"><strong>Penutup:</strong> {previewPlan.penutup || '-'}</p>
                 </section>
-              ) : null}
-              {(previewPlan.glosarium || []).length > 0 ? (
-                <section className="space-y-1">
-                  <h4 className="font-bold text-[13px]">VII. Glosarium</h4>
-                  <ul className="list-disc pl-5 space-y-0.5 text-[12px]">
-                    {(previewPlan.glosarium || []).map((g, i) => (
-                      <li key={i}><strong>{g.istilah}:</strong> {g.definisi}</li>
-                    ))}
-                  </ul>
+                {previewPlan.diferensiasi &&
+                (previewPlan.diferensiasi.konten ||
+                  previewPlan.diferensiasi.proses ||
+                  previewPlan.diferensiasi.produk ||
+                  previewPlan.diferensiasi.pengayaan ||
+                  previewPlan.diferensiasi.remedial) ? (
+                  <section className="space-y-1.5">
+                    <h4 className="text-[13px] font-bold">IV. Diferensiasi, Pengayaan &amp; Remedial</h4>
+                    {previewPlan.diferensiasi.konten ? <p className="whitespace-pre-line"><strong>Konten:</strong> {previewPlan.diferensiasi.konten}</p> : null}
+                    {previewPlan.diferensiasi.proses ? <p className="whitespace-pre-line"><strong>Proses:</strong> {previewPlan.diferensiasi.proses}</p> : null}
+                    {previewPlan.diferensiasi.produk ? <p className="whitespace-pre-line"><strong>Produk:</strong> {previewPlan.diferensiasi.produk}</p> : null}
+                    {previewPlan.diferensiasi.pengayaan ? <p className="whitespace-pre-line"><strong>Pengayaan:</strong> {previewPlan.diferensiasi.pengayaan}</p> : null}
+                    {previewPlan.diferensiasi.remedial ? <p className="whitespace-pre-line"><strong>Remedial:</strong> {previewPlan.diferensiasi.remedial}</p> : null}
+                  </section>
+                ) : null}
+                <section className="space-y-2">
+                  <h4 className="text-[13px] font-bold">V. Asesmen &amp; Rubrik Penilaian</h4>
+                  <p className="whitespace-pre-line">{previewPlan.asesmen || '-'}</p>
+                  {(previewPlan.rubrikItems || []).length > 0 ? (
+                    <table className="mt-1 w-full border-collapse text-[12px]">
+                      <thead>
+                        <tr className="bg-[#EEF4FC]">
+                          <th className="w-28 border border-[#647E9E] px-2 py-1 text-left">Tahap</th>
+                          <th className="w-40 border border-[#647E9E] px-2 py-1 text-left">Aspek</th>
+                          <th className="border border-[#647E9E] px-2 py-1 text-left">Kriteria</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(previewPlan.rubrikItems || []).map((r, i) => (
+                          <tr key={i}>
+                            <td className="border border-[#647E9E] px-2 py-1 font-semibold">{r.tahap}</td>
+                            <td className="border border-[#647E9E] px-2 py-1">{r.aspek || '-'}</td>
+                            <td className="border border-[#647E9E] px-2 py-1">{r.kriteria || '-'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  ) : null}
                 </section>
-              ) : null}
-              {previewPlan.daftarPustaka || previewPlan.refleksi ? (
-                <section className="space-y-1.5">
-                  {previewPlan.daftarPustaka ? (
-                    <>
-                      <h4 className="font-bold text-[13px]">Daftar Pustaka</h4>
-                      <p className="whitespace-pre-line text-[12px]">{previewPlan.daftarPustaka}</p>
-                    </>
-                  ) : null}
-                  {previewPlan.refleksi ? (
-                    <>
-                      <h4 className="font-bold text-[13px] pt-1">Refleksi Guru</h4>
-                      <p className="whitespace-pre-line text-[12px]">{previewPlan.refleksi}</p>
-                    </>
-                  ) : null}
-                </section>
-              ) : null}
-              <footer className="grid grid-cols-2 gap-8 pt-6 text-[12px] border-t border-[#BFD2EA]">
-                <div>
-                  <p>Mengetahui,</p>
-                  <p>Kepala Sekolah</p>
-                  <div className="h-14" />
-                  <p className="font-bold underline">{db.settings.profile.namaKepalaSekolah || '........................'}</p>
-                  {db.settings.profile.pangkatKepalaSekolah ? (
-                    <p className="text-[11px]">{db.settings.profile.pangkatKepalaSekolah}</p>
-                  ) : null}
-                  <p className="tabular-nums">NIP. {db.settings.profile.nipKepalaSekolah || '-'}</p>
-                </div>
-                <div>
-                  <p>{db.settings.profile.kota || 'Kota'}, {formatTanggalID(getTodayISO())}</p>
-                  <p>Guru Mata Pelajaran</p>
-                  <div className="h-14" />
-                  <p className="font-bold underline">{db.settings.profile.namaGuru || '........................'}</p>
-                  {db.settings.profile.pangkatGuru ? (
-                    <p className="text-[11px]">{db.settings.profile.pangkatGuru}</p>
-                  ) : null}
-                  <p className="tabular-nums">NIP. {db.settings.profile.nipGuru || '-'}</p>
-                </div>
-              </footer>
-            </article>
+                {previewPlan.lkpd && (previewPlan.lkpd.judul || previewPlan.lkpd.petunjuk || previewPlan.lkpd.langkah) ? (
+                  <section className="space-y-1.5 rounded border border-[#94B2D8] bg-[#F2F6FC] p-3">
+                    <h4 className="text-[13px] font-bold">VI. Lampiran LKPD{previewPlan.lkpd.judul ? ` — ${previewPlan.lkpd.judul}` : ''}</h4>
+                    {previewPlan.lkpd.petunjuk ? <p className="whitespace-pre-line"><strong>Petunjuk:</strong> {previewPlan.lkpd.petunjuk}</p> : null}
+                    {previewPlan.lkpd.langkah ? <p className="whitespace-pre-line"><strong>Langkah Kerja:</strong> {previewPlan.lkpd.langkah}</p> : null}
+                  </section>
+                ) : null}
+                {(previewPlan.glosarium || []).length > 0 ? (
+                  <section className="space-y-1">
+                    <h4 className="text-[13px] font-bold">VII. Glosarium</h4>
+                    <ul className="list-disc space-y-0.5 pl-5 text-[12px]">
+                      {(previewPlan.glosarium || []).map((g, i) => (
+                        <li key={i}><strong>{g.istilah}:</strong> {g.definisi}</li>
+                      ))}
+                    </ul>
+                  </section>
+                ) : null}
+                {previewPlan.daftarPustaka || previewPlan.refleksi ? (
+                  <section className="space-y-1.5">
+                    {previewPlan.daftarPustaka ? (
+                      <>
+                        <h4 className="text-[13px] font-bold">Daftar Pustaka</h4>
+                        <p className="whitespace-pre-line text-[12px]">{previewPlan.daftarPustaka}</p>
+                      </>
+                    ) : null}
+                    {previewPlan.refleksi ? (
+                      <>
+                        <h4 className="pt-1 text-[13px] font-bold">Refleksi Guru</h4>
+                        <p className="whitespace-pre-line text-[12px]">{previewPlan.refleksi}</p>
+                      </>
+                    ) : null}
+                  </section>
+                ) : null}
+                <footer className="grid grid-cols-2 gap-8 border-t border-[#CBD8EA] pt-6 text-[12px]">
+                  <div>
+                    <p>Mengetahui,</p>
+                    <p>Kepala Sekolah</p>
+                    <div className="h-14" />
+                    <p className="font-bold underline">{db.settings.profile.namaKepalaSekolah || '........................'}</p>
+                    {db.settings.profile.pangkatKepalaSekolah ? (
+                      <p className="text-[11px]">{db.settings.profile.pangkatKepalaSekolah}</p>
+                    ) : null}
+                    <p className="tabular-nums">NIP. {db.settings.profile.nipKepalaSekolah || '-'}</p>
+                  </div>
+                  <div>
+                    <p>{db.settings.profile.kota || 'Kota'}, {formatTanggalID(getTodayISO())}</p>
+                    <p>Guru Mata Pelajaran</p>
+                    <div className="h-14" />
+                    <p className="font-bold underline">{db.settings.profile.namaGuru || '........................'}</p>
+                    {db.settings.profile.pangkatGuru ? (
+                      <p className="text-[11px]">{db.settings.profile.pangkatGuru}</p>
+                    ) : null}
+                    <p className="tabular-nums">NIP. {db.settings.profile.nipGuru || '-'}</p>
+                  </div>
+                </footer>
+              </article>
             </div>
           ) : null}
         </Drawer>
@@ -1087,43 +1103,78 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
   // --- List View ---
   return (
     <div className="space-y-5">
-      <Card className="p-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 rounded-2xl border border-[#DCE6F3] bg-white p-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)] xl:flex-row xl:items-center xl:justify-between">
         <div className="flex flex-wrap items-center gap-3">
-          <SegmentedTabs
-            tabs={[
-              { id: 'all', label: 'Semua', count: filteredPlans.length },
-              { id: 'intrakurikuler', label: 'Intrakurikuler' },
-              { id: 'kokurikuler', label: 'Kokurikuler / Projek' },
-            ]}
-            active={categoryFilter}
-            onChange={(v) => setCategoryFilter(v as 'all' | LessonPlanType)}
-          />
-          <div className="relative w-56">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#647E9E]" />
-            <Input
-              className="pl-8 min-h-[36px] py-1.5 text-xs"
+          <div className="inline-flex items-center gap-1 rounded-xl border border-[#E2EBF6] bg-[#F2F6FC] p-1">
+            {(
+              [
+                { id: 'all', label: 'Semua', count: filteredPlans.length },
+                { id: 'intrakurikuler', label: 'Intrakurikuler' },
+                { id: 'kokurikuler', label: 'Kokurikuler / Projek' },
+              ] as const
+            ).map((cat) => {
+              const active = categoryFilter === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setCategoryFilter(cat.id)}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all',
+                    active
+                      ? 'bg-[#2563EB] text-white shadow-[0_3px_8px_rgba(37,99,235,0.24)]'
+                      : 'text-[#3B5980] hover:bg-white hover:text-[#0F2440]',
+                  )}
+                >
+                  <span>{cat.label}</span>
+                  {'count' in cat && typeof cat.count === 'number' ? (
+                    <span
+                      className={cn(
+                        'inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums leading-none',
+                        active ? 'bg-white/25 text-white' : 'bg-[#E2EEFF] text-[#1D4ED8]',
+                      )}
+                    >
+                      {cat.count}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="relative w-full sm:w-60">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#647E9E]" />
+            <input
+              type="text"
+              className="w-full rounded-xl border border-[#D5E1F0] bg-[#F8FBFF] py-2 pl-9 pr-3 text-xs sm:text-sm font-medium text-[#0F2440] placeholder:text-[#7E96B5] transition-colors hover:border-[#93B8EA] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
               placeholder={`Cari ${labels.modulAjar}...`}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
         </div>
-        <div className="flex items-center gap-3 shrink-0">
-          <label className="inline-flex items-center gap-1.5 text-xs text-[#334E6F] cursor-pointer">
+
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2EBF6] bg-[#F8FBFF] px-3 py-1.5 text-xs font-medium text-[#334E6F]">
             <input
               type="checkbox"
               checked={includeCover}
               onChange={(e) => setIncludeCover(e.target.checked)}
-              className="rounded border-[#94B2D8] text-[#1D4ED8] focus:ring-[#1D4ED8]"
+              className="rounded border-[#93B8EA] text-[#2563EB] focus:ring-[#2563EB]"
             />
             Halaman Sampul
           </label>
-          <Button variant="primary" size="sm" onClick={() => openEditor()} disabled={!activeClass}>
-            <Plus className="h-3.5 w-3.5" />
+          <button
+            type="button"
+            onClick={() => openEditor()}
+            disabled={!activeClass}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.24)] transition-all hover:bg-[#1D4ED8] disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <Plus className="h-4 w-4" />
             Buat {labels.modulAjar}
-          </Button>
+          </button>
         </div>
-      </Card>
+      </div>
 
       {pendingDelete ? (
         <ConfirmBar
@@ -1138,13 +1189,15 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
       ) : null}
 
       {visiblePlans.length === 0 ? (
-        <EmptyState
-          icon={<FileText className="h-5 w-5" />}
-          title={`Belum ada ${labels.modulAjar}`}
-          description="Buat dokumen baru dengan editor bertahap yang dilengkapi bantuan AI per bagian."
-          actionLabel={`Buat ${labels.modulAjar}`}
-          onAction={() => openEditor()}
-        />
+        <div className="rounded-2xl border border-[#DCE6F3] bg-white p-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+          <EmptyState
+            icon={<FileText className="h-5 w-5 text-[#2563EB]" />}
+            title={`Belum ada ${labels.modulAjar}`}
+            description="Buat dokumen baru dengan editor bertahap yang dilengkapi bantuan AI per bagian."
+            actionLabel={`Buat ${labels.modulAjar}`}
+            onAction={() => openEditor()}
+          />
+        </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {visiblePlans.map((plan) => {
@@ -1152,15 +1205,29 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
             const tp = db.objectives.find((o) => o.id === plan.objectiveId);
             const st: LessonPlanStatus = plan.status || 'Draf';
             return (
-              <Card key={plan.id} className="p-5 flex flex-col justify-between gap-4 hover:border-[#94B2D8] transition-colors">
-                <div className="space-y-2.5">
+              <div
+                key={plan.id}
+                className="flex flex-col justify-between gap-4 rounded-2xl border border-[#DCE6F3] bg-white p-5 shadow-[0_2px_10px_rgba(15,41,74,0.04)] transition-all hover:border-[#BBD4F7] hover:shadow-[0_6px_18px_rgba(15,41,74,0.07)]"
+              >
+                <div className="space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <StatusBadge tone={STATUS_TONE[st]}>{st}</StatusBadge>
-                      <StatusBadge tone="slate">
+                      <span
+                        className={cn(
+                          'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold',
+                          STATUS_BADGE_CLS[st],
+                        )}
+                      >
+                        {st}
+                      </span>
+                      <span className="inline-flex items-center rounded-full border border-[#E2E8F0] bg-[#F1F5F9] px-2.5 py-0.5 text-[11px] font-semibold text-[#475569]">
                         {plan.type === 'kokurikuler' ? 'Kokurikuler' : 'Intrakurikuler'}
-                      </StatusBadge>
-                      {tp ? <StatusBadge tone="emerald">{tp.kode}</StatusBadge> : null}
+                      </span>
+                      {tp ? (
+                        <span className="inline-flex items-center rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-[#1D4ED8]">
+                          {tp.kode}
+                        </span>
+                      ) : null}
                     </div>
                     <ActionMenu
                       compact
@@ -1200,28 +1267,58 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
                     />
                   </div>
                   <div>
-                    <h3 className="text-sm font-semibold text-[#0F2440] leading-snug">{plan.judul}</h3>
-                    <p className="text-xs text-[#4F6A8C] mt-1 line-clamp-2">{plan.tujuan || '-'}</p>
+                    <h3 className="text-sm sm:text-[15px] font-bold leading-snug text-[#0F2440]">
+                      {plan.judul}
+                    </h3>
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#4F6A8C]">
+                      {plan.tujuan || '-'}
+                    </p>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-[#BFD2EA]/80 pt-3">
-                  <div className="text-xs text-[#4F6A8C] space-x-2">
-                    <span>Kelas {cls?.nama || '-'}</span>
-                    <span>·</span>
-                    <span className="font-mono">{plan.durasiJP} JP</span>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EDF2F8] pt-3">
+                  <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-[#4F6A8C]">
+                    <span className="inline-flex items-center gap-1">
+                      <GraduationCap className="h-3.5 w-3.5 text-[#2563EB]" />
+                      Kelas {cls?.nama || '-'}
+                    </span>
+                    <span className="inline-flex items-center gap-1 tabular-nums font-semibold text-[#0F2440]">
+                      <Clock3 className="h-3.5 w-3.5 text-[#D97706]" />
+                      {plan.durasiJP} JP
+                    </span>
                     {plan.learningModel ? (
-                      <>
-                        <span>·</span>
-                        <span className="hidden sm:inline">{plan.learningModel.split(' (')[0]}</span>
-                      </>
+                      <span className="hidden sm:inline text-[#647E9E]">
+                        {plan.learningModel.split(' (')[0]}
+                      </span>
                     ) : null}
                   </div>
-                  <Button size="sm" variant="secondary" onClick={() => openEditor(plan)}>
-                    Buka Editor
-                  </Button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      title="Ekspor Word"
+                      onClick={() => exportLessonPlanDocx(plan, cls, tp, db.settings, includeCover)}
+                      className="rounded-lg border border-[#CBD8EA] bg-white p-1.5 text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF]"
+                    >
+                      <FileDown className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      title="Cetak PDF"
+                      onClick={() => exportLessonPlanPdf(plan, cls, tp, db.settings, includeCover)}
+                      className="rounded-lg border border-[#F5C2C0] bg-[#FEF2F2] p-1.5 text-[#B91C1C] transition-colors hover:bg-[#FEE2E2]"
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openEditor(plan)}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#EFF6FF] px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] transition-colors hover:bg-[#DBEAFE]"
+                    >
+                      Buka Editor
+                    </button>
+                  </div>
                 </div>
-              </Card>
+              </div>
             );
           })}
         </div>
