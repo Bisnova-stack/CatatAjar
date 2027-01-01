@@ -1,5 +1,21 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { AlertTriangle, CalendarDays, Download, Plus, Search, Upload, Users } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  BookOpen,
+  CalendarCheck2,
+  CalendarDays,
+  Clock,
+  Download,
+  FileSpreadsheet,
+  GraduationCap,
+  MapPin,
+  Plus,
+  Search,
+  Upload,
+  UserCheck,
+  Users,
+} from 'lucide-react';
 import {
   AppDatabase,
   CalendarEvent,
@@ -405,51 +421,170 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
     return ids;
   }, [db.schedules]);
 
+  const activeClassObj = activeClassId ? classMap.get(activeClassId) : undefined;
+  const studentGenderCounts = useMemo(() => {
+    let l = 0;
+    let p = 0;
+    for (const s of filteredStudents) {
+      if (s.jenisKelamin === 'P') p += 1;
+      else l += 1;
+    }
+    return { l, p };
+  }, [filteredStudents]);
+
+  const conflictCount = overlappingScheduleIds.size;
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#0F2440]">Kelas, Siswa &amp; Jadwal</h1>
-          <p className="mt-1 text-sm text-[#4F6A8C]">
-            Kelola rombel lintas tingkat, database siswa, jadwal mingguan, dan kalender akademik.
-          </p>
+    <div className="space-y-5">
+      {/* Header & Primary Action */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex items-center gap-4 min-w-0">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#2563EB] text-white shadow-[0_6px_16px_rgba(37,99,235,0.28)]">
+            <GraduationCap className="h-7 w-7" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold tracking-tight text-[#0F2440]">
+              Kelas, Siswa &amp; Jadwal
+            </h1>
+            <p className="mt-0.5 text-sm text-[#4F6A8C]">
+              Kelola rombel lintas tingkat, database siswa, jadwal mingguan, dan kalender akademik.
+            </p>
+          </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {tab === 'siswa' ? (
             <>
-              <Button variant="secondary" onClick={() => fileInputRef.current?.click()} disabled={!activeClassId}>
-                <Upload className="h-4 w-4" />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={!activeClassId}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#BBE5C9] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#14532D] shadow-xs transition-colors hover:border-[#86D9B1] hover:bg-[#ECFDF5] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
+              >
+                <Upload className="h-3.5 w-3.5 text-[#16A34A]" />
                 Import Excel
-              </Button>
-              <Button variant="secondary" onClick={downloadStudentTemplateCsv}>
-                <Download className="h-4 w-4" />
-                Unduh Template Excel
-              </Button>
-              <Button variant="primary" onClick={openNewStudent}>
+              </button>
+              <button
+                type="button"
+                onClick={downloadStudentTemplateCsv}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD8EA] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#1E3A5F] shadow-xs transition-colors hover:border-[#93B8EA] hover:bg-[#EFF6FF] whitespace-nowrap"
+              >
+                <Download className="h-3.5 w-3.5 text-[#2563EB]" />
+                Unduh Template
+              </button>
+              <button
+                type="button"
+                onClick={openNewStudent}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.26)] transition-colors hover:bg-[#1D4ED8] whitespace-nowrap"
+              >
                 <Plus className="h-4 w-4" />
                 Tambah Siswa
-              </Button>
+              </button>
             </>
           ) : tab === 'rombel' ? (
-            <Button variant="primary" onClick={openNewClass}>
+            <button
+              type="button"
+              onClick={openNewClass}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.26)] transition-colors hover:bg-[#1D4ED8] whitespace-nowrap"
+            >
               <Plus className="h-4 w-4" />
               Tambah Kelas
-            </Button>
+            </button>
           ) : tab === 'jadwal' ? (
-            <Button variant="primary" onClick={() => openNewSchedule('Senin')}>
+            <button
+              type="button"
+              onClick={() => openNewSchedule('Senin')}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.26)] transition-colors hover:bg-[#1D4ED8] whitespace-nowrap"
+            >
               <Plus className="h-4 w-4" />
               Tambah Jadwal
-            </Button>
+            </button>
           ) : (
-            <Button variant="primary" onClick={openNewCalendar}>
+            <button
+              type="button"
+              onClick={openNewCalendar}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.26)] transition-colors hover:bg-[#1D4ED8] whitespace-nowrap"
+            >
               <Plus className="h-4 w-4" />
               Tambah Agenda
-            </Button>
+            </button>
           )}
           <input ref={fileInputRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleImportFile} />
         </div>
       </div>
 
+      {/* 4 Pastel Summary KPI Cards */}
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#D4E3FA] bg-gradient-to-br from-[#F0F6FF] to-[#E2EEFF] p-4 shadow-[0_2px_8px_rgba(37,99,235,0.06)]">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#D6E7FF] text-[#2563EB]">
+              <BookOpen className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[#1E3A5F]">Rombel / Kelas</p>
+              <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-[#0F2440] tabular-nums leading-tight">
+                {db.classes.length}
+              </p>
+              <p className="mt-0.5 text-[11px] font-medium text-[#4F6A8C]">
+                Semester {db.settings.profile.semester}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#BFEBD2] bg-gradient-to-br from-[#F0FDF4] to-[#DCFCE7] p-4 shadow-[0_2px_8px_rgba(22,163,74,0.06)]">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#C9F5DB] text-[#16A34A]">
+              <Users className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[#14532D]">Total Siswa</p>
+              <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-[#0F2440] tabular-nums leading-tight">
+                {db.students.length}
+              </p>
+              <p className="mt-0.5 text-[11px] font-medium text-[#15803D]/85">
+                Tercatat di semua kelas
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#F6D7A8] bg-gradient-to-br from-[#FFF9EE] to-[#FFEFD5] p-4 shadow-[0_2px_8px_rgba(217,119,6,0.06)]">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FDE4B8] text-[#D97706]">
+              <Clock className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[#78350F]">Slot Jadwal</p>
+              <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-[#0F2440] tabular-nums leading-tight">
+                {db.schedules.length}
+              </p>
+              <p className="mt-0.5 text-[11px] font-medium text-[#9A5B0B]">
+                {conflictCount > 0 ? `${conflictCount} slot bentrok` : 'Jadwal aman'}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#DDD0FA] bg-gradient-to-br from-[#F7F3FF] to-[#EDE5FF] p-4 shadow-[0_2px_8px_rgba(124,58,237,0.06)]">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E2D6FC] text-[#7C3AED]">
+              <CalendarCheck2 className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[#4C1D95]">Minggu Efektif</p>
+              <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-[#0F2440] tabular-nums leading-tight">
+                {effectiveWeeksEstimate}
+              </p>
+              <p className="mt-0.5 text-[11px] font-medium text-[#6D28D9]">
+                {db.calendar.length} agenda kalender
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Segmented Navigation Tabs */}
       <SegmentedTabs
         tabs={[
           { id: 'rombel', label: 'Rombel / Kelas', count: db.classes.length },
@@ -487,9 +622,19 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
                 new Set(db.schedules.filter((s) => s.classId === cls.id).map((s) => s.day)),
               );
               return (
-                <Card key={cls.id} className="overflow-hidden flex flex-col">
-                  <div className="flex items-center justify-between border-b border-[#BFD2EA]/80 bg-[#DCE7F5]/70 px-5 py-3">
-                    <StatusBadge tone="emerald">{cls.tingkat}</StatusBadge>
+                <div
+                  key={cls.id}
+                  className="flex flex-col overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)] transition-colors hover:border-[#BFD4F2]"
+                >
+                  <div className="flex items-center justify-between border-b border-[#E2EBF6] bg-[#F0F6FF] px-5 py-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#DCEAFF] text-[#2563EB]">
+                        <BookOpen className="h-4 w-4" />
+                      </span>
+                      <span className="inline-flex items-center rounded-full border border-[#BBF7D0] bg-[#DCFCE7] px-2.5 py-0.5 text-[11px] font-bold text-[#166534]">
+                        {cls.tingkat}
+                      </span>
+                    </div>
                     <ActionMenu
                       compact
                       items={[
@@ -502,50 +647,67 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
                       ]}
                     />
                   </div>
-                  <div className="p-5 flex-1 flex flex-col justify-between gap-5">
-                    <div className="space-y-3">
+                  <div className="flex flex-1 flex-col justify-between gap-4 p-5">
+                    <div className="space-y-3.5">
                       <div>
-                        <h3 className="text-lg font-semibold text-[#0F2440]">Kelas {cls.nama}</h3>
-                        <p className="text-sm text-[#334E6F] mt-0.5">{cls.mapel}</p>
+                        <h3 className="text-lg font-extrabold tracking-tight text-[#0F2440]">
+                          Kelas {cls.nama}
+                        </h3>
+                        <p className="mt-0.5 text-sm font-medium text-[#4F6A8C]">{cls.mapel}</p>
                       </div>
-                      <dl className="grid grid-cols-2 gap-3 text-xs pt-2 border-t border-[#D3E1F4]">
-                        <div>
-                          <dt className="text-[#4F6A8C]">Jumlah Siswa</dt>
-                          <dd className="mt-0.5 font-mono tabular-nums font-semibold text-[#0F2440]">{studentCount} siswa</dd>
+
+                      <div className="grid grid-cols-2 gap-2.5 tabular-nums">
+                        <div className="rounded-xl border border-[#E5EEF8] bg-[#F8FBFF] px-3 py-2.5">
+                          <p className="text-[11px] font-medium text-[#5B7290]">Jumlah Siswa</p>
+                          <p className="mt-0.5 text-sm font-extrabold text-[#0F2440]">
+                            {studentCount} siswa
+                          </p>
                         </div>
-                        <div>
-                          <dt className="text-[#4F6A8C]">Alokasi &amp; {db.settings.labels.ketuntasan}</dt>
-                          <dd className="mt-0.5 font-mono tabular-nums font-semibold text-[#0F2440]">
+                        <div className="rounded-xl border border-[#E5EEF8] bg-[#F8FBFF] px-3 py-2.5">
+                          <p className="text-[11px] font-medium text-[#5B7290]">
+                            JP &amp; {db.settings.labels.ketuntasan}
+                          </p>
+                          <p className="mt-0.5 text-sm font-extrabold text-[#0F2440]">
                             {cls.jpPerMinggu} JP · {cls.kktpOverride ?? db.settings.kktp}
-                          </dd>
+                          </p>
                         </div>
-                        <div className="col-span-2">
-                          <dt className="text-[#4F6A8C]">Hari Mengajar</dt>
-                          <dd className="mt-0.5 font-medium text-[#243D5C]">
+                      </div>
+
+                      <div className="space-y-1.5 text-xs text-[#334E6F]">
+                        <p className="flex items-center gap-2">
+                          <CalendarDays className="h-3.5 w-3.5 shrink-0 text-[#2563EB]" />
+                          <span className="font-medium truncate">
                             {classDays.length > 0 ? classDays.join(', ') : 'Belum dijadwalkan'}
-                          </dd>
-                        </div>
-                        {cls.waliKelas ? (
-                          <div className="col-span-2">
-                            <dt className="text-[#4F6A8C]">Wali Kelas</dt>
-                            <dd className="mt-0.5 font-medium text-[#243D5C]">{cls.waliKelas}</dd>
-                          </div>
+                          </span>
+                        </p>
+                        {cls.ruang ? (
+                          <p className="flex items-center gap-2">
+                            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#647E9E]" />
+                            <span className="truncate">{cls.ruang}</span>
+                          </p>
                         ) : null}
-                      </dl>
+                        {cls.waliKelas ? (
+                          <p className="flex items-center gap-2">
+                            <UserCheck className="h-3.5 w-3.5 shrink-0 text-[#16A34A]" />
+                            <span className="truncate">Wali: {cls.waliKelas}</span>
+                          </p>
+                        ) : null}
+                      </div>
                     </div>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      className="w-full"
+
+                    <button
+                      type="button"
                       onClick={() => {
                         setSelectedClassId(cls.id);
                         setTab('siswa');
                       }}
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#8CB9F5] bg-white px-4 py-2 text-xs font-semibold text-[#1D4ED8] shadow-xs transition-colors hover:border-[#2563EB] hover:bg-[#EFF6FF]"
                     >
-                      Buka Kelas
-                    </Button>
+                      <span>Buka Daftar Siswa</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
                   </div>
-                </Card>
+                </div>
               );
             })}
           </div>
@@ -555,25 +717,57 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
       {/* Tab 2: Data Siswa */}
       {tab === 'siswa' ? (
         <div className="space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="w-full sm:w-56">
-              <Select value={activeClassId} onChange={(e) => setSelectedClassId(e.target.value)} aria-label="Filter kelas">
-                {db.classes.length === 0 ? <option value="">Belum ada kelas</option> : null}
-                {db.classes.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    Kelas {c.nama} — {c.mapel}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div className="relative w-full sm:w-64">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#647E9E]" />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari nama / NIS / NISN"
-                className="pl-9"
-              />
+          {/* Crisp Filter Strip */}
+          <div className="rounded-2xl border border-[#DCE6F3] bg-white px-5 py-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:max-w-2xl">
+                <label className="block space-y-1.5">
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-[#1E3A5F]">
+                    <Users className="h-3.5 w-3.5 text-[#2563EB]" />
+                    <span>Pilih Rombel / Kelas</span>
+                  </span>
+                  <Select
+                    value={activeClassId}
+                    onChange={(e) => setSelectedClassId(e.target.value)}
+                    aria-label="Filter kelas"
+                    className="rounded-xl border-[#D5E1F0] bg-[#F8FBFF] hover:border-[#93B8EA] focus:bg-white"
+                  >
+                    {db.classes.length === 0 ? <option value="">Belum ada kelas</option> : null}
+                    {db.classes.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        Kelas {c.nama} — {c.mapel}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+
+                <label className="block space-y-1.5">
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-[#1E3A5F]">
+                    <Search className="h-3.5 w-3.5 text-[#2563EB]" />
+                    <span>Cari Siswa</span>
+                  </span>
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#647E9E]" />
+                    <Input
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Nama, NIS, atau NISN..."
+                      className="rounded-xl border-[#D5E1F0] bg-[#F8FBFF] pl-9 hover:border-[#93B8EA] focus:bg-white"
+                    />
+                  </div>
+                </label>
+              </div>
+
+              {filteredStudents.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tabular-nums">
+                  <span className="inline-flex items-center rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-1 text-[#1D4ED8]">
+                    L: {studentGenderCounts.l}
+                  </span>
+                  <span className="inline-flex items-center rounded-full border border-[#FBCFE8] bg-[#FDF2F8] px-3 py-1 text-[#BE185D]">
+                    P: {studentGenderCounts.p}
+                  </span>
+                </div>
+              ) : null}
             </div>
           </div>
 
@@ -590,49 +784,65 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
               onAction={db.classes.length > 0 ? () => fileInputRef.current?.click() : openNewClass}
             />
           ) : (
-            <Card className="overflow-hidden">
-              <div className="overflow-auto max-h-[calc(100vh-280px)]">
-                <table className="w-full min-w-[680px] text-sm border-collapse tabular-nums">
-                  <thead className="sticky top-0 z-20 bg-[#DCE7F5]">
-                    <tr className="border-b border-[#BFD2EA] text-left text-xs font-medium text-[#4F6A8C]">
-                      <th className="px-3 py-2.5 w-12 text-center">No</th>
-                      <th className="px-3 py-2.5 min-w-[160px]">NIS / NISN</th>
-                      <th className="sticky left-0 z-30 bg-[#DCE7F5] px-3 py-2.5 border-r border-[#BFD2EA] min-w-[220px]">
+            <div className="overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DFE2FA] bg-[#F4F5FF] px-5 py-3.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E0E4FE] text-[#4F46E5]">
+                    <FileSpreadsheet className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-bold text-[#0F2440] truncate">
+                      {activeClassObj
+                        ? `Daftar Siswa — Kelas ${activeClassObj.nama} (${activeClassObj.mapel})`
+                        : 'Daftar Siswa'}
+                    </h3>
+                  </div>
+                </div>
+                <span className="inline-flex items-center rounded-full border border-[#C7D2FE] bg-[#E0E7FF] px-3 py-0.5 text-xs font-bold text-[#4338CA] tabular-nums">
+                  {filteredStudents.length} siswa
+                </span>
+              </div>
+
+              <div className="max-h-[calc(100vh-300px)] overflow-auto">
+                <table className="w-full min-w-[680px] border-collapse text-sm tabular-nums">
+                  <thead className="sticky top-0 z-20 bg-[#F2F6FC]">
+                    <tr className="border-b border-[#E2EBF6] text-left text-xs font-semibold text-[#4F6A8C]">
+                      <th className="w-12 px-3 py-3 text-center">No</th>
+                      <th className="min-w-[160px] px-3 py-3">NIS / NISN</th>
+                      <th className="sticky left-0 z-30 min-w-[220px] border-r border-[#E2EBF6] bg-[#F2F6FC] px-4 py-3">
                         Nama Lengkap
                       </th>
-                      <th className="px-3 py-2.5 w-16 text-center">JK</th>
-                      <th className="px-3 py-2.5">Catatan</th>
-                      <th className="px-3 py-2.5 w-16 text-right">Aksi</th>
+                      <th className="w-16 px-3 py-3 text-center">JK</th>
+                      <th className="px-3 py-3">Catatan</th>
+                      <th className="w-16 px-4 py-3 text-right">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#BFD2EA] bg-[#F2F6FC]">
+                  <tbody className="divide-y divide-[#EDF2F8] bg-white">
                     {filteredStudents.map((s, idx) => (
-                      <tr
-                        key={s.id}
-                        className={cn(
-                          'group h-11 hover:bg-[#D5E5FA]/80 transition-colors',
-                          idx % 2 === 1 ? 'bg-[#E9F0FA]' : 'bg-[#F2F6FC]',
-                        )}
-                      >
-                        <td className="px-3 py-2 text-center font-mono tabular-nums text-xs text-[#4F6A8C]">
+                      <tr key={s.id} className="group h-12 bg-white transition-colors hover:bg-[#F8FBFF]">
+                        <td className="px-3 py-2.5 text-center font-mono text-xs text-[#5B7290]">
                           {idx + 1}
                         </td>
-                        <td className="px-3 py-2 font-mono tabular-nums text-xs text-[#334E6F]">
+                        <td className="px-3 py-2.5 font-mono text-xs text-[#334E6F]">
                           {s.nis || '-'} / {s.nisn || '-'}
                         </td>
-                        <td
-                          className={cn(
-                            'sticky left-0 z-10 group-hover:bg-[#D5E5FA] px-3 py-2 border-r border-[#BFD2EA] font-medium text-[#0F2440]',
-                            idx % 2 === 1 ? 'bg-[#E9F0FA]' : 'bg-[#F2F6FC]',
-                          )}
-                        >
+                        <td className="sticky left-0 z-10 border-r border-[#EDF2F8] bg-inherit px-4 py-2.5 font-semibold text-[#0F2440]">
                           {s.nama}
                         </td>
-                        <td className="px-3 py-2 text-center">
-                          <span className="text-xs font-medium text-[#334E6F]">{s.jenisKelamin}</span>
+                        <td className="px-3 py-2.5 text-center">
+                          <span
+                            className={cn(
+                              'inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold',
+                              s.jenisKelamin === 'P'
+                                ? 'bg-[#FCE7F3] text-[#BE185D]'
+                                : 'bg-[#DBEAFE] text-[#1D4ED8]',
+                            )}
+                          >
+                            {s.jenisKelamin}
+                          </span>
                         </td>
-                        <td className="px-3 py-2 text-xs text-[#4F6A8C]">{s.catatan || '—'}</td>
-                        <td className="px-3 py-2 text-right">
+                        <td className="px-3 py-2.5 text-xs text-[#5B7290]">{s.catatan || '—'}</td>
+                        <td className="px-4 py-2.5 text-right">
                           <ActionMenu
                             compact
                             items={[
@@ -650,7 +860,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
                   </tbody>
                 </table>
               </div>
-            </Card>
+            </div>
           )}
         </div>
       ) : null}
@@ -666,73 +876,113 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
             onAction={() => openNewSchedule('Senin')}
           />
         ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {DAYS_ORDER.map((day) => {
-              const slots = db.schedules
-                .filter((s) => s.day === day)
-                .sort((a, b) => a.mulai.localeCompare(b.mulai));
-              return (
-                <Card key={day} className="overflow-hidden">
-                  <div className="flex items-center justify-between border-b border-[#BFD2EA]/80 bg-[#DCE7F5]/80 px-4 py-3">
-                    <span className="text-sm font-semibold text-[#0F2440]">{day}</span>
-                    <button
-                      type="button"
-                      onClick={() => openNewSchedule(day)}
-                      className="text-xs font-semibold text-[#1E40AF] hover:underline"
-                    >
-                      + Tambah Jam
-                    </button>
-                  </div>
-                  {slots.length === 0 ? (
-                    <p className="px-4 py-6 text-xs text-[#647E9E]">Tidak ada jadwal mengajar.</p>
-                  ) : (
-                    <div className="divide-y divide-[#BFD2EA]/80">
-                      {slots.map((slot) => {
-                        const cls = classMap.get(slot.classId);
-                        const isConflict = overlappingScheduleIds.has(slot.id);
-                        return (
-                          <div key={slot.id} className="flex items-start justify-between gap-2 px-4 py-3.5 hover:bg-[#DCE7F5]">
-                            <div>
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <p className="font-mono tabular-nums text-xs text-[#334E6F]">
-                                  {slot.mulai}–{slot.selesai} · Jam {slot.jamKe}
-                                </p>
-                                {isConflict ? (
-                                  <StatusBadge tone="amber" className="text-[10px]">
-                                    <AlertTriangle className="h-3 w-3 mr-0.5 inline" />
-                                    Bentrok
-                                  </StatusBadge>
-                                ) : null}
-                              </div>
-                              <p className="text-sm font-semibold text-[#0F2440] mt-0.5">
-                                {cls ? `Kelas ${cls.nama} — ${cls.mapel}` : 'Kelas terhapus'}
-                              </p>
-                              <p className="text-xs text-[#4F6A8C] mt-0.5">{slot.ruang || cls?.ruang || '-'}</p>
-                            </div>
-                            <ActionMenu
-                              compact
-                              items={[
-                                { label: 'Edit Jadwal', onClick: () => openEditSchedule(slot) },
-                                {
-                                  label: 'Hapus Jadwal',
-                                  danger: true,
-                                  onClick: () =>
-                                    setPendingDelete({
-                                      kind: 'schedule',
-                                      id: slot.id,
-                                      label: `${day} jam ${slot.jamKe}`,
-                                    }),
-                                },
-                              ]}
-                            />
-                          </div>
-                        );
-                      })}
+          <div className="space-y-4">
+            {conflictCount > 0 ? (
+              <div className="flex items-center gap-3 rounded-2xl border border-[#F5CE87] bg-[#FEF6E6] px-5 py-3.5 text-sm text-[#78350F]">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FDE7BA] text-[#D97706]">
+                  <AlertTriangle className="h-4 w-4" />
+                </div>
+                <p className="text-xs font-semibold">
+                  Ditemukan {conflictCount} slot jadwal yang saling bentrok waktu. Silakan periksa label &quot;Bentrok&quot; di bawah ini.
+                </p>
+              </div>
+            ) : null}
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {DAYS_ORDER.map((day) => {
+                const slots = db.schedules
+                  .filter((s) => s.day === day)
+                  .sort((a, b) => a.mulai.localeCompare(b.mulai));
+                return (
+                  <div
+                    key={day}
+                    className="overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)]"
+                  >
+                    <div className="flex items-center justify-between gap-2 border-b border-[#D7E6FA] bg-[#EDF4FF] px-4 py-3">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#2563EB] text-white">
+                          <CalendarDays className="h-3.5 w-3.5" />
+                        </span>
+                        <span className="text-sm font-bold text-[#0F2440]">{day}</span>
+                        <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-[#1D4ED8] tabular-nums">
+                          {slots.length}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openNewSchedule(day)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#BFD4F2] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] whitespace-nowrap"
+                      >
+                        <Plus className="h-3 w-3" />
+                        Tambah
+                      </button>
                     </div>
-                  )}
-                </Card>
-              );
-            })}
+                    {slots.length === 0 ? (
+                      <p className="px-4 py-7 text-center text-xs text-[#647E9E]">
+                        Tidak ada jadwal mengajar.
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-[#EDF2F8]">
+                        {slots.map((slot) => {
+                          const cls = classMap.get(slot.classId);
+                          const isConflict = overlappingScheduleIds.has(slot.id);
+                          return (
+                            <div
+                              key={slot.id}
+                              className={cn(
+                                'flex items-start justify-between gap-2 px-4 py-3.5 transition-colors',
+                                isConflict ? 'bg-[#FFF9EC] hover:bg-[#FEF3C7]/60' : 'bg-white hover:bg-[#F8FBFF]',
+                              )}
+                            >
+                              <div className="min-w-0 space-y-1">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="inline-flex items-center gap-1 rounded-md bg-[#EDF4FF] px-2 py-0.5 font-mono text-[11px] font-bold text-[#1D4ED8] tabular-nums">
+                                    <Clock className="h-3 w-3" />
+                                    {slot.mulai}–{slot.selesai}
+                                  </span>
+                                  <span className="text-[11px] font-medium text-[#5B7290]">
+                                    Jam {slot.jamKe}
+                                  </span>
+                                  {isConflict ? (
+                                    <span className="inline-flex items-center gap-0.5 rounded-full border border-[#F2C97D] bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-bold text-[#9A5B0B]">
+                                      <AlertTriangle className="h-3 w-3" />
+                                      Bentrok
+                                    </span>
+                                  ) : null}
+                                </div>
+                                <p className="text-sm font-bold text-[#0F2440] truncate">
+                                  {cls ? `Kelas ${cls.nama} — ${cls.mapel}` : 'Kelas terhapus'}
+                                </p>
+                                <p className="flex items-center gap-1 text-xs text-[#5B7290]">
+                                  <MapPin className="h-3 w-3 shrink-0 text-[#647E9E]" />
+                                  <span className="truncate">{slot.ruang || cls?.ruang || '-'}</span>
+                                </p>
+                              </div>
+                              <ActionMenu
+                                compact
+                                items={[
+                                  { label: 'Edit Jadwal', onClick: () => openEditSchedule(slot) },
+                                  {
+                                    label: 'Hapus Jadwal',
+                                    danger: true,
+                                    onClick: () =>
+                                      setPendingDelete({
+                                        kind: 'schedule',
+                                        id: slot.id,
+                                        label: `${day} jam ${slot.jamKe}`,
+                                      }),
+                                  },
+                                ]}
+                              />
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )
       ) : null}
@@ -740,13 +990,20 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
       {/* Tab 4: Kalender Akademik */}
       {tab === 'kalender' ? (
         <div className="space-y-4">
-          <Card className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm text-[#334E6F]">
-              Semester aktif <strong className="text-[#0F2440]">{db.settings.profile.semester}</strong> · Tersinkron ke{' '}
-              {db.settings.labels.prota}/{db.settings.labels.promes}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#86D9B1] bg-[#ECFDF5] px-5 py-3.5 shadow-[0_1px_3px_rgba(22,163,74,0.06)]">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#CCF5DE] text-[#16A34A]">
+                <CalendarCheck2 className="h-4.5 w-4.5" />
+              </div>
+              <span className="text-sm text-[#0E5A36]">
+                Semester aktif <strong className="font-bold">{db.settings.profile.semester}</strong> · Tersinkron ke{' '}
+                {db.settings.labels.prota}/{db.settings.labels.promes}
+              </span>
+            </div>
+            <span className="inline-flex items-center rounded-full border border-[#86D9B1] bg-white px-3.5 py-1 text-xs font-bold text-[#15803D] tabular-nums shadow-xs">
+              Estimasi {effectiveWeeksEstimate} minggu efektif
             </span>
-            <StatusBadge tone="emerald">Estimasi {effectiveWeeksEstimate} minggu efektif</StatusBadge>
-          </Card>
+          </div>
 
           {db.calendar.length === 0 ? (
             <EmptyState
@@ -757,38 +1014,44 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
               onAction={openNewCalendar}
             />
           ) : (
-            <Card className="overflow-hidden">
-              <div className="overflow-auto max-h-[calc(100vh-280px)]">
-                <table className="w-full min-w-[600px] text-sm border-collapse tabular-nums">
-                  <thead className="sticky top-0 z-20 bg-[#DCE7F5]">
-                    <tr className="border-b border-[#BFD2EA] text-left text-xs font-medium text-[#4F6A8C]">
-                      <th className="px-3 py-2.5">Tanggal</th>
-                      <th className="px-3 py-2.5">Agenda / Keterangan</th>
-                      <th className="px-3 py-2.5">Kategori</th>
-                      <th className="px-3 py-2.5">Semester</th>
-                      <th className="px-3 py-2.5 w-16 text-right">Aksi</th>
+            <div className="overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+              <div className="max-h-[calc(100vh-280px)] overflow-auto">
+                <table className="w-full min-w-[600px] border-collapse text-sm tabular-nums">
+                  <thead className="sticky top-0 z-20 bg-[#F2F6FC]">
+                    <tr className="border-b border-[#E2EBF6] text-left text-xs font-semibold text-[#4F6A8C]">
+                      <th className="px-4 py-3">Tanggal</th>
+                      <th className="px-3 py-3">Agenda / Keterangan</th>
+                      <th className="px-3 py-3">Kategori</th>
+                      <th className="px-3 py-3">Semester</th>
+                      <th className="w-16 px-4 py-3 text-right">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#BFD2EA] bg-[#F2F6FC]">
+                  <tbody className="divide-y divide-[#EDF2F8] bg-white">
                     {db.calendar
                       .slice()
                       .sort((a, b) => a.tanggalMulai.localeCompare(b.tanggalMulai))
                       .map((ev) => (
-                        <tr key={ev.id} className="h-11 hover:bg-[#DCE7F5]">
-                          <td className="px-3 py-2 font-mono tabular-nums text-xs text-[#334E6F]">
+                        <tr key={ev.id} className="h-12 bg-white transition-colors hover:bg-[#F8FBFF]">
+                          <td className="px-4 py-2.5 font-mono text-xs font-medium text-[#334E6F] whitespace-nowrap">
                             {formatTanggalID(ev.tanggalMulai)}
                             {ev.tanggalSelesai !== ev.tanggalMulai ? ` – ${formatTanggalID(ev.tanggalSelesai)}` : ''}
                           </td>
-                          <td className="px-3 py-2 font-medium text-[#0F2440]">{ev.judul}</td>
-                          <td className="px-3 py-2">
-                            <StatusBadge
-                              tone={ev.jenis === 'Libur' ? 'rose' : ev.jenis === 'Ujian' ? 'amber' : 'slate'}
+                          <td className="px-3 py-2.5 font-semibold text-[#0F2440]">{ev.judul}</td>
+                          <td className="px-3 py-2.5">
+                            <span
+                              className={cn(
+                                'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold',
+                                ev.jenis === 'Libur' && 'border-[#FECACA] bg-[#FEE2E2] text-[#B91C1C]',
+                                ev.jenis === 'Ujian' && 'border-[#F2C97D] bg-[#FEF3C7] text-[#9A5B0B]',
+                                ev.jenis === 'Efektif' && 'border-[#BBF7D0] bg-[#DCFCE7] text-[#166534]',
+                                ev.jenis === 'Kegiatan' && 'border-[#C7D2FE] bg-[#E0E7FF] text-[#4338CA]',
+                              )}
                             >
                               {ev.jenis}
-                            </StatusBadge>
+                            </span>
                           </td>
-                          <td className="px-3 py-2 text-xs text-[#4F6A8C]">{ev.semester}</td>
-                          <td className="px-3 py-2 text-right">
+                          <td className="px-3 py-2.5 text-xs font-medium text-[#5B7290]">{ev.semester}</td>
+                          <td className="px-4 py-2.5 text-right">
                             <ActionMenu
                               compact
                               items={[
@@ -806,7 +1069,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
                   </tbody>
                 </table>
               </div>
-            </Card>
+            </div>
           )}
         </div>
       ) : null}
