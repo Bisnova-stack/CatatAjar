@@ -1,5 +1,25 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { ChevronDown, Copy, FileDown, FileSpreadsheet, Loader2, Plus, Search, Sparkles, Trash2 } from 'lucide-react';
+import {
+  Award,
+  BarChart3,
+  BookOpenCheck,
+  CalendarDays,
+  CheckCircle2,
+  ChevronDown,
+  Copy,
+  FileDown,
+  FileSpreadsheet,
+  FileText,
+  GraduationCap,
+  Keyboard,
+  Loader2,
+  Plus,
+  Printer,
+  Search,
+  Sparkles,
+  Trash2,
+  Users,
+} from 'lucide-react';
 import {
   AppDatabase,
   DifficultyLevel,
@@ -25,18 +45,13 @@ import {
   uid,
 } from '../utils/grades';
 import {
-  ActionMenu,
-  BadgeTone,
   Button,
-  Card,
   ConfirmBar,
   Drawer,
   EmptyState,
   Field,
   Input,
-  SegmentedTabs,
   Select,
-  StatusBadge,
   Textarea,
   cn,
 } from '../components/ui/primitives';
@@ -47,6 +62,19 @@ interface AssessmentViewProps {
   notify: (title: string, tone?: 'success' | 'error' | 'info') => void;
   onNavigate?: (route: NavRoute, options?: { tab?: string; classId?: string }) => void;
 }
+
+const STATUS_PILL_CLS = (status: string): string => {
+  if (status === 'Remedial') return 'border-[#FECACA] bg-[#FEE2E2] text-[#B91C1C]';
+  if (status === 'Perlu Bimbingan') return 'border-[#F2C97D] bg-[#FEF3C7] text-[#9A5B0B]';
+  if (status === 'Tuntas' || status === 'Pengayaan') return 'border-[#BBF7D0] bg-[#DCFCE7] text-[#166534]';
+  return 'border-[#E2E8F0] bg-[#F1F5F9] text-[#475569]';
+};
+
+const DIFFICULTY_PILL_CLS = (d: DifficultyLevel): string => {
+  if (d === 'Mudah') return 'border-[#BBF7D0] bg-[#DCFCE7] text-[#166534]';
+  if (d === 'Sukar') return 'border-[#FECACA] bg-[#FEE2E2] text-[#B91C1C]';
+  return 'border-[#F2C97D] bg-[#FEF3C7] text-[#9A5B0B]';
+};
 
 export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, onUpdate, notify, onNavigate }) => {
   const labels = db.settings.labels;
@@ -174,6 +202,10 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, onUpdate, no
           .map((g) => [g.studentId, g]),
       ),
     [db.grades, activeClassId, semester, db.settings.profile.semester],
+  );
+  const allClassQuestionsCount = useMemo(
+    () => db.questions.filter((q) => q.classId === activeClassId).length,
+    [db.questions, activeClassId],
   );
   const classQuestions = useMemo(
     () =>
@@ -578,51 +610,64 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, onUpdate, no
     [classQuestions],
   );
 
-  const statusTone = (status: string): BadgeTone => {
-    if (status === 'Remedial') return 'rose';
-    if (status === 'Perlu Bimbingan') return 'amber';
-    if (status === 'Tuntas' || status === 'Pengayaan') return 'emerald';
-    return 'slate';
-  };
-
-  const difficultyTone = (d: DifficultyLevel): BadgeTone => {
-    if (d === 'Mudah') return 'emerald';
-    if (d === 'Sukar') return 'rose';
-    return 'amber';
-  };
+  // Class KPI summary (always live across all 3 sub-tabs)
+  const kpiStats = useMemo(() => {
+    const scored = students
+      .map((s) => {
+        const g = classGrades.get(s.id);
+        const na = g ? computeFinalScore(g, w, scoreOptions) : null;
+        return { na, status: getMasteryStatus(na, kktp, isMerdeka) };
+      })
+      .filter((x) => x.na !== null);
+    const avg =
+      scored.length > 0
+        ? Math.round(scored.reduce((a, b) => a + (b.na as number), 0) / scored.length)
+        : null;
+    const tuntas = scored.filter((x) => x.status === 'Tuntas' || x.status === 'Pengayaan').length;
+    const belum = scored.length - tuntas;
+    return { scoredCount: scored.length, avg, tuntas, belum };
+  }, [students, classGrades, w, scoreOptions, kktp, isMerdeka]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#0F2440]">Asesmen, Bank Soal &amp; Nilai</h1>
-          <p className="mt-1 text-sm text-[#4F6A8C]">
-            Kelola buku nilai berbobot otomatis, bank soal &amp; kisi-kisi, serta deskripsi capaian e-Rapor.
-          </p>
+    <div className="space-y-5 font-sans">
+      {/* Vibrant Page Header */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex items-start sm:items-center gap-4">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#2563EB] text-white shadow-[0_6px_16px_rgba(37,99,235,0.28)]">
+            <Award className="h-7 w-7" strokeWidth={2} />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-[#0F2440]">Asesmen, Bank Soal &amp; Nilai</h1>
+            <p className="mt-0.5 text-sm text-[#4F6A8C]">
+              Kelola buku nilai berbobot otomatis, bank soal &amp; kisi-kisi, serta deskripsi capaian e-Rapor.
+            </p>
+          </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {tab === 'nilai' ? (
             <>
-              <ActionMenu
-                items={[
-                  {
-                    label: 'Cetak Leger PDF',
-                    onClick: () =>
-                      activeClass &&
-                      exportGradesPdf(
-                        activeClass,
-                        students,
-                        Array.from(classGrades.values()),
-                        db.settings,
-                        undefined,
-                        semObjectives,
-                      ),
-                    disabled: !activeClass || students.length === 0,
-                  },
-                ]}
-              />
-              <Button
-                variant="primary"
+              <button
+                type="button"
+                disabled={!activeClass || students.length === 0}
+                onClick={() =>
+                  activeClass &&
+                  exportGradesPdf(
+                    activeClass,
+                    students,
+                    Array.from(classGrades.values()),
+                    db.settings,
+                    undefined,
+                    semObjectives,
+                  )
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5C2C0] bg-[#FEF2F2] px-3.5 py-2 text-xs font-semibold text-[#B91C1C] transition-colors hover:bg-[#FEE2E2] disabled:opacity-45 disabled:cursor-not-allowed"
+              >
+                <Printer className="h-4 w-4" />
+                Cetak Leger PDF
+              </button>
+              <button
+                type="button"
                 disabled={!activeClass || students.length === 0}
                 onClick={() =>
                   activeClass &&
@@ -634,15 +679,17 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, onUpdate, no
                     semObjectives,
                   )
                 }
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#BBE5C9] bg-white px-3.5 py-2 text-xs font-semibold text-[#14532D] transition-colors hover:bg-[#ECFDF5] disabled:opacity-45 disabled:cursor-not-allowed"
               >
-                <FileDown className="h-4 w-4" />
+                <FileSpreadsheet className="h-4 w-4 text-[#16A34A]" />
                 Ekspor Leger Excel
-              </Button>
+              </button>
             </>
           ) : tab === 'soal' ? (
             <>
-              <Button
-                variant="ai"
+              <button
+                type="button"
+                disabled={!activeClass}
                 onClick={() => {
                   if (!db.settings.ai.apiKey.trim()) {
                     notify('API key AI belum diatur. Silakan atur di Pengaturan → AI (BYOK).', 'error');
@@ -651,349 +698,418 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, onUpdate, no
                   }
                   setAiQDrawer(true);
                 }}
-                disabled={!activeClass}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#F2C97D] bg-[#FFFBEB] px-3.5 py-2 text-xs font-semibold text-[#9A5B0B] transition-colors hover:bg-[#FEF3C7] disabled:opacity-45 disabled:cursor-not-allowed"
               >
-                <Sparkles className="h-4 w-4" />
+                <Sparkles className="h-4 w-4 text-[#D97706]" />
                 Buat Soal via AI
-              </Button>
-              <ActionMenu
-                items={[
-                  {
-                    label: 'Ekspor Word (.docx)',
-                    onClick: () => exportQuestionsDocx(classQuestions, activeClass, classObjectives, db.settings, true),
-                    disabled: classQuestions.length === 0,
-                  },
-                  {
-                    label: 'Cetak PDF Soal & Kisi-Kisi',
-                    onClick: () => exportQuestionsPdf(classQuestions, activeClass, classObjectives, db.settings, true),
-                    disabled: classQuestions.length === 0,
-                  },
-                ]}
-              />
-              <Button variant="primary" onClick={() => setQDrawer(true)} disabled={!activeClass}>
+              </button>
+              <button
+                type="button"
+                disabled={classQuestions.length === 0}
+                onClick={() => exportQuestionsDocx(classQuestions, activeClass, classObjectives, db.settings, true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD8EA] bg-white px-3 py-2 text-xs font-semibold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] disabled:opacity-45 disabled:cursor-not-allowed"
+              >
+                <FileDown className="h-4 w-4" />
+                Word
+              </button>
+              <button
+                type="button"
+                disabled={classQuestions.length === 0}
+                onClick={() => exportQuestionsPdf(classQuestions, activeClass, classObjectives, db.settings, true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5C2C0] bg-[#FEF2F2] px-3 py-2 text-xs font-semibold text-[#B91C1C] transition-colors hover:bg-[#FEE2E2] disabled:opacity-45 disabled:cursor-not-allowed"
+              >
+                <Printer className="h-4 w-4" />
+                PDF
+              </button>
+              <button
+                type="button"
+                disabled={!activeClass}
+                onClick={() => setQDrawer(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.24)] transition-all hover:bg-[#1D4ED8] disabled:opacity-50 disabled:cursor-not-allowed"
+              >
                 <Plus className="h-4 w-4" />
                 Tambah Soal
-              </Button>
+              </button>
             </>
           ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              <Button variant="ai" onClick={runBatchReportAI} disabled={students.length === 0 || batchAiBusy}>
-                {batchAiBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+            <>
+              <button
+                type="button"
+                disabled={students.length === 0 || batchAiBusy}
+                onClick={() => void runBatchReportAI()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#F2C97D] bg-[#FFFBEB] px-3.5 py-2 text-xs font-semibold text-[#9A5B0B] transition-colors hover:bg-[#FEF3C7] disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {batchAiBusy ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-[#D97706]" />
+                ) : (
+                  <Sparkles className="h-4 w-4 text-[#D97706]" />
+                )}
                 {batchAiProgress
                   ? `Menyusun ${batchAiProgress.done}/${batchAiProgress.total}...`
                   : 'Buat Batch AI'}
-              </Button>
-              <Button variant="primary" onClick={generateAllTemplates} disabled={students.length === 0 || batchAiBusy}>
+              </button>
+              <button
+                type="button"
+                disabled={students.length === 0 || batchAiBusy}
+                onClick={generateAllTemplates}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.24)] transition-all hover:bg-[#1D4ED8] disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <FileText className="h-4 w-4" />
                 Isi Semua Templat
-              </Button>
-            </div>
+              </button>
+            </>
           )}
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SegmentedTabs
-          tabs={[
-            { id: 'nilai', label: 'Buku Nilai Digital' },
-            { id: 'soal', label: 'Bank Soal & Kisi-Kisi', count: classQuestions.length },
-            { id: 'rapor', label: 'Deskripsi Rapor' },
-          ]}
-          active={tab}
-          onChange={setTab}
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="w-36">
-            <Select
+      {/* 4 Pastel KPI Summary Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#D4E3FA] bg-gradient-to-br from-[#F0F6FF] to-[#E2EEFF] p-4 shadow-[0_2px_8px_rgba(37,99,235,0.06)]">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-[#3B5980]">Total Siswa</p>
+            <p className="mt-1 text-3xl font-extrabold leading-none tracking-tight tabular-nums text-[#0F2440]">
+              {students.length}
+            </p>
+            <p className="mt-1.5 text-[11px] font-medium text-[#4F6A8C]">
+              Kelas {activeClass?.nama || '—'} · Sem. {semester}
+            </p>
+          </div>
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#D6E7FF] text-[#2563EB]">
+            <Users className="h-6 w-6" />
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#BFEBD2] bg-gradient-to-br from-[#F0FDF4] to-[#DCFCE7] p-4 shadow-[0_2px_8px_rgba(22,163,74,0.06)]">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-[#166534]">Sudah Dinilai</p>
+            <p className="mt-1 text-3xl font-extrabold leading-none tracking-tight tabular-nums text-[#0F2440]">
+              {kpiStats.scoredCount}/{students.length}
+            </p>
+            <p className="mt-1.5 text-[11px] font-medium tabular-nums text-[#166534]/80">
+              {kpiStats.tuntas} tuntas · {kpiStats.belum} perlu bimbingan
+            </p>
+          </div>
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#C9F5DB] text-[#16A34A]">
+            <CheckCircle2 className="h-6 w-6" />
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#F6D7A8] bg-gradient-to-br from-[#FFF9EE] to-[#FFEFD5] p-4 shadow-[0_2px_8px_rgba(217,119,6,0.06)]">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-[#9A5B0B]">Rata-rata Kelas</p>
+            <p className="mt-1 text-3xl font-extrabold leading-none tracking-tight tabular-nums text-[#0F2440]">
+              {kpiStats.avg ?? '—'}
+            </p>
+            <p className="mt-1.5 text-[11px] font-medium tabular-nums text-[#9A5B0B]/85">
+              Batas {labels.ketuntasan}: {kktp}
+            </p>
+          </div>
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FDE4B8] text-[#D97706]">
+            <BarChart3 className="h-6 w-6" />
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#DDD0FA] bg-gradient-to-br from-[#F7F3FF] to-[#EDE5FF] p-4 shadow-[0_2px_8px_rgba(124,58,237,0.06)]">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-[#5B21B6]">Bank Soal</p>
+            <p className="mt-1 text-3xl font-extrabold leading-none tracking-tight tabular-nums text-[#0F2440]">
+              {allClassQuestionsCount}
+            </p>
+            <p className="mt-1.5 text-[11px] font-medium tabular-nums text-[#5B21B6]/80">
+              {totalQuestionScore} poin pada filter aktif
+            </p>
+          </div>
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#E2D6FC] text-[#7C3AED]">
+            <BookOpenCheck className="h-6 w-6" />
+          </div>
+        </div>
+      </div>
+
+      {/* Control Strip: Tabs + Semester & Class Filters */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-[#DCE6F3] bg-white p-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)] lg:flex-row lg:items-end lg:justify-between">
+        <div className="overflow-x-auto">
+          <div className="inline-flex min-w-max items-center gap-1 rounded-xl border border-[#E2EBF6] bg-[#F2F6FC] p-1">
+            {(
+              [
+                { id: 'nilai', label: 'Buku Nilai Digital', icon: FileSpreadsheet },
+                { id: 'soal', label: 'Bank Soal & Kisi-Kisi', count: classQuestions.length, icon: BookOpenCheck },
+                { id: 'rapor', label: 'Deskripsi Rapor', icon: FileText },
+              ] as const
+            ).map((item) => {
+              const Icon = item.icon;
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTab(item.id)}
+                  className={cn(
+                    'inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap',
+                    active
+                      ? 'bg-[#2563EB] text-white shadow-[0_3px_8px_rgba(37,99,235,0.24)]'
+                      : 'text-[#3B5980] hover:bg-white hover:text-[#0F2440]',
+                  )}
+                >
+                  <Icon className={cn('h-4 w-4 shrink-0', active ? 'text-white' : 'text-[#2563EB]')} />
+                  <span>{item.label}</span>
+                  {'count' in item && typeof item.count === 'number' ? (
+                    <span
+                      className={cn(
+                        'inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums leading-none',
+                        active ? 'bg-white/25 text-white' : 'bg-[#E2EEFF] text-[#1D4ED8]',
+                      )}
+                    >
+                      {item.count}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:items-end shrink-0">
+          <label className="block space-y-1.5 sm:w-40">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-[#183153]">
+              <CalendarDays className="h-3.5 w-3.5 text-[#2563EB]" />
+              Semester
+            </span>
+            <select
               value={semester}
               onChange={(e) => setSemester(e.target.value as 'Ganjil' | 'Genap')}
               aria-label="Pilih semester"
+              className="w-full rounded-xl border border-[#D5E1F0] bg-[#F8FBFF] px-3 py-2 text-sm font-medium text-[#0F2440] transition-colors hover:border-[#93B8EA] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
             >
               <option value="Ganjil">Sem. Ganjil</option>
               <option value="Genap">Sem. Genap</option>
-            </Select>
-          </div>
-          <div className="w-full sm:w-56">
-            <Select value={activeClassId} onChange={(e) => setSelectedClassId(e.target.value)} aria-label="Pilih kelas">
+            </select>
+          </label>
+
+          <label className="block space-y-1.5 sm:w-60">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-[#183153]">
+              <GraduationCap className="h-3.5 w-3.5 text-[#2563EB]" />
+              Kelas Aktif
+            </span>
+            <select
+              value={activeClassId}
+              onChange={(e) => setSelectedClassId(e.target.value)}
+              aria-label="Pilih kelas"
+              className="w-full rounded-xl border border-[#D5E1F0] bg-[#F8FBFF] px-3 py-2 text-sm font-medium text-[#0F2440] transition-colors hover:border-[#93B8EA] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+            >
               {db.classes.length === 0 ? <option value="">Belum ada kelas</option> : null}
               {db.classes.map((c) => (
                 <option key={c.id} value={c.id}>
                   Kelas {c.nama} — {c.mapel}
                 </option>
               ))}
-            </Select>
-          </div>
+            </select>
+          </label>
         </div>
       </div>
 
       {/* Tab 1: Spreadsheet Gradebook with Sticky Header & Sticky Left Student Column */}
       {tab === 'nilai' ? (
         students.length === 0 ? (
-          <EmptyState
-            icon={<FileSpreadsheet className="h-5 w-5" />}
-            title={db.classes.length === 0 ? 'Belum ada data kelas' : 'Belum ada siswa di kelas ini'}
-            description={
-              db.classes.length === 0
-                ? 'Tambahkan kelas dan daftar siswa terlebih dahulu, atau impor langsung dari Excel.'
-                : 'Tambahkan data siswa di menu Kelas & Jadwal untuk mulai mengisi buku nilai.'
-            }
-            actionLabel={db.classes.length === 0 ? 'Buka Kelas & Jadwal' : 'Impor / Tambah Siswa'}
-            onAction={() => onNavigate?.('kelas', { tab: db.classes.length === 0 ? 'rombel' : 'siswa' })}
-          />
+          <div className="rounded-2xl border border-[#DCE6F3] bg-white p-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+            <EmptyState
+              icon={<FileSpreadsheet className="h-5 w-5 text-[#2563EB]" />}
+              title={db.classes.length === 0 ? 'Belum ada data kelas' : 'Belum ada siswa di kelas ini'}
+              description={
+                db.classes.length === 0
+                  ? 'Tambahkan kelas dan daftar siswa terlebih dahulu, atau impor langsung dari Excel.'
+                  : 'Tambahkan data siswa di menu Kelas & Jadwal untuk mulai mengisi buku nilai.'
+              }
+              actionLabel={db.classes.length === 0 ? 'Buka Kelas & Jadwal' : 'Impor / Tambah Siswa'}
+              onAction={() => onNavigate?.('kelas', { tab: db.classes.length === 0 ? 'rombel' : 'siswa' })}
+            />
+          </div>
         ) : (
-          <div className="space-y-3">
-            {(() => {
-              const allScored = students
-                .map((s) => {
-                  const g = classGrades.get(s.id);
-                  const na = g ? computeFinalScore(g, w, scoreOptions) : null;
-                  return { na, status: getMasteryStatus(na, kktp, isMerdeka) };
-                })
-                .filter((x) => x.na !== null);
-              const avgScore =
-                allScored.length > 0
-                  ? Math.round(allScored.reduce((a, b) => a + (b.na as number), 0) / allScored.length)
-                  : null;
-              const tuntasCount = allScored.filter((x) => x.status === 'Tuntas' || x.status === 'Pengayaan').length;
-              const belumCount = allScored.length - tuntasCount;
-              return (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <Card className="px-4 py-3 flex items-center justify-between">
-                    <span className="text-xs font-medium text-[#4F6A8C]">Total Siswa</span>
-                    <span className="font-mono tabular-nums text-base font-semibold text-[#0F2440]">{students.length}</span>
-                  </Card>
-                  <Card className="px-4 py-3 flex items-center justify-between">
-                    <span className="text-xs font-medium text-[#4F6A8C]">Sudah Dinilai</span>
-                    <span className="font-mono tabular-nums text-base font-semibold text-[#1D4ED8]">{allScored.length}/{students.length}</span>
-                  </Card>
-                  <Card className="px-4 py-3 flex items-center justify-between">
-                    <span className="text-xs font-medium text-[#4F6A8C]">Rata-rata Kelas</span>
-                    <span className="font-mono tabular-nums text-base font-semibold text-[#0F2440]">{avgScore ?? '—'}</span>
-                  </Card>
-                  <Card className="px-4 py-3 flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-[#4F6A8C]">Ketuntasan</span>
-                    <span className="font-mono tabular-nums text-xs font-semibold">
-                      <span className="text-[#0E5A36]">{tuntasCount} T</span>
-                      <span className="mx-1 text-[#7D9BC2]">·</span>
-                      <span className="text-[#8B1E1E]">{belumCount} B</span>
-                    </span>
-                  </Card>
+          <div className="overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D7E6FA] bg-[#EDF4FF] px-5 py-3.5 text-xs text-[#243D5C]">
+              <div className="flex flex-wrap items-center gap-3 min-w-0">
+                <div className="relative w-56 sm:w-64">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#647E9E]" />
+                  <input
+                    type="search"
+                    value={studentQuery}
+                    onChange={(e) => setStudentQuery(e.target.value)}
+                    placeholder="Cari nama atau NIS siswa..."
+                    aria-label="Cari siswa"
+                    className="w-full rounded-xl border border-[#D5E1F0] bg-white py-2 pl-9 pr-3 text-xs font-medium text-[#0F2440] placeholder:text-[#7E96B5] transition-colors hover:border-[#93B8EA] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+                  />
                 </div>
-              );
-            })()}
-
-            <Card className="overflow-hidden">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#BFD2EA] px-4 py-3 bg-[#DCE7F5] text-xs text-[#243D5C]">
-                <div className="flex flex-wrap items-center gap-3 min-w-0">
-                  <div className="relative w-56 sm:w-64">
-                    <Search className="h-3.5 w-3.5 text-[#4F6A8C] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input
-                      type="search"
-                      value={studentQuery}
-                      onChange={(e) => setStudentQuery(e.target.value)}
-                      placeholder="Cari nama atau NIS siswa..."
-                      aria-label="Cari siswa"
-                      className="w-full rounded-lg border border-[#94B2D8] bg-[#EBF2FB] pl-8 pr-3 py-1.5 min-h-[34px] text-xs text-[#0F2440] placeholder:text-[#647E9E] focus:border-[#1D4ED8] focus:bg-[#F5F9FF] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
-                    />
-                  </div>
-                  <span className="leading-snug">
-                    {isMerdeka ? (
-                      (() => {
-                        const mw = getMerdekaWeights(w);
-                        return (
-                          <>
-                            Bobot: Sumatif {labels.tujuan}{' '}
-                            <strong className="font-mono tabular-nums text-[#0F2440]">{mw.sumatifTp}%</strong> ·{' '}
-                            {labels.ujianTengah}{' '}
-                            <strong className="font-mono tabular-nums text-[#0F2440]">{mw.sts}%</strong> ·{' '}
-                            {labels.ujianAkhir}{' '}
-                            <strong className="font-mono tabular-nums text-[#0F2440]">{mw.sas}%</strong> ·{' '}
-                            {labels.ulanganHarian} <strong className="font-mono tabular-nums text-[#0F2440]">0%</strong>
-                            {semObjectives.length === 0 ? (
-                              <button
-                                type="button"
-                                onClick={() => onNavigate?.('perangkat')}
-                                className="ml-2 underline font-semibold text-[#1D4ED8] hover:text-[#1E40AF]"
-                              >
-                                Tambah {labels.tujuan} semester {semester}
-                              </button>
-                            ) : null}
-                          </>
-                        );
-                      })()
-                    ) : (
-                      <>
-                        Bobot: Tugas <strong className="font-mono tabular-nums text-[#0F2440]">{w.tugas}%</strong> · Praktik{' '}
-                        <strong className="font-mono tabular-nums text-[#0F2440]">{w.praktik}%</strong> · {labels.ulanganHarian}{' '}
-                        <strong className="font-mono tabular-nums text-[#0F2440]">{w.formatif}%</strong> · Sumatif{' '}
-                        <strong className="font-mono tabular-nums text-[#0F2440]">{w.sumatif}%</strong>
-                      </>
-                    )}
-                    <span className="hidden xl:inline text-[#4F6A8C] ml-2">
-                      · Gunakan Tab / Enter / ↑↓←→
-                    </span>
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <StatusBadge tone="blue">
-                    {labels.ketuntasan}: {kktp}
-                  </StatusBadge>
-                </div>
-              </div>
-              <div className="overflow-auto max-h-[calc(100vh-330px)]">
-                {(() => {
-                  const legacyFields: Array<{ key: 'tugas' | 'praktik' | 'formatif' | 'sumatif'; label: string }> = [
-                    { key: 'tugas', label: 'Tugas' },
-                    { key: 'praktik', label: 'Praktik' },
-                    { key: 'formatif', label: labels.ulanganHarian },
-                    { key: 'sumatif', label: 'Sumatif' },
-                  ];
-                  const merdekaMaxCol = semObjectives.length + 2; // TP cols + Formatif + STS + SAS
-                  const legacyMaxCol = legacyFields.length - 1;
-                  const gradeInputClass = (val: number | null | undefined, isFeedbackOnly = false) =>
-                    cn(
-                      'sheet-input w-20 h-9 rounded-md border px-2 text-center font-mono tabular-nums text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/25',
-                      isFeedbackOnly
-                        ? 'border-[#B2C8E4] bg-[#E8F0FA] text-[#334E6F] placeholder:text-[#7E98B8] hover:border-[#6E92BE] focus:border-[#1D4ED8] focus:bg-[#F5F9FF]'
-                        : typeof val === 'number' && val < kktp
-                          ? 'border-[#E6A29E] bg-[#FCE8E6] text-[#8B1E1E] font-semibold placeholder:text-[#A36966] hover:border-[#B91C1C] focus:border-[#B91C1C] focus:bg-[#FCE8E6]'
-                          : typeof val === 'number'
-                            ? 'border-[#8EAAD0] bg-[#EBF2FB] text-[#0F2440] font-semibold placeholder:text-[#7E98B8] hover:border-[#1D4ED8] focus:border-[#1D4ED8] focus:bg-[#F5F9FF]'
-                            : 'border-[#94B2D8] bg-[#E3ECF7] text-[#0F2440] placeholder:text-[#6E89AA] hover:border-[#1D4ED8] focus:border-[#1D4ED8] focus:bg-[#F5F9FF]',
-                    );
-                  return (
-                    <table className="w-full min-w-[820px] text-sm border-collapse tabular-nums">
-                      <thead className="sticky top-0 z-20 bg-[#CFE0F5]">
-                        <tr className="border-b border-[#9EB9DA] text-xs font-semibold text-[#1E3A5F]">
-                          <th className="sticky left-0 z-30 bg-[#CFE0F5] px-3 py-3 text-left border-r border-[#9EB9DA] min-w-[235px]">
-                            No. &amp; Nama Siswa
-                          </th>
-                          {isMerdeka ? (
-                            <>
-                              {semObjectives.map((obj, tpIdx) => (
-                                <th
-                                  key={obj.id}
-                                  title={`${obj.kode}: ${obj.tujuanText}`}
-                                  className="px-2 py-3 w-24 text-center font-mono whitespace-nowrap"
-                                >
-                                  {obj.kode || `${labels.tujuan}-${tpIdx + 1}`}
-                                </th>
-                              ))}
-                              <th className="px-2.5 py-3 w-28 text-center">
-                                {labels.ulanganHarian}
-                                <span className="block text-[10px] font-normal text-[#4F6A8C]">Umpan Balik</span>
-                              </th>
-                              <th className="px-2.5 py-3 w-24 text-center">{labels.ujianTengah}</th>
-                              <th className="px-2.5 py-3 w-24 text-center">{labels.ujianAkhir}</th>
-                            </>
-                          ) : (
-                            legacyFields.map((col) => (
-                              <th key={col.key} className="px-2.5 py-3 w-24 text-center">
-                                {col.label}
-                              </th>
-                            ))
-                          )}
-                          <th className="px-3 py-3 w-28 text-center bg-[#BFE0FA]/70 border-l border-[#9EB9DA]">
-                            Nilai Rapor
-                          </th>
-                          <th className="px-3 py-3 w-36 text-center">Status</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#BFD2EA]">
-                        {filteredStudents.length === 0 ? (
-                          <tr>
-                            <td colSpan={12} className="px-4 py-8 text-center text-sm text-[#4F6A8C] bg-[#F2F6FC]">
-                              Tidak ada siswa yang cocok dengan pencarian &ldquo;{studentQuery}&rdquo;.
-                            </td>
-                          </tr>
-                        ) : null}
-                        {filteredStudents.map((s, rowIdx) => {
-                          const g = classGrades.get(s.id);
-                          const finalScore = g ? computeFinalScore(g, w, scoreOptions) : null;
-                          const status = getMasteryStatus(finalScore, kktp, isMerdeka);
-                          const rowBg = rowIdx % 2 === 1 ? 'bg-[#E9F0FA]' : 'bg-[#F2F6FC]';
-                          return (
-                            <tr
-                              key={s.id}
-                              className={cn(
-                                'group h-12 hover:bg-[#D8E6F7] focus-within:bg-[#D5E5FA]/80',
-                                rowBg,
-                              )}
+                <span className="leading-snug">
+                  {isMerdeka ? (
+                    (() => {
+                      const mw = getMerdekaWeights(w);
+                      return (
+                        <>
+                          Bobot: Sumatif {labels.tujuan}{' '}
+                          <strong className="tabular-nums text-[#0F2440]">{mw.sumatifTp}%</strong> ·{' '}
+                          {labels.ujianTengah}{' '}
+                          <strong className="tabular-nums text-[#0F2440]">{mw.sts}%</strong> ·{' '}
+                          {labels.ujianAkhir}{' '}
+                          <strong className="tabular-nums text-[#0F2440]">{mw.sas}%</strong> ·{' '}
+                          {labels.ulanganHarian} <strong className="tabular-nums text-[#0F2440]">0%</strong>
+                          {semObjectives.length === 0 ? (
+                            <button
+                              type="button"
+                              onClick={() => onNavigate?.('perangkat')}
+                              className="ml-2 font-bold text-[#1D4ED8] underline hover:text-[#1E40AF]"
                             >
-                              <td
-                                className={cn(
-                                  'sticky left-0 z-10 px-3 py-2 border-r border-[#BFD2EA] group-hover:bg-[#D8E6F7] group-focus-within:bg-[#D5E5FA]',
-                                  rowBg,
-                                )}
+                              Tambah {labels.tujuan} semester {semester}
+                            </button>
+                          ) : null}
+                        </>
+                      );
+                    })()
+                  ) : (
+                    <>
+                      Bobot: Tugas <strong className="tabular-nums text-[#0F2440]">{w.tugas}%</strong> · Praktik{' '}
+                      <strong className="tabular-nums text-[#0F2440]">{w.praktik}%</strong> · {labels.ulanganHarian}{' '}
+                      <strong className="tabular-nums text-[#0F2440]">{w.formatif}%</strong> · Sumatif{' '}
+                      <strong className="tabular-nums text-[#0F2440]">{w.sumatif}%</strong>
+                    </>
+                  )}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="hidden xl:inline-flex items-center gap-1 rounded-full border border-[#CBD8EA] bg-white px-2.5 py-1 text-[11px] font-medium text-[#4F6A8C]">
+                  <Keyboard className="h-3 w-3 text-[#2563EB]" />
+                  Tab / Enter / ↑↓←→
+                </span>
+                <span className="inline-flex items-center rounded-full border border-[#BFDBFE] bg-[#DBEAFE] px-3 py-1 text-xs font-bold tabular-nums text-[#1D4ED8]">
+                  {labels.ketuntasan}: {kktp}
+                </span>
+              </div>
+            </div>
+
+            <div className="overflow-auto max-h-[calc(100vh-330px)]">
+              {(() => {
+                const legacyFields: Array<{ key: 'tugas' | 'praktik' | 'formatif' | 'sumatif'; label: string }> = [
+                  { key: 'tugas', label: 'Tugas' },
+                  { key: 'praktik', label: 'Praktik' },
+                  { key: 'formatif', label: labels.ulanganHarian },
+                  { key: 'sumatif', label: 'Sumatif' },
+                ];
+                const merdekaMaxCol = semObjectives.length + 2;
+                const legacyMaxCol = legacyFields.length - 1;
+                const gradeInputClass = (val: number | null | undefined, isFeedbackOnly = false) =>
+                  cn(
+                    'sheet-input h-9 w-20 rounded-lg border px-2 text-center text-sm tabular-nums transition-colors focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25',
+                    isFeedbackOnly
+                      ? 'border-[#DCE6F3] bg-[#F1F5F9] text-[#475569] placeholder:text-[#94A3B8] hover:border-[#94A3B8] focus:border-[#2563EB] focus:bg-white'
+                      : typeof val === 'number' && val < kktp
+                        ? 'border-[#FCA5A5] bg-[#FEF2F2] font-bold text-[#B91C1C] placeholder:text-[#FCA5A5] hover:border-[#DC2626] focus:border-[#DC2626]'
+                        : typeof val === 'number'
+                          ? 'border-[#BFDBFE] bg-[#EFF6FF] font-bold text-[#0F2440] placeholder:text-[#94A3B8] hover:border-[#2563EB] focus:border-[#2563EB] focus:bg-white'
+                          : 'border-[#DCE6F3] bg-[#F8FBFF] text-[#0F2440] placeholder:text-[#94A3B8] hover:border-[#93B8EA] focus:border-[#2563EB] focus:bg-white',
+                  );
+                return (
+                  <table className="w-full min-w-[820px] border-collapse text-sm tabular-nums">
+                    <thead className="sticky top-0 z-20 bg-[#F2F6FC]">
+                      <tr className="border-b border-[#E2EBF6] text-xs font-semibold text-[#4F6A8C]">
+                        <th className="sticky left-0 z-30 min-w-[240px] border-r border-[#E2EBF6] bg-[#F2F6FC] px-4 py-3 text-left">
+                          No. &amp; Nama Siswa
+                        </th>
+                        {isMerdeka ? (
+                          <>
+                            {semObjectives.map((obj, tpIdx) => (
+                              <th
+                                key={obj.id}
+                                title={`${obj.kode}: ${obj.tujuanText}`}
+                                className="w-24 whitespace-nowrap px-2 py-3 text-center font-bold tabular-nums text-[#1D4ED8]"
                               >
-                                <div className="flex items-center gap-2.5 min-w-0">
-                                  <span className="w-5 text-right text-[11px] font-mono tabular-nums text-[#4F6A8C] shrink-0">
-                                    {rowIdx + 1}.
-                                  </span>
-                                  <div className="min-w-0">
-                                    <p className="font-semibold text-[#0F2440] leading-tight truncate max-w-[190px]">{s.nama}</p>
-                                    <p className="text-[11px] font-mono tabular-nums text-[#4F6A8C] leading-tight mt-0.5">
-                                      {s.nis || s.nisn || '-'}
-                                    </p>
-                                  </div>
+                                {obj.kode || `${labels.tujuan}-${tpIdx + 1}`}
+                              </th>
+                            ))}
+                            <th className="w-28 px-2.5 py-3 text-center">
+                              {labels.ulanganHarian}
+                              <span className="block text-[10px] font-normal text-[#647E9E]">Umpan Balik</span>
+                            </th>
+                            <th className="w-24 px-2.5 py-3 text-center">{labels.ujianTengah}</th>
+                            <th className="w-24 px-2.5 py-3 text-center">{labels.ujianAkhir}</th>
+                          </>
+                        ) : (
+                          legacyFields.map((col) => (
+                            <th key={col.key} className="w-24 px-2.5 py-3 text-center">
+                              {col.label}
+                            </th>
+                          ))
+                        )}
+                        <th className="w-28 border-l border-[#D4E3FA] bg-[#DBEAFE] px-3 py-3 text-center font-bold text-[#1D4ED8]">
+                          Nilai Rapor
+                        </th>
+                        <th className="w-36 px-3 py-3 text-center">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#EDF2F8] bg-white">
+                      {filteredStudents.length === 0 ? (
+                        <tr>
+                          <td colSpan={12} className="bg-white px-4 py-10 text-center text-sm text-[#4F6A8C]">
+                            Tidak ada siswa yang cocok dengan pencarian &ldquo;{studentQuery}&rdquo;.
+                          </td>
+                        </tr>
+                      ) : null}
+                      {filteredStudents.map((s, rowIdx) => {
+                        const g = classGrades.get(s.id);
+                        const finalScore = g ? computeFinalScore(g, w, scoreOptions) : null;
+                        const status = getMasteryStatus(finalScore, kktp, isMerdeka);
+                        return (
+                          <tr
+                            key={s.id}
+                            className="group h-14 bg-white transition-colors hover:bg-[#F8FBFF] focus-within:bg-[#EFF6FF]/60"
+                          >
+                            <td className="sticky left-0 z-10 border-r border-[#EDF2F8] bg-white px-4 py-2 transition-colors group-hover:bg-[#F8FBFF] group-focus-within:bg-[#EFF6FF]">
+                              <div className="flex min-w-0 items-center gap-2.5">
+                                <span className="w-5 shrink-0 text-right text-xs font-semibold tabular-nums text-[#647E9E]">
+                                  {rowIdx + 1}.
+                                </span>
+                                <div className="min-w-0">
+                                  <p className="max-w-[195px] truncate text-sm font-bold leading-tight text-[#0F2440]">
+                                    {s.nama}
+                                  </p>
+                                  <p className="mt-0.5 text-[11px] font-medium tabular-nums leading-tight text-[#647E9E]">
+                                    {s.nis || s.nisn || 'Tanpa NIS/NISN'}
+                                  </p>
                                 </div>
-                              </td>
-                              {isMerdeka ? (
-                                <>
-                                  {semObjectives.map((obj, tpIdx) => {
-                                    const tpVal = g?.tpScores?.[obj.id];
-                                    return (
-                                      <td key={obj.id} className="px-2 py-1.5 text-center">
-                                        <input
-                                          ref={(el) => {
-                                            cellRefs.current[`${rowIdx}-${tpIdx}`] = el;
-                                          }}
-                                          type="number"
-                                          min={0}
-                                          max={100}
-                                          placeholder="–"
-                                          value={tpVal ?? ''}
-                                          onChange={(e) => updateTpScoreCell(s.id, obj.id, e.target.value)}
-                                          onKeyDown={(e) => handleGradeKeyDown(e, rowIdx, tpIdx, merdekaMaxCol)}
-                                          aria-label={`${obj.kode || `${labels.tujuan}-${tpIdx + 1}`} ${s.nama}`}
-                                          className={gradeInputClass(tpVal)}
-                                        />
-                                      </td>
-                                    );
-                                  })}
-                                  {(['formatif', 'sts', 'sas'] as const).map((field, fIdx) => {
-                                    const colIdx = semObjectives.length + fIdx;
-                                    const val = g?.[field];
-                                    const ariaLabel =
-                                      field === 'formatif'
-                                        ? `${labels.ulanganHarian} ${s.nama}`
-                                        : field === 'sts'
-                                          ? `${labels.ujianTengah} ${s.nama}`
-                                          : `${labels.ujianAkhir} ${s.nama}`;
-                                    return (
-                                      <td key={field} className="px-2 py-1.5 text-center">
-                                        <input
-                                          ref={(el) => {
-                                            cellRefs.current[`${rowIdx}-${colIdx}`] = el;
-                                          }}
-                                          type="number"
-                                          min={0}
-                                          max={100}
-                                          placeholder="–"
-                                          value={val ?? ''}
-                                          onChange={(e) => updateGradeCell(s.id, field, e.target.value)}
-                                          onKeyDown={(e) => handleGradeKeyDown(e, rowIdx, colIdx, merdekaMaxCol)}
-                                          aria-label={ariaLabel}
-                                          className={gradeInputClass(val, field === 'formatif')}
-                                        />
-                                      </td>
-                                    );
-                                  })}
-                                </>
-                              ) : (
-                                legacyFields.map((col, colIdx) => {
-                                  const val = g?.[col.key];
+                              </div>
+                            </td>
+                            {isMerdeka ? (
+                              <>
+                                {semObjectives.map((obj, tpIdx) => {
+                                  const tpVal = g?.tpScores?.[obj.id];
                                   return (
-                                    <td key={col.key} className="px-2 py-1.5 text-center">
+                                    <td key={obj.id} className="px-2 py-1.5 text-center">
+                                      <input
+                                        ref={(el) => {
+                                          cellRefs.current[`${rowIdx}-${tpIdx}`] = el;
+                                        }}
+                                        type="number"
+                                        min={0}
+                                        max={100}
+                                        placeholder="–"
+                                        value={tpVal ?? ''}
+                                        onChange={(e) => updateTpScoreCell(s.id, obj.id, e.target.value)}
+                                        onKeyDown={(e) => handleGradeKeyDown(e, rowIdx, tpIdx, merdekaMaxCol)}
+                                        aria-label={`${obj.kode || `${labels.tujuan}-${tpIdx + 1}`} ${s.nama}`}
+                                        className={gradeInputClass(tpVal)}
+                                      />
+                                    </td>
+                                  );
+                                })}
+                                {(['formatif', 'sts', 'sas'] as const).map((field, fIdx) => {
+                                  const colIdx = semObjectives.length + fIdx;
+                                  const val = g?.[field];
+                                  const ariaLabel =
+                                    field === 'formatif'
+                                      ? `${labels.ulanganHarian} ${s.nama}`
+                                      : field === 'sts'
+                                        ? `${labels.ujianTengah} ${s.nama}`
+                                        : `${labels.ujianAkhir} ${s.nama}`;
+                                  return (
+                                    <td key={field} className="px-2 py-1.5 text-center">
                                       <input
                                         ref={(el) => {
                                           cellRefs.current[`${rowIdx}-${colIdx}`] = el;
@@ -1003,30 +1119,59 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, onUpdate, no
                                         max={100}
                                         placeholder="–"
                                         value={val ?? ''}
-                                        onChange={(e) => updateGradeCell(s.id, col.key, e.target.value)}
-                                        onKeyDown={(e) => handleGradeKeyDown(e, rowIdx, colIdx, legacyMaxCol)}
-                                        aria-label={`${col.label} ${s.nama}`}
-                                        className={gradeInputClass(val)}
+                                        onChange={(e) => updateGradeCell(s.id, field, e.target.value)}
+                                        onKeyDown={(e) => handleGradeKeyDown(e, rowIdx, colIdx, merdekaMaxCol)}
+                                        aria-label={ariaLabel}
+                                        className={gradeInputClass(val, field === 'formatif')}
                                       />
                                     </td>
                                   );
-                                })
-                              )}
-                              <td className="px-3 py-2 text-center font-mono tabular-nums text-[15px] font-bold text-[#0F2440] bg-[#D5E5FA]/65 border-l border-[#BFD2EA]">
-                                {finalScore !== null ? String(Math.round(finalScore)) : '-'}
-                              </td>
-                              <td className="px-3 py-2 text-center">
-                                <StatusBadge tone={statusTone(status)}>{status}</StatusBadge>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  );
-                })()}
-              </div>
-            </Card>
+                                })}
+                              </>
+                            ) : (
+                              legacyFields.map((col, colIdx) => {
+                                const val = g?.[col.key];
+                                return (
+                                  <td key={col.key} className="px-2 py-1.5 text-center">
+                                    <input
+                                      ref={(el) => {
+                                        cellRefs.current[`${rowIdx}-${colIdx}`] = el;
+                                      }}
+                                      type="number"
+                                      min={0}
+                                      max={100}
+                                      placeholder="–"
+                                      value={val ?? ''}
+                                      onChange={(e) => updateGradeCell(s.id, col.key, e.target.value)}
+                                      onKeyDown={(e) => handleGradeKeyDown(e, rowIdx, colIdx, legacyMaxCol)}
+                                      aria-label={`${col.label} ${s.nama}`}
+                                      className={gradeInputClass(val)}
+                                    />
+                                  </td>
+                                );
+                              })
+                            )}
+                            <td className="border-l border-[#E2EBF6] bg-[#EFF6FF]/70 px-3 py-2 text-center text-base font-extrabold tabular-nums text-[#0F2440]">
+                              {finalScore !== null ? String(Math.round(finalScore)) : '—'}
+                            </td>
+                            <td className="px-3 py-2 text-center">
+                              <span
+                                className={cn(
+                                  'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold',
+                                  STATUS_PILL_CLS(status),
+                                )}
+                              >
+                                {status}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                );
+              })()}
+            </div>
           </div>
         )
       ) : null}
@@ -1034,34 +1179,41 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, onUpdate, no
       {/* Tab 2: Expandable Card List Question Bank */}
       {tab === 'soal' ? (
         <div className="space-y-4">
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <div className="inline-flex items-center gap-1 rounded-lg border border-[#BFD2EA]/80 bg-[#D3E1F4]/80 p-1">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DCE6F3] bg-white p-3.5 shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+            <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[#E2EBF6] bg-[#F2F6FC] p-1">
               {['Semua', 'Ulangan Harian', 'STS/PTS', 'SAS/PAS'].map((kind) => (
                 <button
                   key={kind}
                   type="button"
                   onClick={() => setExamFilter(kind)}
                   className={cn(
-                    'rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors',
+                    'whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-all',
                     examFilter === kind
-                      ? 'bg-[#1D4ED8] text-[#F0F6FF] shadow-xs border border-[#1E40AF]'
-                      : 'text-[#334E6F] hover:text-[#0F2440] hover:bg-[#EBF2FB] border border-transparent',
+                      ? 'bg-[#2563EB] text-white shadow-[0_3px_8px_rgba(37,99,235,0.24)]'
+                      : 'text-[#3B5980] hover:bg-white hover:text-[#0F2440]',
                   )}
                 >
                   {kind === 'STS/PTS'
                     ? labels.ujianTengah
                     : kind === 'SAS/PAS'
-                    ? labels.ujianAkhir
-                    : kind === 'Ulangan Harian'
-                    ? labels.ulanganHarian
-                    : kind}
+                      ? labels.ujianAkhir
+                      : kind === 'Ulangan Harian'
+                        ? labels.ulanganHarian
+                        : kind}
                 </button>
               ))}
             </div>
             {classQuestions.length > 0 ? (
-              <StatusBadge tone={totalQuestionScore === 100 ? 'emerald' : 'amber'}>
+              <span
+                className={cn(
+                  'inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold tabular-nums',
+                  totalQuestionScore === 100
+                    ? 'border-[#BBF7D0] bg-[#DCFCE7] text-[#166534]'
+                    : 'border-[#F2C97D] bg-[#FEF3C7] text-[#9A5B0B]',
+                )}
+              >
                 Total Skor: {totalQuestionScore} poin {totalQuestionScore === 100 ? '(Pas 100)' : '(Konversi ke 100 saat nilai)'}
-              </StatusBadge>
+              </span>
             ) : null}
           </div>
 
@@ -1078,13 +1230,15 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, onUpdate, no
           ) : null}
 
           {classQuestions.length === 0 ? (
-            <EmptyState
-              icon={<FileSpreadsheet className="h-5 w-5" />}
-              title="Bank soal masih kosong"
-              description="Buat butir soal beserta kisi-kisi dan kunci jawaban, lalu ekspor ke Word (.docx) untuk dicetak."
-              actionLabel="Tambah Soal"
-              onAction={() => setQDrawer(true)}
-            />
+            <div className="rounded-2xl border border-[#DCE6F3] bg-white p-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+              <EmptyState
+                icon={<FileSpreadsheet className="h-5 w-5 text-[#2563EB]" />}
+                title="Bank soal masih kosong"
+                description="Buat butir soal beserta kisi-kisi dan kunci jawaban, lalu ekspor ke Word (.docx) untuk dicetak."
+                actionLabel="Tambah Soal"
+                onAction={() => setQDrawer(true)}
+              />
+            </div>
           ) : (
             <div className="space-y-3">
               {classQuestions.map((q, idx) => {
@@ -1092,7 +1246,10 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, onUpdate, no
                 const expanded = Boolean(expandedQIds[q.id]);
                 const shortType = q.type === 'Pilihan Ganda' ? 'PG' : q.type === 'Isian Singkat' ? 'Isian' : 'Esai';
                 return (
-                  <Card key={q.id} className="overflow-hidden">
+                  <div
+                    key={q.id}
+                    className="overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)] transition-all hover:border-[#BBD4F7]"
+                  >
                     <div
                       onClick={() => toggleExpandQ(q.id)}
                       role="button"
@@ -1100,28 +1257,43 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, onUpdate, no
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') toggleExpandQ(q.id);
                       }}
-                      className="flex items-start justify-between gap-4 px-5 py-4 hover:bg-[#DCE7F5] cursor-pointer"
+                      className="flex cursor-pointer items-start justify-between gap-4 px-5 py-4 transition-colors hover:bg-[#F8FBFF]"
                     >
-                      <div className="space-y-1.5 min-w-0 flex-1">
+                      <div className="min-w-0 flex-1 space-y-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-xs font-semibold text-[#4F6A8C]">#{idx + 1}</span>
-                          <StatusBadge tone="slate">{shortType}</StatusBadge>
-                          <StatusBadge tone={difficultyTone(q.difficulty)}>{q.difficulty}</StatusBadge>
-                          <StatusBadge tone="slate">
+                          <span className="inline-flex h-6 min-w-[28px] items-center justify-center rounded-md bg-[#EFF6FF] px-1.5 text-xs font-bold tabular-nums text-[#1D4ED8] border border-[#BFDBFE]">
+                            #{idx + 1}
+                          </span>
+                          <span className="inline-flex items-center rounded-full border border-[#E2E8F0] bg-[#F1F5F9] px-2.5 py-0.5 text-[11px] font-semibold text-[#475569]">
+                            {shortType}
+                          </span>
+                          <span
+                            className={cn(
+                              'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold',
+                              DIFFICULTY_PILL_CLS(q.difficulty),
+                            )}
+                          >
+                            {q.difficulty}
+                          </span>
+                          <span className="inline-flex items-center rounded-full border border-[#DDD0FA] bg-[#F5F3FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#5B21B6]">
                             {q.examKind === 'STS/PTS'
                               ? labels.ujianTengah
                               : q.examKind === 'SAS/PAS'
                                 ? labels.ujianAkhir
                                 : labels.ulanganHarian}
-                          </StatusBadge>
-                          {obj ? <StatusBadge tone="emerald">{obj.kode}</StatusBadge> : null}
-                          <span className="text-[11px] font-mono text-[#4F6A8C]">{q.skor} poin</span>
+                          </span>
+                          {obj ? (
+                            <span className="inline-flex items-center rounded-full border border-[#BBF7D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-[#166534]">
+                              {obj.kode}
+                            </span>
+                          ) : null}
+                          <span className="text-xs font-semibold tabular-nums text-[#647E9E]">{q.skor} poin</span>
                         </div>
-                        <p className="text-sm font-medium text-[#0F2440] leading-relaxed line-clamp-2">
+                        <p className="line-clamp-2 text-sm font-semibold leading-relaxed text-[#0F2440]">
                           {q.pertanyaan}
                         </p>
                       </div>
-                      <div className="flex items-center gap-1 shrink-0 pt-0.5">
+                      <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
                         <button
                           type="button"
                           onClick={(e) => {
@@ -1129,9 +1301,9 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, onUpdate, no
                             setPendingDeleteQ(q);
                           }}
                           aria-label="Hapus soal"
-                          className="rounded-md p-1.5 text-[#647E9E] hover:bg-[#FADAD8] hover:text-[#8B1E1E]"
+                          className="rounded-lg p-1.5 text-[#647E9E] transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-4 w-4" />
                         </button>
                         <ChevronDown
                           className={cn('h-4 w-4 text-[#647E9E] transition-transform', expanded && 'rotate-180')}
@@ -1140,30 +1312,35 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, onUpdate, no
                     </div>
 
                     {expanded ? (
-                      <div className="border-t border-[#BFD2EA]/80 bg-[#DCE7F5]/50 px-5 py-4 space-y-3 text-sm">
+                      <div className="space-y-3 border-t border-[#E6EEF8] bg-[#F8FBFF] px-5 py-4 text-sm">
                         {q.indikatorKisi ? (
-                          <p className="text-xs text-[#334E6F]">
-                            <strong className="text-[#183153]">Indikator Kisi-Kisi:</strong> {q.indikatorKisi}
+                          <p className="rounded-xl border border-[#D4E3FA] bg-[#EFF6FF] px-3.5 py-2 text-xs text-[#1E3A5F]">
+                            <strong className="text-[#0F2440]">Indikator Kisi-Kisi:</strong> {q.indikatorKisi}
                           </p>
                         ) : null}
-                        <p className="text-[#0F2440] leading-relaxed">{q.pertanyaan}</p>
+                        <p className="leading-relaxed text-[#0F2440]">{q.pertanyaan}</p>
                         {q.type === 'Pilihan Ganda' && q.opsi.length > 0 ? (
-                          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-[#243D5C]">
+                          <ul className="grid grid-cols-1 gap-2 text-xs text-[#243D5C] sm:grid-cols-2">
                             {q.opsi.map((opt, oi) => (
-                              <li key={oi} className="rounded-md border border-[#BFD2EA]/80 bg-[#F2F6FC] px-3 py-2">
-                                <span className="font-mono font-semibold mr-1.5">{String.fromCharCode(65 + oi)}.</span>
+                              <li
+                                key={oi}
+                                className="rounded-xl border border-[#DCE6F3] bg-white px-3.5 py-2.5 font-medium"
+                              >
+                                <span className="mr-1.5 font-bold text-[#2563EB]">{String.fromCharCode(65 + oi)}.</span>
                                 {opt}
                               </li>
                             ))}
                           </ul>
                         ) : null}
-                        <div className="flex items-center gap-2 pt-1">
-                          <StatusBadge tone="emerald">Kunci Jawaban</StatusBadge>
-                          <span className="text-xs font-medium text-[#1E40AF]">{q.kunciJawaban || '-'}</span>
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <span className="inline-flex items-center rounded-full border border-[#BBF7D0] bg-[#DCFCE7] px-2.5 py-0.5 text-[11px] font-bold text-[#166534]">
+                            Kunci Jawaban
+                          </span>
+                          <span className="text-xs font-bold text-[#1D4ED8]">{q.kunciJawaban || '—'}</span>
                         </div>
                       </div>
                     ) : null}
-                  </Card>
+                  </div>
                 );
               })}
             </div>
@@ -1174,45 +1351,67 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, onUpdate, no
       {/* Tab 3: Deskripsi Rapor */}
       {tab === 'rapor' ? (
         students.length === 0 ? (
-          <EmptyState
-            icon={<FileSpreadsheet className="h-5 w-5" />}
-            title="Belum ada siswa"
-            description="Isi data siswa dan nilai terlebih dahulu untuk menyusun kalimat deskripsi e-Rapor."
-          />
+          <div className="rounded-2xl border border-[#DCE6F3] bg-white p-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+            <EmptyState
+              icon={<FileSpreadsheet className="h-5 w-5 text-[#2563EB]" />}
+              title="Belum ada siswa"
+              description="Isi data siswa dan nilai terlebih dahulu untuk menyusun kalimat deskripsi e-Rapor."
+            />
+          </div>
         ) : (
           <div className="space-y-3">
-            {students.map((s) => {
+            {students.map((s, idx) => {
               const g = classGrades.get(s.id);
               const finalScore = g ? computeFinalScore(g, w, scoreOptions) : null;
               const status = getMasteryStatus(finalScore, kktp, isMerdeka);
               const isBusy = busyStudentId === s.id;
               const charLen = (g?.deskripsiRapor || '').length;
               return (
-                <Card key={s.id} className="p-5 space-y-3">
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-center gap-2.5 flex-wrap">
-                      <p className="text-sm font-semibold text-[#0F2440]">{s.nama}</p>
-                      <StatusBadge tone={statusTone(status)}>
+                <div
+                  key={s.id}
+                  className="space-y-3 rounded-2xl border border-[#DCE6F3] bg-white p-5 shadow-[0_2px_10px_rgba(15,41,74,0.04)] transition-all hover:border-[#BBD4F7]"
+                >
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#EFF6FF] text-xs font-bold tabular-nums text-[#1D4ED8]">
+                        {idx + 1}
+                      </span>
+                      <p className="text-sm sm:text-[15px] font-bold text-[#0F2440]">{s.nama}</p>
+                      <span
+                        className={cn(
+                          'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold tabular-nums',
+                          STATUS_PILL_CLS(status),
+                        )}
+                      >
                         {formatScoreDisplay(finalScore, kktp, db.settings.scaleMode, isMerdeka)} · {status}
-                      </StatusBadge>
+                      </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Button size="sm" variant="ai" disabled={isBusy} onClick={() => generateReportForStudent(s.id, s.nama)}>
-                        {isBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void generateReportForStudent(s.id, s.nama)}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#F2C97D] bg-[#FFFBEB] px-3 py-1.5 text-xs font-semibold text-[#9A5B0B] transition-colors hover:bg-[#FEF3C7] disabled:opacity-50"
+                      >
+                        {isBusy ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#D97706]" />
+                        ) : (
+                          <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
+                        )}
                         {db.settings.ai.apiKey.trim() ? 'Generate AI' : 'Susun Otomatis'}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="secondary"
+                      </button>
+                      <button
+                        type="button"
                         disabled={!g?.deskripsiRapor}
                         onClick={() => g?.deskripsiRapor && copyText(g.deskripsiRapor)}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD8EA] bg-white px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] disabled:opacity-45 disabled:cursor-not-allowed"
                       >
                         <Copy className="h-3.5 w-3.5" />
                         Salin
-                      </Button>
+                      </button>
                     </div>
                   </div>
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <Textarea
                       rows={2}
                       value={g?.deskripsiRapor || ''}
@@ -1220,15 +1419,20 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, onUpdate, no
                       placeholder="Deskripsi berbasis capaian TP tanpa angka nilai (maks. 300 karakter untuk e-Rapor)."
                     />
                     <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-[#4F6A8C]">
+                      <span className="text-[#647E9E]">
                         Fokus pada kompetensi yang dikuasai &amp; perlu penguatan (tanpa angka skor mentah).
                       </span>
-                      <span className={cn('font-mono tabular-nums', charLen > 300 ? 'text-[#8B1E1E] font-semibold' : 'text-[#4F6A8C]')}>
+                      <span
+                        className={cn(
+                          'font-semibold tabular-nums',
+                          charLen > 300 ? 'text-[#B91C1C]' : 'text-[#4F6A8C]',
+                        )}
+                      >
                         {charLen}/300
                       </span>
                     </div>
                   </div>
-                </Card>
+                </div>
               );
             })}
           </div>
@@ -1417,13 +1621,13 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, onUpdate, no
         }
       >
         <div className="space-y-3">
-          <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#BFD2EA]">
-            <p className="text-xs text-[#334E6F]">
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-[#D4E3FA] bg-[#F0F6FF] px-3.5 py-2.5">
+            <p className="text-xs text-[#1E3A5F]">
               Periksa dan edit bila perlu sebelum menyimpan ke buku nilai siswa.
             </p>
             <button
               type="button"
-              className="text-xs font-semibold text-[#1D4ED8] hover:underline"
+              className="shrink-0 text-xs font-bold text-[#1D4ED8] hover:underline"
               onClick={() => {
                 const allSelected = batchAiItems.every((i) => i.selected);
                 setBatchAiItems((prev) => prev.map((i) => ({ ...i, selected: !allSelected })));
@@ -1433,9 +1637,12 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, onUpdate, no
             </button>
           </div>
           {batchAiItems.map((item, idx) => (
-            <Card key={item.studentId} className="p-4 space-y-2">
+            <div
+              key={item.studentId}
+              className="space-y-2 rounded-2xl border border-[#DCE6F3] bg-white p-4 shadow-[0_2px_8px_rgba(15,41,74,0.03)]"
+            >
               <div className="flex items-center justify-between gap-2">
-                <label className="flex items-center gap-2 cursor-pointer">
+                <label className="flex cursor-pointer items-center gap-2.5">
                   <input
                     type="checkbox"
                     checked={item.selected}
@@ -1444,14 +1651,14 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, onUpdate, no
                         prev.map((row, rIdx) => (rIdx === idx ? { ...row, selected: e.target.checked } : row)),
                       )
                     }
-                    className="h-4 w-4 rounded accent-[#1D4ED8]"
+                    className="h-4 w-4 rounded accent-[#2563EB]"
                   />
-                  <span className="text-sm font-semibold text-[#0F2440]">{item.nama}</span>
+                  <span className="text-sm font-bold text-[#0F2440]">{item.nama}</span>
                 </label>
                 <span
                   className={cn(
-                    'text-[11px] font-mono tabular-nums',
-                    item.deskripsi.length > 300 ? 'text-[#8B1E1E] font-semibold' : 'text-[#4F6A8C]',
+                    'text-xs font-semibold tabular-nums',
+                    item.deskripsi.length > 300 ? 'text-[#B91C1C]' : 'text-[#4F6A8C]',
                   )}
                 >
                   {item.deskripsi.length}/300
@@ -1466,7 +1673,7 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, onUpdate, no
                   )
                 }
               />
-            </Card>
+            </div>
           ))}
         </div>
       </Drawer>
