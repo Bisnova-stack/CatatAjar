@@ -1,15 +1,27 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  Bell,
+  BookOpen,
+  Briefcase,
   CalendarDays,
+  Check,
   CheckCircle2,
+  ChevronRight,
+  ClipboardCheck,
   ClipboardList,
+  Clock,
+  FileText,
   GraduationCap,
+  Info,
+  Layers,
+  MapPin,
   Megaphone,
   PenLine,
   Sparkles,
   Users,
 } from 'lucide-react';
+import dashboardHeroObjects from '../assets/images/dashboard_hero_desk_objects_1798760175987.jpg';
 import { AppDatabase, DAYS_ORDER, DayName, NavRoute } from '../types/app';
 import {
   computeAttendancePercentage,
@@ -18,8 +30,11 @@ import {
   getTodayISO,
   isDateInCurrentWeek,
 } from '../utils/grades';
-import { Button, Card, EmptyState, StatusBadge, cn } from '../components/ui/primitives';
-import { GettingStartedGuide } from '../components/GettingStartedGuide';
+import { EmptyState, StatusBadge, cn } from '../components/ui/primitives';
+import {
+  GettingStartedGuide,
+  countGuideCompletedSteps,
+} from '../components/GettingStartedGuide';
 import { PWAInstallModal } from '../components/PWAInstallModal';
 import {
   isPWAPendingAfterOnboarding,
@@ -38,6 +53,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ db, onNavigate }) 
   const todayISO = getTodayISO();
   const todayName = getIndonesianDayName(todayISO);
   const [selectedDay, setSelectedDay] = useState<DayName>(todayName);
+  const [guideForceShow, setGuideForceShow] = useState(false);
 
   const userEmail = db.settings.profile.emailGuru;
   const { isInstalled } = usePWAInstall();
@@ -81,6 +97,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ db, onNavigate }) 
 
   const classMap = useMemo(() => new Map(db.classes.map((c) => [c.id, c])), [db.classes]);
 
+  const guideStats = useMemo(() => countGuideCompletedSteps(db), [db]);
+
   const todayCalendarEvents = useMemo(
     () =>
       db.calendar.filter(
@@ -114,8 +132,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ db, onNavigate }) 
 
   const weeklyStatus = useMemo(() => {
     return db.classes.map((cls) => {
-      const hasAttendance = db.attendance.some((a) => a.classId === cls.id && isDateInCurrentWeek(a.tanggal));
-      const hasJournal = db.journals.some((j) => j.classId === cls.id && isDateInCurrentWeek(j.tanggal));
+      const hasAttendance = db.attendance.some(
+        (a) => a.classId === cls.id && isDateInCurrentWeek(a.tanggal),
+      );
+      const hasJournal = db.journals.some(
+        (j) => j.classId === cls.id && isDateInCurrentWeek(j.tanggal),
+      );
       return { cls, hasAttendance, hasJournal };
     });
   }, [db.classes, db.attendance, db.journals]);
@@ -153,22 +175,34 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ db, onNavigate }) 
 
     return [
       {
+        id: 'tp',
         label: `Pemetaan ${db.settings.labels.tujuan} & ${db.settings.labels.prota}`,
         done: classesWithTP,
         total: db.classes.length,
         pct: Math.round((classesWithTP / totalClasses) * 100),
+        iconBg: 'bg-[#E6F0FF] text-[#2563EB]',
+        barColor: 'bg-[#2563EB]',
+        icon: FileText,
       },
       {
+        id: 'promes',
         label: `Distribusi ${db.settings.labels.promes}`,
         done: classesWithPromes,
         total: db.classes.length,
         pct: Math.round((classesWithPromes / totalClasses) * 100),
+        iconBg: 'bg-[#DCFCE7] text-[#16A34A]',
+        barColor: 'bg-[#16A34A]',
+        icon: CalendarDays,
       },
       {
+        id: 'modul',
         label: `${db.settings.labels.modulAjar} tersusun`,
         done: classesWithModul,
         total: db.classes.length,
         pct: Math.round((classesWithModul / totalClasses) * 100),
+        iconBg: 'bg-[#FFF3DA] text-[#D97706]',
+        barColor: 'bg-[#F59E0B]',
+        icon: BookOpen,
       },
     ];
   }, [db.classes, db.objectives, db.promesMappings, db.lessonPlans, db.settings.labels, classMap]);
@@ -176,33 +210,92 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ db, onNavigate }) 
   const hasApiKey = Boolean(db.settings.ai.apiKey.trim());
   const aiVerified = hasApiKey && db.settings.ai.lastTestStatus === 'ok';
   const nextSlot = daySchedules.find((s) => s.id === nextSlotId);
+  const teacherFirstName = (db.settings.profile.namaGuru || 'Bapak/Ibu Guru').split(',')[0];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-2xl bg-[#14355E] border border-[#1E467A] px-6 py-5 text-[#F0F6FF] shadow-sm">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#F0F6FF]">
-            Selamat mengajar, {(db.settings.profile.namaGuru || 'Bapak/Ibu Guru').split(',')[0]}
-          </h1>
-          <p className="mt-1 text-sm text-[#C3D5EC]">
-            {todayName}, {formatTanggalID(todayISO)} · Tahun Ajaran {db.settings.profile.tahunAjaran} · Semester {db.settings.profile.semester}
-          </p>
+    <div className="space-y-5">
+      {/* Blue Hero Welcome Banner */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0B5AD9] via-[#1366F2] to-[#0E5CE8] px-6 py-5 text-white shadow-[0_10px_28px_rgba(19,102,242,0.22)]">
+        {/* Subtle decorative wave highlights */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-20 -bottom-24 h-64 w-64 rounded-full bg-white/8"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-24 -top-20 h-56 w-56 rounded-full bg-[#38BDF8]/18"
+        />
+
+        <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0 flex-1 space-y-2">
+            <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-[27px] leading-tight">
+              Selamat Mengajar, {teacherFirstName}!
+            </h1>
+            <p className="text-sm text-white/90 max-w-xl">
+              Kelola administrasi pembelajaran dengan lebih mudah, cepat, dan rapi.
+            </p>
+            <div className="flex flex-wrap items-center gap-2 pt-2">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-xs">
+                <CalendarDays className="h-3.5 w-3.5 text-white/90" />
+                {todayName}, {formatTanggalID(todayISO)}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-xs">
+                <Briefcase className="h-3.5 w-3.5 text-white/90" />
+                Tahun Ajaran {db.settings.profile.tahunAjaran}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-xs">
+                <GraduationCap className="h-3.5 w-3.5 text-white/90" />
+                Semester {db.settings.profile.semester}
+              </span>
+            </div>
+          </div>
+
+          {/* Center-right educational objects illustration */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none relative hidden h-[156px] w-[280px] shrink-0 -my-5 overflow-hidden xl:block"
+          >
+            <img
+              src={dashboardHeroObjects}
+              alt=""
+              className="h-full w-full object-cover object-center"
+            />
+            <div className="absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-[#1366F2] to-transparent" />
+            <div className="absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-[#105FEA] to-transparent" />
+          </div>
+
+          {/* Right stacked CTAs */}
+          <div className="relative z-10 flex flex-wrap items-center gap-2.5 lg:flex-col lg:items-stretch lg:w-[218px] shrink-0">
+            <button
+              type="button"
+              onClick={() =>
+                onNavigate('kbm', { tab: 'jurnal', classId: nextSlot?.classId || db.classes[0]?.id })
+              }
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#F59E0B] to-[#F9A825] px-4 py-2.5 text-sm font-bold text-white shadow-[0_6px_16px_rgba(245,158,11,0.36)] transition-colors hover:from-[#D97706] hover:to-[#F59E0B] whitespace-nowrap"
+            >
+              <PenLine className="h-4 w-4" />
+              <span>Isi Jurnal Mengajar</span>
+              <ChevronRight className="h-4 w-4 -ml-0.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setGuideForceShow((prev) => !prev)}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/95 px-4 py-2 text-xs font-semibold text-[#1E3A5F] shadow-xs transition-colors hover:bg-white whitespace-nowrap"
+            >
+              <Info className="h-3.5 w-3.5 text-[#2563EB]" />
+              <span>
+                Panduan Awal ({guideStats.completed}/{guideStats.total})
+              </span>
+            </button>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={() => onNavigate('kbm', { tab: 'jurnal', classId: nextSlot?.classId || db.classes[0]?.id })}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#D97706] px-4 py-2.5 min-h-[42px] text-sm font-semibold text-[#FFFBEB] hover:bg-[#B45309] shadow-xs whitespace-nowrap shrink-0"
-        >
-          <PenLine className="h-4 w-4" />
-          Isi Jurnal Mengajar
-        </button>
       </div>
 
       {/* Pengumuman Global dari Administrator */}
       {announcement?.enabled && announcement.message ? (
         <div
           className={cn(
-            'flex items-start gap-3 rounded-xl border px-4 py-3 text-sm',
+            'flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm',
             announcement.tone === 'danger' && 'border-[#EEA4A0] bg-[#FADAD8] text-[#8B1E1E]',
             announcement.tone === 'warning' && 'border-[#F2CA7E] bg-[#FDECC8] text-[#8A4B08]',
             announcement.tone === 'success' && 'border-[#86D9B1] bg-[#D1F2E1] text-[#0E5A36]',
@@ -223,13 +316,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ db, onNavigate }) 
       {pwaModalOpen ? (
         <PWAInstallModal open={pwaModalOpen} onContinue={handleContinueFromPWA} />
       ) : (
-        <GettingStartedGuide db={db} onNavigate={onNavigate} />
+        <GettingStartedGuide
+          db={db}
+          onNavigate={onNavigate}
+          forceShow={guideForceShow}
+          onCloseForceShow={() => setGuideForceShow(false)}
+          hideCollapsedButton
+        />
       )}
 
       {todayCalendarEvents.length > 0 ? (
         <div
           className={cn(
-            'flex items-start gap-3 rounded-lg border px-4 py-3 text-sm',
+            'flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm',
             todayCalendarEvents.some((e) => e.jenis === 'Libur')
               ? 'border-[#EEA4A0] bg-[#FADAD8] text-[#8B1E1E]'
               : 'border-[#F2CA7E] bg-[#FDECC8] text-[#8A4B08]',
@@ -248,87 +347,114 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ db, onNavigate }) 
         </div>
       ) : null}
 
-      {/* 4 Harmonious KPI Cards (Blue, Amber, Emerald, Indigo) */}
-      <section aria-label="Ringkasan statistik" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="p-5 flex items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-medium text-[#4F6A8C]">Kelas Diampu</p>
-            <p className="mt-2 text-2xl font-semibold text-[#0F2440] font-mono tabular-nums">{db.classes.length}</p>
-            <p className="mt-1 text-xs text-[#4F6A8C]">Rombel aktif semester ini</p>
+      {/* 4 Pastel KPI Cards */}
+      <section aria-label="Ringkasan statistik" className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#D4E3FA] bg-gradient-to-br from-[#F0F6FF] to-[#E2EEFF] p-4 shadow-[0_2px_8px_rgba(37,99,235,0.06)]">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#D6E7FF] text-[#2563EB]">
+              <GraduationCap className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[#1E3A5F]">Kelas Diampu</p>
+              <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-[#0F2440] tabular-nums leading-tight">
+                {db.classes.length}
+              </p>
+              <p className="mt-0.5 text-[11px] font-medium text-[#4F6A8C]">Rombel aktif semester ini</p>
+            </div>
           </div>
-          <div className="bg-[#D5E5FA] text-[#1D4ED8] border border-[#93B8EA] p-2.5 rounded-lg shrink-0">
-            <GraduationCap className="h-[18px] w-[18px]" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#C7DFFF]/70 text-[#60A5FA]">
+            <Users className="h-5 w-5" />
           </div>
-        </Card>
+        </div>
 
-        <Card className="p-5 flex items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-medium text-[#4F6A8C]">Total Siswa</p>
-            <p className="mt-2 text-2xl font-semibold text-[#0F2440] font-mono tabular-nums">{db.students.length}</p>
-            <p className="mt-1 text-xs text-[#4F6A8C]">Tercatat di seluruh kelas</p>
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#BFEBD2] bg-gradient-to-br from-[#F0FDF4] to-[#DCFCE7] p-4 shadow-[0_2px_8px_rgba(22,163,74,0.06)]">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#C9F5DB] text-[#16A34A]">
+              <Users className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[#14532D]">Total Siswa</p>
+              <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-[#0F2440] tabular-nums leading-tight">
+                {db.students.length}
+              </p>
+              <p className="mt-0.5 text-[11px] font-medium text-[#15803D]/80">Tercatat di seluruh kelas</p>
+            </div>
           </div>
-          <div className="bg-[#FDECC8] text-[#B45309] border border-[#F2CA7E] p-2.5 rounded-lg shrink-0">
-            <Users className="h-[18px] w-[18px]" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#B9F0CF]/70 text-[#4ADE80]">
+            <Users className="h-5 w-5" />
           </div>
-        </Card>
+        </div>
 
-        <Card className="p-5 flex items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-medium text-[#4F6A8C]">Rata-rata Kehadiran</p>
-            <p className="mt-2 text-2xl font-semibold text-[#0F2440] font-mono tabular-nums">
-              {avgAttendance !== null ? `${avgAttendance}%` : '—'}
-            </p>
-            <p className="mt-1 text-xs text-[#4F6A8C]">{db.attendance.length} pertemuan direkap</p>
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#F6D7A8] bg-gradient-to-br from-[#FFF9EE] to-[#FFEFD5] p-4 shadow-[0_2px_8px_rgba(217,119,6,0.06)]">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FDE4B8] text-[#D97706]">
+              <CheckCircle2 className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[#78350F]">Rata-rata Kehadiran</p>
+              <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-[#0F2440] tabular-nums leading-tight">
+                {avgAttendance !== null ? `${avgAttendance}%` : '—'}
+              </p>
+              <p className="mt-0.5 text-[11px] font-medium text-[#9A5B0B]/85 tabular-nums">
+                {db.attendance.length} pertemuan direkap
+              </p>
+            </div>
           </div>
-          <div className="bg-[#D1F2E1] text-[#0E5A36] border border-[#86D9B1] p-2.5 rounded-lg shrink-0">
-            <CheckCircle2 className="h-[18px] w-[18px]" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FBD89D]/70 text-[#F59E0B]">
+            <Check className="h-5 w-5 stroke-[2.5]" />
           </div>
-        </Card>
+        </div>
 
-        <Card className="p-5 flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-[#4F6A8C]">Integrasi AI (BYOK)</p>
-            <button
-              type="button"
-              onClick={() => onNavigate('pengaturan', { tab: 'ai' })}
-              className="mt-2 text-left"
-            >
-              <StatusBadge tone={aiVerified ? 'emerald' : hasApiKey ? 'amber' : 'blue'}>
-                {aiVerified
-                  ? `Terhubung · ${db.settings.ai.provider.toUpperCase()}`
-                  : hasApiKey
-                    ? `Belum Diuji · ${db.settings.ai.provider.toUpperCase()}`
-                    : 'Belum Diatur'}
-              </StatusBadge>
-            </button>
-            <p className="mt-1.5 text-xs text-[#4F6A8C]">
-              {hasApiKey ? db.settings.ai.model : 'Klik untuk konfigurasi'}
-            </p>
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#DDD0FA] bg-gradient-to-br from-[#F7F3FF] to-[#EDE5FF] p-4 shadow-[0_2px_8px_rgba(124,58,237,0.06)]">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E2D6FC] text-[#7C3AED]">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[#4C1D95]">Integrasi AI (BYOK)</p>
+              <button
+                type="button"
+                onClick={() => onNavigate('pengaturan', { tab: 'ai' })}
+                className="mt-1 text-left"
+              >
+                <StatusBadge tone={aiVerified ? 'emerald' : hasApiKey ? 'amber' : 'blue'}>
+                  {aiVerified
+                    ? `Terhubung · ${db.settings.ai.provider.toUpperCase()}`
+                    : hasApiKey
+                      ? `Belum Diuji · ${db.settings.ai.provider.toUpperCase()}`
+                      : 'Belum Diatur'}
+                </StatusBadge>
+              </button>
+              <p className="mt-1 text-[11px] font-medium text-[#5B4B8A] truncate">
+                {hasApiKey ? db.settings.ai.model : 'Klik untuk konfigurasi'}
+              </p>
+            </div>
           </div>
-          <div className="bg-[#FDECC8] text-[#B45309] border border-[#F2CA7E] p-2.5 rounded-lg shrink-0">
-            <Sparkles className="h-[18px] w-[18px]" />
-          </div>
-        </Card>
+        </div>
       </section>
 
-      {/* Main split */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
-        <section className="lg:col-span-7 space-y-3.5">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="text-base font-semibold text-[#0F2440]">
-              Jadwal Mengajar {selectedDay === todayName ? 'Hari Ini' : selectedDay}
-            </h2>
-            <div className="inline-flex items-center gap-0.5 rounded-lg border border-[#B2C8E4] bg-[#D3E1F4] p-1 overflow-x-auto max-w-full">
+      {/* Main Split Grid */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
+        {/* Left: Jadwal Mengajar Hari Ini */}
+        <section className="lg:col-span-7 overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+          <div className="flex flex-col gap-3 border-b border-[#EDF2F8] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2.5">
+              <CalendarDays className="h-5 w-5 text-[#2563EB]" />
+              <h2 className="text-base font-bold text-[#0F2440]">
+                Jadwal Mengajar {selectedDay === todayName ? 'Hari Ini' : selectedDay}
+              </h2>
+            </div>
+            <div className="inline-flex items-center gap-0.5 overflow-x-auto rounded-xl border border-[#DCE6F3] bg-[#F8FBFF] p-1 max-w-full">
               {DAYS_ORDER.map((day) => (
                 <button
                   key={day}
                   type="button"
                   onClick={() => setSelectedDay(day)}
                   className={cn(
-                    'rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 min-h-[30px]',
+                    'rounded-lg px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 min-h-[30px] transition-colors',
                     selectedDay === day
-                      ? 'bg-[#1D4ED8] text-[#F0F6FF] shadow-xs font-semibold'
-                      : 'text-[#2C4768] hover:bg-[#E4EDF9] hover:text-[#0F2440]',
+                      ? 'bg-[#2563EB] text-white shadow-xs'
+                      : 'text-[#334E6F] hover:bg-[#E8F1FD] hover:text-[#0F2440]',
                   )}
                 >
                   {day.slice(0, 3)}
@@ -337,158 +463,244 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ db, onNavigate }) 
             </div>
           </div>
 
-          {daySchedules.length === 0 ? (
-            <EmptyState
-              icon={<CalendarDays className="h-5 w-5" />}
-              title={`Tidak ada jadwal pada hari ${selectedDay}`}
-              description="Tambahkan jadwal mengajar mingguan untuk menampilkan pintasan presensi dan jurnal."
-              actionLabel="Atur Jadwal"
-              onAction={() => onNavigate('kelas', { tab: 'jadwal' })}
-            />
-          ) : (
-            <div className="space-y-3">
-              {daySchedules.map((slot) => {
-                const cls = classMap.get(slot.classId);
-                if (!cls) return null;
-                const studentCount = db.students.filter((s) => s.classId === cls.id).length;
-                const isNext = slot.id === nextSlotId;
-                return (
-                  <Card
-                    key={slot.id}
-                    className={cn(
-                      'flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between overflow-hidden',
-                      isNext
-                        ? 'border-[#60A5FA] bg-[#D5E5FA]'
-                        : 'hover:bg-[#E8F0FA]',
-                    )}
-                  >
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono tabular-nums text-xs font-semibold text-[#1E3A5F]">
-                          {slot.mulai}–{slot.selesai}
-                        </span>
-                        {isNext ? (
-                          <StatusBadge tone="amber">Jadwal Berikutnya</StatusBadge>
-                        ) : null}
+          <div className="p-5">
+            {daySchedules.length === 0 ? (
+              <EmptyState
+                icon={<CalendarDays className="h-5 w-5" />}
+                title={`Tidak ada jadwal pada hari ${selectedDay}`}
+                description="Tambahkan jadwal mengajar mingguan untuk menampilkan pintasan presensi dan jurnal."
+                actionLabel="Atur Jadwal"
+                onAction={() => onNavigate('kelas', { tab: 'jadwal' })}
+              />
+            ) : (
+              <div className="space-y-3">
+                {daySchedules.map((slot) => {
+                  const cls = classMap.get(slot.classId);
+                  if (!cls) return null;
+                  const studentCount = db.students.filter((s) => s.classId === cls.id).length;
+                  const isNext = slot.id === nextSlotId;
+                  return (
+                    <div
+                      key={slot.id}
+                      className={cn(
+                        'flex flex-col gap-3.5 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between transition-colors',
+                        isNext
+                          ? 'border-[#BDD8FB] bg-[#F0F6FF]'
+                          : 'border-[#E2EBF6] bg-white hover:border-[#BFD4F2] hover:bg-[#F8FBFF]',
+                      )}
+                    >
+                      <div className="min-w-0 space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1D4ED8] tabular-nums">
+                            <Clock className="h-3.5 w-3.5" />
+                            {slot.mulai} – {slot.selesai}
+                          </span>
+                          {isNext ? (
+                            <span className="inline-flex items-center rounded-full border border-[#F2C97D] bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-bold text-[#9A5B0B]">
+                              Jadwal Berikutnya
+                            </span>
+                          ) : null}
+                        </div>
+                        <h3 className="text-[15px] font-bold text-[#0F2440] truncate">
+                          Kelas {cls.nama} — {cls.mapel}
+                        </h3>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#4F6A8C] tabular-nums">
+                          <span className="inline-flex items-center gap-1">
+                            <BookOpen className="h-3.5 w-3.5 text-[#647E9E]" />
+                            Jam ke-{slot.jamKe}
+                          </span>
+                          <span className="text-[#CBD8EA]" aria-hidden="true">|</span>
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="h-3.5 w-3.5 text-[#647E9E]" />
+                            {slot.ruang || cls.ruang || 'Ruang belum diisi'}
+                          </span>
+                          <span className="text-[#CBD8EA]" aria-hidden="true">|</span>
+                          <span className="inline-flex items-center gap-1">
+                            <Users className="h-3.5 w-3.5 text-[#647E9E]" />
+                            {studentCount} siswa
+                          </span>
+                        </div>
                       </div>
-                      <h3 className="text-sm font-semibold text-[#0F2440] truncate">
-                        Kelas {cls.nama} — {cls.mapel}
-                      </h3>
-                      <p className="text-xs text-[#4F6A8C] tabular-nums">
-                        Jam ke-{slot.jamKe} · {slot.ruang || cls.ruang || 'Ruang belum diisi'} · {studentCount} siswa
-                      </p>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => onNavigate('kbm', { tab: 'presensi', classId: cls.id })}
+                          className={cn(
+                            'inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap',
+                            isNext
+                              ? 'bg-[#2563EB] text-white shadow-[0_4px_12px_rgba(37,99,235,0.22)] hover:bg-[#1D4ED8]'
+                              : 'border border-[#BFD4F2] bg-white text-[#1E3A5F] hover:bg-[#EFF6FF]',
+                          )}
+                        >
+                          <ClipboardCheck className="h-3.5 w-3.5" />
+                          Presensi
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onNavigate('kbm', { tab: 'jurnal', classId: cls.id })}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#8CB9F5] bg-white px-4 py-2 text-xs font-semibold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] whitespace-nowrap"
+                        >
+                          <BookOpen className="h-3.5 w-3.5" />
+                          Jurnal
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <Button
-                        size="sm"
-                        variant={isNext ? 'primary' : 'secondary'}
-                        onClick={() => onNavigate('kbm', { tab: 'presensi', classId: cls.id })}
-                      >
-                        Presensi
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => onNavigate('kbm', { tab: 'jurnal', classId: cls.id })}
-                      >
-                        Jurnal
-                      </Button>
-                    </div>
-                  </Card>
-                );
-              })}
-            </div>
-          )}
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </section>
 
+        {/* Right: Pengingat Minggu Ini + Kelengkapan Perangkat Ajar */}
         <section className="lg:col-span-5 space-y-5">
           {/* Weekly status reminders */}
-          <Card className="overflow-hidden">
-            <div className="flex items-center justify-between border-b border-[#BFD2EA] bg-[#DCE7F5] px-5 py-3.5">
-              <h2 className="text-sm font-semibold text-[#0F2440]">Pengingat Minggu Ini</h2>
-              <StatusBadge tone={pendingCount === 0 ? 'emerald' : 'amber'}>
+          <div className="overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+            <div className="flex items-center justify-between gap-3 border-b border-[#E1E5FA] bg-[#F4F5FF] px-5 py-3.5">
+              <div className="flex items-center gap-2">
+                <Bell className="h-4.5 w-4.5 text-[#7C3AED]" />
+                <h2 className="text-sm font-bold text-[#0F2440]">Pengingat Minggu Ini</h2>
+              </div>
+              <span
+                className={cn(
+                  'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap tabular-nums',
+                  pendingCount === 0
+                    ? 'border-[#86D9B1] bg-[#DCFCE7] text-[#166534]'
+                    : 'border-[#FECACA] bg-[#FEE2E2] text-[#B91C1C]',
+                )}
+              >
                 {pendingCount === 0 ? 'Lengkap' : `${pendingCount} Belum`}
-              </StatusBadge>
+              </span>
             </div>
 
             {db.classes.length === 0 ? (
-              <p className="px-5 py-6 text-sm text-[#4F6A8C]">
+              <p className="px-5 py-6 text-sm text-[#5B7290]">
                 Belum ada kelas terdaftar. Tambahkan rombel pertama di menu Kelas &amp; Jadwal.
               </p>
             ) : (
-              <div className="divide-y divide-[#BFD2EA]">
+              <div className="divide-y divide-[#EDF2F8]">
                 {weeklyStatus.map(({ cls, hasAttendance, hasJournal }) => (
-                  <div key={cls.id} className="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-[#E8F0FA]">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-[#0F2440] truncate">
-                        {cls.nama} · {cls.mapel}
-                      </p>
-                      <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
-                        <StatusBadge tone={hasAttendance ? 'emerald' : 'amber'}>
-                          Presensi: {hasAttendance ? 'Sudah' : 'Belum'}
-                        </StatusBadge>
-                        <StatusBadge tone={hasJournal ? 'emerald' : 'amber'}>
-                          Jurnal: {hasJournal ? 'Sudah' : 'Belum'}
-                        </StatusBadge>
+                  <div
+                    key={cls.id}
+                    className="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-[#F8FBFF]"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EDF4FF] text-[#2563EB]">
+                        <BookOpen className="h-4.5 w-4.5" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-[#0F2440] truncate">
+                          {cls.nama} — {cls.mapel}
+                        </p>
+                        <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
+                          <span
+                            className={cn(
+                              'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap',
+                              hasAttendance
+                                ? 'border-[#BBF7D0] bg-[#DCFCE7] text-[#166534]'
+                                : 'border-[#F4DFB8] bg-[#FEF3C7] text-[#9A5B0B]',
+                            )}
+                          >
+                            {hasAttendance ? (
+                              <CheckCircle2 className="h-3 w-3" />
+                            ) : (
+                              <Clock className="h-3 w-3" />
+                            )}
+                            Presensi: {hasAttendance ? 'Sudah' : 'Belum'}
+                          </span>
+                          <span
+                            className={cn(
+                              'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap',
+                              hasJournal
+                                ? 'border-[#BBF7D0] bg-[#DCFCE7] text-[#166534]'
+                                : 'border-[#F4DFB8] bg-[#FEF3C7] text-[#9A5B0B]',
+                            )}
+                          >
+                            {hasJournal ? (
+                              <CheckCircle2 className="h-3 w-3" />
+                            ) : (
+                              <Clock className="h-3 w-3" />
+                            )}
+                            Jurnal: {hasJournal ? 'Sudah' : 'Belum'}
+                          </span>
+                        </div>
                       </div>
                     </div>
                     {!(hasAttendance && hasJournal) ? (
                       <button
                         type="button"
                         onClick={() =>
-                          onNavigate('kbm', { tab: hasAttendance ? 'jurnal' : 'presensi', classId: cls.id })
+                          onNavigate('kbm', {
+                            tab: hasAttendance ? 'jurnal' : 'presensi',
+                            classId: cls.id,
+                          })
                         }
-                        className="text-xs font-semibold text-[#1D4ED8] hover:underline whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-0.5 rounded-xl border border-[#BFD4F2] bg-white px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] whitespace-nowrap shrink-0"
                       >
                         Lengkapi
+                        <ChevronRight className="h-3.5 w-3.5" />
                       </button>
                     ) : null}
                   </div>
                 ))}
               </div>
             )}
-          </Card>
+          </div>
 
           {/* Curriculum progress card */}
-          <Card className="overflow-hidden">
-            <div className="flex items-center justify-between border-b border-[#BFD2EA] bg-[#DCE7F5] px-5 py-3.5">
-              <h2 className="text-sm font-semibold text-[#0F2440]">Kelengkapan Perangkat Ajar</h2>
+          <div className="overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+            <div className="flex items-center justify-between gap-3 border-b border-[#C6F0DA] bg-[#ECFDF5] px-5 py-3.5">
+              <div className="flex items-center gap-2">
+                <Layers className="h-4.5 w-4.5 text-[#16A34A]" />
+                <h2 className="text-sm font-bold text-[#0F2440]">Kelengkapan Perangkat Ajar</h2>
+              </div>
               <button
                 type="button"
                 onClick={() => onNavigate('perangkat')}
-                className="text-xs font-semibold text-[#1D4ED8] hover:underline whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-0.5 rounded-xl border border-[#BFD4F2] bg-white px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] whitespace-nowrap shrink-0"
               >
                 Kelola
+                <ChevronRight className="h-3.5 w-3.5" />
               </button>
             </div>
             <div className="p-5 space-y-4">
-              {progressItems.map((item) => (
-                <div key={item.label} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-[#243D5C] font-medium">{item.label}</span>
-                    <span className="font-mono tabular-nums text-[#4F6A8C]">
-                      {item.done}/{item.total} ({item.pct}%)
-                    </span>
-                  </div>
-                  <div className="h-2.5 w-full rounded-full bg-[#D3E1F4] overflow-hidden border border-[#B2C8E4]/70">
+              {progressItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div key={item.id} className="flex items-center gap-3.5">
                     <div
                       className={cn(
-                        'h-full rounded-full',
-                        item.pct >= 100 ? 'bg-[#0E8A55]' : item.pct >= 50 ? 'bg-[#1D4ED8]' : 'bg-[#D97706]',
+                        'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
+                        item.iconBg,
                       )}
-                      style={{ width: `${item.total === 0 ? 0 : Math.min(100, item.pct)}%` }}
-                    />
+                    >
+                      <Icon className="h-4.5 w-4.5" />
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold text-[#0F2440] truncate">{item.label}</span>
+                        <span className="font-semibold tabular-nums text-[#334E6F] whitespace-nowrap">
+                          {item.done}/{item.total} ({item.pct}%)
+                        </span>
+                      </div>
+                      <div className="h-2.5 w-full rounded-full bg-[#E6EEF8] overflow-hidden">
+                        <div
+                          className={cn('h-full rounded-full transition-all', item.barColor)}
+                          style={{ width: `${item.total === 0 ? 0 : Math.min(100, item.pct)}%` }}
+                        />
+                      </div>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
               {db.classes.length === 0 ? (
-                <p className="text-xs text-[#4F6A8C] flex items-center gap-1.5 pt-1">
+                <p className="text-xs text-[#5B7290] flex items-center gap-1.5 pt-1">
                   <ClipboardList className="h-3.5 w-3.5" />
                   Tambahkan kelas terlebih dahulu untuk melacak progres.
                 </p>
               ) : null}
             </div>
-          </Card>
+          </div>
         </section>
       </div>
     </div>
