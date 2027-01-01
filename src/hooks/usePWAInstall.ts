@@ -67,57 +67,91 @@ export function isPWAPendingAfterOnboarding(email?: string): boolean {
   }
 }
 
-export function usePWAInstall() {
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [isInstalled, setIsInstalled] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return (
-      window.matchMedia('(display-mode: standalone)').matches ||
-      (window.navigator as unknown as { standalone?: boolean }).standalone === true
-    );
+function detectStandalone(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (window.navigator as unknown as { standalone?: boolean }).standalone === true
+  );
+}
+
+// Tangkap event instalasi sedini mungkin di level modul agar tidak terlewat
+// saat pengguna masih berada di halaman Login / Onboarding.
+let globalDeferredPrompt: BeforeInstallPromptEvent | null = null;
+let globalIsInstalled = detectStandalone();
+let globalListenersBound = false;
+const pwaSubscribers = new Set<() => void>();
+
+function notifyPWASubscribers() {
+  pwaSubscribers.forEach((cb) => cb());
+}
+
+function bindGlobalPWAListeners() {
+  if (typeof window === 'undefined' || globalListenersBound) return;
+  globalListenersBound = true;
+
+  window.addEventListener('beforeinstallprompt', (e: Event) => {
+    e.preventDefault();
+    globalDeferredPrompt = e as BeforeInstallPromptEvent;
+    notifyPWASubscribers();
   });
+
+  window.addEventListener('appinstalled', () => {
+    globalIsInstalled = true;
+    globalDeferredPrompt = null;
+    notifyPWASubscribers();
+  });
+
+  const mq = window.matchMedia('(display-mode: standalone)');
+  mq.addEventListener?.('change', () => {
+    globalIsInstalled = detectStandalone();
+    notifyPWASubscribers();
+  });
+}
+
+bindGlobalPWAListeners();
+
+export function usePWAInstall() {
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(
+    () => globalDeferredPrompt,
+  );
+  const [isInstalled, setIsInstalled] = useState<boolean>(() => globalIsInstalled || detectStandalone());
   const [isIOS] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return /iphone|ipad|ipod/.test(window.navigator.userAgent.toLowerCase());
   });
 
   useEffect(() => {
-    const mq = window.matchMedia('(display-mode: standalone)');
-    const handleDisplayChange = () => {
-      setIsInstalled(
-        mq.matches || (window.navigator as unknown as { standalone?: boolean }).standalone === true,
-      );
+    bindGlobalPWAListeners();
+    const sync = () => {
+      setDeferredPrompt(globalDeferredPrompt);
+      setIsInstalled(globalIsInstalled || detectStandalone());
     };
-    const handleBeforeInstallPrompt = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
-    };
-    const handleAppInstalled = () => {
-      setIsInstalled(true);
-      setDeferredPrompt(null);
-    };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-    window.addEventListener('appinstalled', handleAppInstalled);
-    mq.addEventListener?.('change', handleDisplayChange);
-
+    sync();
+    pwaSubscribers.add(sync);
     return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-      window.removeEventListener('appinstalled', handleAppInstalled);
-      mq.removeEventListener?.('change', handleDisplayChange);
+      pwaSubscribers.delete(sync);
     };
   }, []);
 
   const install = async (): Promise<'accepted' | 'dismissed' | 'unavailable'> => {
-    if (!deferredPrompt) return 'unavailable';
-    await deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    if (outcome === 'accepted') {
-      setIsInstalled(true);
-      setDeferredPrompt(null);
-      return 'accepted';
+    const promptEvent = globalDeferredPrompt;
+    if (!promptEvent) return 'unavailable';
+    globalDeferredPrompt = null;
+    notifyPWASubscribers();
+
+    try {
+      await promptEvent.prompt();
+      const { outcome } = await promptEvent.userChoice;
+      if (outcome === 'accepted') {
+        globalIsInstalled = true;
+        notifyPWASubscribers();
+        return 'accepted';
+      }
+      return 'dismissed';
+    } catch {
+      return 'unavailable';
     }
-    return 'dismissed';
   };
 
   return {
