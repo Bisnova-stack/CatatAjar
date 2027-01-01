@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronRight,
   GripVertical,
+  Info,
   Layers,
   Plus,
   Sparkles,
@@ -23,15 +24,12 @@ import { uid } from '../../utils/grades';
 import {
   ActionMenu,
   Button,
-  Card,
   ConfirmBar,
   Drawer,
   EmptyState,
   Field,
   Input,
-  SegmentedTabs,
   Select,
-  StatusBadge,
   Textarea,
   cn,
 } from '../../components/ui/primitives';
@@ -212,7 +210,6 @@ export const CpTpAtpTab: React.FC<CpTpAtpTabProps> = ({
     };
     onUpsertCapaian(payload);
     setCpDrawerOpen(false);
-    // Ensure newly added CP starts expanded
     setCollapsedIds((prev) => {
       const next = new Set(prev);
       next.delete(payload.id);
@@ -411,50 +408,99 @@ export const CpTpAtpTab: React.FC<CpTpAtpTabProps> = ({
 
   return (
     <div className="space-y-5">
-      {/* Simple 2-Step Switcher + Primary Action */}
-      <Card className="p-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      {/* 2-Step Switcher + Primary Action */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-[#DCE6F3] bg-white p-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)] lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-3">
-          <SegmentedTabs
-            tabs={[
-              {
-                id: 'susun',
-                label: isK13 ? '1. Susun KI & KD' : `1. Susun ${labels.capaian} & ${labels.tujuan}`,
-                count: filteredCapaian.length,
-              },
-              {
-                id: 'alur',
-                label: isK13 ? '2. Urutkan Silabus' : `2. Urutkan ${labels.alur}`,
-                count: filteredObjectives.length,
-              },
-            ]}
-            active={stepMode}
-            onChange={(v) => setStepMode(v as 'susun' | 'alur')}
-          />
-          <div className="hidden xl:flex items-center gap-1.5 text-xs text-[#4F6A8C]">
-            <span>Ganjil: <strong className="font-mono text-[#183153]">{totalGanjilJP} JP</strong></span>
-            <span>·</span>
-            <span>Genap: <strong className="font-mono text-[#183153]">{totalGenapJP} JP</strong></span>
+          <div className="inline-flex items-center gap-1 rounded-xl border border-[#E2EBF6] bg-[#F2F6FC] p-1">
+            {(
+              [
+                {
+                  id: 'susun',
+                  label: isK13 ? '1. Susun KI & KD' : `1. Susun ${labels.capaian} & ${labels.tujuan}`,
+                  count: filteredCapaian.length,
+                },
+                {
+                  id: 'alur',
+                  label: isK13 ? '2. Urutkan Silabus' : `2. Urutkan ${labels.alur}`,
+                  count: filteredObjectives.length,
+                },
+              ] as const
+            ).map((step) => {
+              const active = stepMode === step.id;
+              return (
+                <button
+                  key={step.id}
+                  type="button"
+                  onClick={() => setStepMode(step.id)}
+                  className={cn(
+                    'inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all',
+                    active
+                      ? 'bg-[#2563EB] text-white shadow-[0_3px_8px_rgba(37,99,235,0.24)]'
+                      : 'text-[#3B5980] hover:bg-white hover:text-[#0F2440]',
+                  )}
+                >
+                  <span>{step.label}</span>
+                  <span
+                    className={cn(
+                      'inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums leading-none',
+                      active ? 'bg-white/25 text-white' : 'bg-[#E2EEFF] text-[#1D4ED8]',
+                    )}
+                  >
+                    {step.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="hidden xl:flex items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1 text-xs font-semibold tabular-nums text-[#1D4ED8]">
+              Ganjil: {totalGanjilJP} JP
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#DDD0FA] bg-[#F5F3FF] px-2.5 py-1 text-xs font-semibold tabular-nums text-[#5B21B6]">
+              Genap: {totalGenapJP} JP
+            </span>
           </div>
         </div>
+
         <div className="flex items-center gap-2 shrink-0">
           {stepMode === 'susun' ? (
-            <Button variant="primary" size="sm" onClick={openNewCp} disabled={db.classes.length === 0}>
-              <Plus className="h-3.5 w-3.5" />
+            <button
+              type="button"
+              onClick={openNewCp}
+              disabled={db.classes.length === 0}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.24)] transition-all hover:bg-[#1D4ED8] disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Plus className="h-4 w-4" />
               Tambah {isK13 ? 'KI Baru' : 'Elemen / CP'}
-            </Button>
+            </button>
           ) : (
-            <SegmentedTabs
-              tabs={[
-                { id: 'all', label: 'Semua' },
-                { id: 'Ganjil', label: 'Ganjil' },
-                { id: 'Genap', label: 'Genap' },
-              ]}
-              active={semesterFilter}
-              onChange={(v) => setSemesterFilter(v as 'all' | 'Ganjil' | 'Genap')}
-            />
+            <div className="inline-flex items-center gap-1 rounded-xl border border-[#D4E3FA] bg-[#EFF6FF] p-1">
+              {(
+                [
+                  { id: 'all', label: 'Semua' },
+                  { id: 'Ganjil', label: 'Ganjil' },
+                  { id: 'Genap', label: 'Genap' },
+                ] as const
+              ).map((sem) => (
+                <button
+                  key={sem.id}
+                  type="button"
+                  onClick={() => setSemesterFilter(sem.id)}
+                  className={cn(
+                    'rounded-lg px-3 py-1.5 text-xs font-semibold transition-all',
+                    semesterFilter === sem.id
+                      ? 'bg-white text-[#1D4ED8] shadow-xs'
+                      : 'text-[#3B5980] hover:text-[#0F2440]',
+                  )}
+                >
+                  {sem.label}
+                </button>
+              ))}
+            </div>
           )}
         </div>
-      </Card>
+      </div>
 
       {/* Delete confirmations */}
       {pendingDeleteCp ? (
@@ -482,31 +528,36 @@ export const CpTpAtpTab: React.FC<CpTpAtpTabProps> = ({
       ) : null}
 
       {/* Concise Guide Strip */}
-      <div className="rounded-lg border border-[#93B8EA]/70 bg-[#D5E5FA]/50 px-4 py-2.5 text-xs text-[#1E40AF]">
+      <div className="flex items-start sm:items-center gap-3 rounded-2xl border border-[#D4E3FA] bg-[#F0F6FF] px-4 py-3 text-xs text-[#1E3A5F]">
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#D6E7FF] text-[#2563EB]">
+          <Info className="h-4 w-4" />
+        </div>
         {stepMode === 'susun' ? (
-          <span>
-            <strong>Cara mudah:</strong> Buat satu kartu untuk setiap{' '}
+          <p className="leading-relaxed">
+            <strong className="text-[#0F2440]">Cara mudah:</strong> Buat satu kartu untuk setiap{' '}
             {isK13 ? 'KI (mis. KI-3, KI-4)' : 'Elemen CP (mis. Bilangan, Aljabar, Geometri)'}, lalu tambahkan{' '}
             <strong>banyak {labels.tujuan}</strong> di dalam masing-masing kartu tanpa mengetik ulang {labels.capaian}.
-          </span>
+          </p>
         ) : (
-          <span>
-            <strong>Cara menyusun {isK13 ? 'Silabus' : 'ATP'}:</strong> Seret baris atau klik panah untuk mengurutkan{' '}
+          <p className="leading-relaxed">
+            <strong className="text-[#0F2440]">Cara menyusun {isK13 ? 'Silabus' : 'ATP'}:</strong> Seret baris atau klik panah untuk mengurutkan{' '}
             {labels.tujuan} lintas elemen dari awal hingga akhir tahun, lalu sesuaikan semester langsung di tabel.
-          </span>
+          </p>
         )}
       </div>
 
       {/* STEP 1: Multi-CP/Elemen Cards with Multiple TPs Inside */}
       {stepMode === 'susun' ? (
         filteredCapaian.length === 0 && unlinkedObjectives.length === 0 ? (
-          <EmptyState
-            icon={<Layers className="h-5 w-5" />}
-            title={`Belum ada ${isK13 ? 'KI' : 'Elemen / CP'}`}
-            description={`Mulai dengan menambahkan satu ${isK13 ? 'KI' : 'Elemen CP'} dari dokumen pemerintah, lalu tambahkan beberapa ${labels.tujuan} di dalamnya.`}
-            actionLabel={`Tambah ${isK13 ? 'KI Baru' : 'Elemen / CP'}`}
-            onAction={openNewCp}
-          />
+          <div className="rounded-2xl border border-[#DCE6F3] bg-white p-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+            <EmptyState
+              icon={<Layers className="h-5 w-5 text-[#2563EB]" />}
+              title={`Belum ada ${isK13 ? 'KI' : 'Elemen / CP'}`}
+              description={`Mulai dengan menambahkan satu ${isK13 ? 'KI' : 'Elemen CP'} dari dokumen pemerintah, lalu tambahkan beberapa ${labels.tujuan} di dalamnya.`}
+              actionLabel={`Tambah ${isK13 ? 'KI Baru' : 'Elemen / CP'}`}
+              onAction={openNewCp}
+            />
+          </div>
         ) : (
           <div className="space-y-4">
             {filteredCapaian.map((cp) => {
@@ -516,31 +567,45 @@ export const CpTpAtpTab: React.FC<CpTpAtpTabProps> = ({
               const isCollapsed = collapsedIds.has(cp.id);
 
               return (
-                <Card key={cp.id} className="overflow-hidden">
+                <div
+                  key={cp.id}
+                  className="overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)]"
+                >
                   {/* Card Header: Elemen / CP */}
-                  <div className="bg-[#DCE7F5]/70 border-b border-[#BFD2EA]/80 px-5 py-4">
+                  <div className="border-b border-[#D7E6FA] bg-[#EDF4FF] px-5 py-4">
                     <div className="flex items-start justify-between gap-3">
                       <button
                         type="button"
                         onClick={() => toggleCollapse(cp.id)}
-                        className="flex items-start gap-2.5 text-left min-w-0 flex-1"
+                        className="flex flex-1 items-start gap-3 text-left min-w-0"
                       >
-                        <span className="mt-0.5 text-[#647E9E] shrink-0">
+                        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-[#2563EB] border border-[#D4E3FA]">
                           {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                         </span>
                         <div className="min-w-0 space-y-1.5">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono text-xs font-semibold text-[#1E40AF] bg-[#D5E5FA] border border-[#93B8EA] rounded px-2 py-0.5">
+                            <span className="inline-flex items-center rounded-lg bg-[#2563EB] px-2.5 py-0.5 text-xs font-bold tabular-nums text-white">
                               {cp.cpCode}
                             </span>
-                            <h3 className="text-sm font-semibold text-[#0F2440]">{cp.elemen}</h3>
-                            <StatusBadge tone="slate">{cp.phase}</StatusBadge>
-                            {cls ? <StatusBadge tone="blue">{cls.nama}</StatusBadge> : null}
-                            <span className="text-xs text-[#4F6A8C] font-mono">
+                            <h3 className="text-sm sm:text-base font-bold text-[#0F2440]">{cp.elemen}</h3>
+                            <span className="inline-flex items-center rounded-full border border-[#CBD5E1] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#475569]">
+                              {cp.phase}
+                            </span>
+                            {cls ? (
+                              <span className="inline-flex items-center rounded-full border border-[#BFDBFE] bg-[#DBEAFE] px-2.5 py-0.5 text-[11px] font-semibold text-[#1D4ED8]">
+                                {cls.nama}
+                              </span>
+                            ) : null}
+                            <span className="inline-flex items-center rounded-full border border-[#BBF7D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-[#166534]">
                               {children.length} {labels.tujuan} · {cpJP} JP
                             </span>
                           </div>
-                          <p className={cn('text-xs text-[#334E6F] leading-relaxed', isCollapsed && 'line-clamp-1')}>
+                          <p
+                            className={cn(
+                              'text-xs sm:text-[13px] leading-relaxed text-[#334E6F]',
+                              isCollapsed && 'line-clamp-1',
+                            )}
+                          >
                             {cp.capaianText}
                           </p>
                         </div>
@@ -561,52 +626,63 @@ export const CpTpAtpTab: React.FC<CpTpAtpTabProps> = ({
                   {!isCollapsed ? (
                     <div>
                       {children.length === 0 ? (
-                        <div className="px-5 py-6 text-center text-xs text-[#4F6A8C]">
-                          Belum ada {labels.tujuan} di elemen <strong>{cp.elemen}</strong>. Tambahkan manual atau gunakan AI di bawah ini.
+                        <div className="px-5 py-7 text-center text-xs sm:text-sm text-[#4F6A8C]">
+                          Belum ada {labels.tujuan} di elemen <strong className="text-[#0F2440]">{cp.elemen}</strong>. Tambahkan manual atau gunakan AI di bawah ini.
                         </div>
                       ) : (
                         <div className="overflow-x-auto">
                           <table className="w-full min-w-[680px] text-sm">
                             <thead>
-                              <tr className="border-b border-[#BFD2EA]/70 bg-[#F2F6FC] text-left text-[11px] font-medium text-[#4F6A8C]">
-                                <th className="px-5 py-2.5 w-24">Kode</th>
+                              <tr className="border-b border-[#E2EBF6] bg-[#F2F6FC] text-left text-xs font-semibold text-[#4F6A8C]">
+                                <th className="px-5 py-2.5 w-28">Kode</th>
                                 <th className="px-3 py-2.5">
                                   Rumusan {labels.tujuan} {isK13 ? '& IPK' : ''}
                                 </th>
-                                <th className="px-3 py-2.5 w-24 text-center">Semester</th>
-                                <th className="px-3 py-2.5 w-16 text-right">JP</th>
-                                <th className="px-3 py-2.5 w-16 text-right">{isK13 ? 'KKM' : labels.ketuntasan}</th>
-                                <th className="px-3 py-2.5 w-36">Asesmen</th>
+                                <th className="px-3 py-2.5 w-28 text-center">Semester</th>
+                                <th className="px-3 py-2.5 w-20 text-right">JP</th>
+                                <th className="px-3 py-2.5 w-20 text-right">{isK13 ? 'KKM' : labels.ketuntasan}</th>
+                                <th className="px-3 py-2.5 w-40">Asesmen</th>
                                 <th className="px-4 py-2.5 w-12" />
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#BFD2EA]/70">
+                            <tbody className="divide-y divide-[#EDF2F8]">
                               {children.map((tp) => (
-                                <tr key={tp.id} className="hover:bg-[#DCE7F5]/80">
-                                  <td className="px-5 py-3 font-mono text-xs font-semibold text-[#1E40AF] whitespace-nowrap">
-                                    {tp.kode}
+                                <tr key={tp.id} className="bg-white transition-colors hover:bg-[#F8FBFF]">
+                                  <td className="px-5 py-3.5 whitespace-nowrap">
+                                    <span className="inline-flex rounded-md border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 text-xs font-bold tabular-nums text-[#1D4ED8]">
+                                      {tp.kode}
+                                    </span>
                                   </td>
-                                  <td className="px-3 py-3">
-                                    <p className="text-[#0F2440] leading-snug text-xs sm:text-sm">{tp.tujuanText}</p>
+                                  <td className="px-3 py-3.5">
+                                    <p className="text-xs sm:text-sm font-medium leading-snug text-[#0F2440]">
+                                      {tp.tujuanText}
+                                    </p>
                                     {isK13 && tp.ipkText ? (
-                                      <p className="text-[11px] text-[#4F6A8C] mt-1">
-                                        <strong>IPK:</strong> {tp.ipkText}
+                                      <p className="mt-1 text-[11px] text-[#4F6A8C]">
+                                        <strong className="text-[#334E6F]">IPK:</strong> {tp.ipkText}
                                       </p>
                                     ) : null}
                                   </td>
-                                  <td className="px-3 py-3 text-center">
-                                    <StatusBadge tone={tp.semester === 'Ganjil' ? 'blue' : 'slate'}>
+                                  <td className="px-3 py-3.5 text-center">
+                                    <span
+                                      className={cn(
+                                        'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold',
+                                        tp.semester === 'Ganjil'
+                                          ? 'border-[#BFDBFE] bg-[#DBEAFE] text-[#1D4ED8]'
+                                          : 'border-[#DDD0FA] bg-[#EDE5FF] text-[#5B21B6]',
+                                      )}
+                                    >
                                       {tp.semester}
-                                    </StatusBadge>
+                                    </span>
                                   </td>
-                                  <td className="px-3 py-3 text-right font-mono tabular-nums text-xs font-medium text-[#0F2440]">
+                                  <td className="px-3 py-3.5 text-right text-xs sm:text-sm font-bold tabular-nums text-[#0F2440]">
                                     {tp.alokasiJP}
                                   </td>
-                                  <td className="px-3 py-3 text-right font-mono tabular-nums text-xs text-[#334E6F]">
+                                  <td className="px-3 py-3.5 text-right text-xs sm:text-sm font-semibold tabular-nums text-[#4F6A8C]">
                                     {tp.kktp ?? cls?.kktpOverride ?? db.settings.kktp}
                                   </td>
-                                  <td className="px-3 py-3 text-xs text-[#4F6A8C]">{tp.asesmen || '-'}</td>
-                                  <td className="px-4 py-3 text-right">
+                                  <td className="px-3 py-3.5 text-xs text-[#4F6A8C]">{tp.asesmen || '-'}</td>
+                                  <td className="px-4 py-3.5 text-right">
                                     <ActionMenu
                                       compact
                                       items={[
@@ -623,34 +699,44 @@ export const CpTpAtpTab: React.FC<CpTpAtpTabProps> = ({
                       )}
 
                       {/* Direct Card Action Footer */}
-                      <div className="flex flex-wrap items-center gap-2 border-t border-[#BFD2EA]/80 bg-[#DCE7F5]/40 px-5 py-3">
-                        <Button size="sm" variant="secondary" onClick={() => openNewTpForCp(cp)}>
-                          <Plus className="h-3.5 w-3.5 text-[#1D4ED8]" />
+                      <div className="flex flex-wrap items-center gap-2.5 border-t border-[#E6EEF8] bg-[#F8FBFF] px-5 py-3">
+                        <button
+                          type="button"
+                          onClick={() => openNewTpForCp(cp)}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD8EA] bg-white px-3.5 py-2 text-xs font-semibold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF]"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
                           Tambah {labels.tujuan} di Elemen Ini
-                        </Button>
-                        <Button size="sm" variant="ai" onClick={() => openAiForCp(cp)}>
-                          <Sparkles className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openAiForCp(cp)}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#F2C97D] bg-[#FFFBEB] px-3.5 py-2 text-xs font-semibold text-[#9A5B0B] transition-colors hover:bg-[#FEF3C7]"
+                        >
+                          <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
                           Turunkan {labels.tujuan} (AI)
-                        </Button>
+                        </button>
                       </div>
                     </div>
                   ) : null}
-                </Card>
+                </div>
               );
             })}
 
             {/* Legacy unlinked fallback (only shown if needed) */}
             {unlinkedObjectives.length > 0 ? (
-              <Card className="p-5 space-y-3 border-[#F2CA7E] bg-[#FDECC8]/20">
-                <p className="text-xs font-semibold text-[#8A4B08]">
+              <div className="space-y-3 rounded-2xl border border-[#F6D7A8] bg-[#FFF9EE] p-5 shadow-[0_2px_8px_rgba(217,119,6,0.06)]">
+                <p className="text-xs font-bold text-[#9A5B0B]">
                   {labels.tujuan} Lainnya ({unlinkedObjectives.length})
                 </p>
-                <div className="divide-y divide-amber-200/60">
+                <div className="divide-y divide-[#F6D7A8]/70">
                   {unlinkedObjectives.map((tp) => (
-                    <div key={tp.id} className="flex items-center justify-between gap-3 py-2 text-xs">
+                    <div key={tp.id} className="flex items-center justify-between gap-3 py-2.5 text-xs">
                       <div>
-                        <span className="font-mono font-semibold text-[#1E40AF] mr-2">{tp.kode}</span>
-                        <span className="text-[#183153]">{tp.tujuanText}</span>
+                        <span className="mr-2 inline-flex rounded-md border border-[#BFDBFE] bg-white px-2 py-0.5 font-bold tabular-nums text-[#1D4ED8]">
+                          {tp.kode}
+                        </span>
+                        <span className="font-medium text-[#0F2440]">{tp.tujuanText}</span>
                       </div>
                       <ActionMenu
                         compact
@@ -662,130 +748,163 @@ export const CpTpAtpTab: React.FC<CpTpAtpTabProps> = ({
                     </div>
                   ))}
                 </div>
-              </Card>
+              </div>
             ) : null}
           </div>
         )
       ) : (
         /* STEP 2: Flat Sequential Cross-Element ATP / Silabus Ordering */
         atpObjectives.length === 0 ? (
-          <EmptyState
-            icon={<BookOpen className="h-5 w-5" />}
-            title={`Belum ada ${labels.tujuan} untuk diurutkan`}
-            description={`Tambahkan ${labels.tujuan} pada tab 1 terlebih dahulu, lalu urutkan alur mengajarnya di sini.`}
-            actionLabel={`Kembali ke Langkah 1`}
-            onAction={() => setStepMode('susun')}
-          />
+          <div className="rounded-2xl border border-[#DCE6F3] bg-white p-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+            <EmptyState
+              icon={<BookOpen className="h-5 w-5 text-[#2563EB]" />}
+              title={`Belum ada ${labels.tujuan} untuk diurutkan`}
+              description={`Tambahkan ${labels.tujuan} pada tab 1 terlebih dahulu, lalu urutkan alur mengajarnya di sini.`}
+              actionLabel="Kembali ke Langkah 1"
+              onAction={() => setStepMode('susun')}
+            />
+          </div>
         ) : (
-          <Card className="overflow-x-auto">
-            <table className="w-full min-w-[780px] text-sm">
-              <thead>
-                <tr className="border-b border-[#BFD2EA] bg-[#DCE7F5]/80 text-left text-xs font-medium text-[#4F6A8C]">
-                  <th className="px-3 py-3 w-20 text-center">Urut</th>
-                  <th className="px-3 py-3 w-24">Kode</th>
-                  <th className="px-3 py-3 w-32">Elemen</th>
-                  <th className="px-3 py-3">{labels.tujuan}</th>
-                  <th className="px-3 py-3 w-32 text-center">Semester</th>
-                  <th className="px-3 py-3 w-16 text-right">JP</th>
-                  <th className="px-3 py-3 w-16 text-right">{isK13 ? 'KKM' : labels.ketuntasan}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#BFD2EA]/80">
-                {atpObjectives.map((obj, idx) => (
-                  <tr
-                    key={obj.id}
-                    draggable
-                    onDragStart={() => setDragId(obj.id)}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      if (dragOverId !== obj.id) setDragOverId(obj.id);
-                    }}
-                    onDragLeave={() => {
-                      if (dragOverId === obj.id) setDragOverId(null);
-                    }}
-                    onDrop={() => handleDrop(obj.id)}
-                    onDragEnd={() => {
-                      setDragId(null);
-                      setDragOverId(null);
-                    }}
-                    className={cn(
-                      'transition-colors hover:bg-[#DCE7F5]',
-                      dragId === obj.id && 'opacity-50',
-                      dragOverId === obj.id && 'bg-[#D5E5FA]/60 border-t-2 border-t-[#1D4ED8]',
-                    )}
-                  >
-                    <td className="px-2 py-3">
-                      <div className="flex items-center justify-center gap-0.5 text-[#647E9E]">
-                        <span className="cursor-grab active:cursor-grabbing p-1 hover:text-[#243D5C]" title="Seret untuk mengurutkan">
-                          <GripVertical className="h-4 w-4" />
-                        </span>
-                        <div className="flex flex-col">
-                          <button
-                            type="button"
-                            disabled={idx === 0}
-                            onClick={() => moveRow(obj.id, -1)}
-                            aria-label="Naikkan urutan"
-                            className="rounded p-0.5 hover:bg-[#BFD2EA] hover:text-[#0F2440] disabled:opacity-30"
-                          >
-                            <ArrowUp className="h-3 w-3" />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={idx === atpObjectives.length - 1}
-                            onClick={() => moveRow(obj.id, 1)}
-                            aria-label="Turunkan urutan"
-                            className="rounded p-0.5 hover:bg-[#BFD2EA] hover:text-[#0F2440] disabled:opacity-30"
-                          >
-                            <ArrowDown className="h-3 w-3" />
-                          </button>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-3 py-3 font-mono text-xs font-semibold text-[#1E40AF] whitespace-nowrap">
-                      {idx + 1}. {obj.kode}
-                    </td>
-                    <td className="px-3 py-3">
-                      <StatusBadge tone="slate">{obj.elemen}</StatusBadge>
-                    </td>
-                    <td className="px-3 py-3 text-xs sm:text-sm text-[#0F2440] leading-snug">
-                      {obj.tujuanText}
-                    </td>
-                    <td className="px-3 py-3 text-center">
-                      <Select
-                        aria-label={`Semester ${obj.kode}`}
-                        className="min-h-[32px] py-1 text-xs"
-                        value={obj.semester}
-                        onChange={(e) => {
-                          onUpdateSemester(obj.id, e.target.value as 'Ganjil' | 'Genap');
-                          notify(`${obj.kode} dipindah ke Semester ${e.target.value}.`, 'info');
-                        }}
-                      >
-                        <option value="Ganjil">Ganjil</option>
-                        <option value="Genap">Genap</option>
-                      </Select>
-                    </td>
-                    <td className="px-3 py-3 text-right font-mono tabular-nums font-medium text-[#0F2440]">
-                      {obj.alokasiJP}
-                    </td>
-                    <td className="px-3 py-3 text-right font-mono tabular-nums text-[#334E6F]">
-                      {obj.kktp ?? db.settings.kktp}
-                    </td>
+          <div className="overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D7E6FA] bg-[#EDF4FF] px-5 py-3.5">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2563EB] text-white">
+                  <BookOpen className="h-4 w-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-[#0F2440]">
+                    Urutan {isK13 ? 'Silabus / IPK' : labels.alur}
+                  </h3>
+                  <p className="text-[11px] text-[#4F6A8C]">
+                    Seret baris untuk mengatur urutan mengajar sepanjang tahun ajaran
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex items-center rounded-full border border-[#BFDBFE] bg-white px-3 py-1 text-xs font-bold tabular-nums text-[#1D4ED8]">
+                {atpObjectives.length} Butir
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[780px] text-sm">
+                <thead>
+                  <tr className="border-b border-[#E2EBF6] bg-[#F2F6FC] text-left text-xs font-semibold text-[#4F6A8C]">
+                    <th className="px-3 py-3 w-20 text-center">Urut</th>
+                    <th className="px-3 py-3 w-28">Kode</th>
+                    <th className="px-3 py-3 w-36">Elemen</th>
+                    <th className="px-3 py-3">{labels.tujuan}</th>
+                    <th className="px-3 py-3 w-32 text-center">Semester</th>
+                    <th className="px-3 py-3 w-16 text-right">JP</th>
+                    <th className="px-4 py-3 w-20 text-right">{isK13 ? 'KKM' : labels.ketuntasan}</th>
                   </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className="bg-[#DCE7F5] border-t border-[#BFD2EA] text-xs font-semibold text-[#243D5C]">
-                  <td colSpan={5} className="px-4 py-3 text-right">
-                    Total JP (Ganjil {totalGanjilJP} JP · Genap {totalGenapJP} JP)
-                  </td>
-                  <td className="px-3 py-3 text-right font-mono tabular-nums text-[#1E40AF]">
-                    {totalGanjilJP + totalGenapJP}
-                  </td>
-                  <td />
-                </tr>
-              </tfoot>
-            </table>
-          </Card>
+                </thead>
+                <tbody className="divide-y divide-[#EDF2F8]">
+                  {atpObjectives.map((obj, idx) => (
+                    <tr
+                      key={obj.id}
+                      draggable
+                      onDragStart={() => setDragId(obj.id)}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        if (dragOverId !== obj.id) setDragOverId(obj.id);
+                      }}
+                      onDragLeave={() => {
+                        if (dragOverId === obj.id) setDragOverId(null);
+                      }}
+                      onDrop={() => handleDrop(obj.id)}
+                      onDragEnd={() => {
+                        setDragId(null);
+                        setDragOverId(null);
+                      }}
+                      className={cn(
+                        'bg-white transition-colors hover:bg-[#F8FBFF]',
+                        dragId === obj.id && 'opacity-50',
+                        dragOverId === obj.id && 'bg-[#EFF6FF] border-t-2 border-t-[#2563EB]',
+                      )}
+                    >
+                      <td className="px-2 py-3">
+                        <div className="flex items-center justify-center gap-0.5 text-[#647E9E]">
+                          <span
+                            className="cursor-grab rounded-lg p-1 hover:bg-[#EFF6FF] hover:text-[#2563EB] active:cursor-grabbing"
+                            title="Seret untuk mengurutkan"
+                          >
+                            <GripVertical className="h-4 w-4" />
+                          </span>
+                          <div className="flex flex-col">
+                            <button
+                              type="button"
+                              disabled={idx === 0}
+                              onClick={() => moveRow(obj.id, -1)}
+                              aria-label="Naikkan urutan"
+                              className="rounded p-0.5 hover:bg-[#DBEAFE] hover:text-[#1D4ED8] disabled:opacity-30"
+                            >
+                              <ArrowUp className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={idx === atpObjectives.length - 1}
+                              onClick={() => moveRow(obj.id, 1)}
+                              aria-label="Turunkan urutan"
+                              className="rounded p-0.5 hover:bg-[#DBEAFE] hover:text-[#1D4ED8] disabled:opacity-30"
+                            >
+                              <ArrowDown className="h-3 w-3" />
+                            </button>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-bold tabular-nums text-[#647E9E]">{idx + 1}.</span>
+                          <span className="inline-flex rounded-md border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 text-xs font-bold tabular-nums text-[#1D4ED8]">
+                            {obj.kode}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3">
+                        <span className="inline-flex rounded-full border border-[#E2E8F0] bg-[#F1F5F9] px-2.5 py-0.5 text-[11px] font-semibold text-[#475569]">
+                          {obj.elemen}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3 text-xs sm:text-sm font-medium leading-snug text-[#0F2440]">
+                        {obj.tujuanText}
+                      </td>
+                      <td className="px-3 py-3 text-center">
+                        <select
+                          aria-label={`Semester ${obj.kode}`}
+                          className="rounded-xl border border-[#D5E1F0] bg-[#F8FBFF] px-2.5 py-1.5 text-xs font-semibold text-[#0F2440] transition-colors hover:border-[#93B8EA] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+                          value={obj.semester}
+                          onChange={(e) => {
+                            onUpdateSemester(obj.id, e.target.value as 'Ganjil' | 'Genap');
+                            notify(`${obj.kode} dipindah ke Semester ${e.target.value}.`, 'info');
+                          }}
+                        >
+                          <option value="Ganjil">Ganjil</option>
+                          <option value="Genap">Genap</option>
+                        </select>
+                      </td>
+                      <td className="px-3 py-3 text-right font-bold tabular-nums text-[#0F2440]">
+                        {obj.alokasiJP}
+                      </td>
+                      <td className="px-4 py-3 text-right font-semibold tabular-nums text-[#4F6A8C]">
+                        {obj.kktp ?? db.settings.kktp}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t-2 border-[#D4E3FA] bg-[#EDF4FF] text-xs font-bold text-[#1E3A5F]">
+                    <td colSpan={5} className="px-4 py-3 text-right tabular-nums">
+                      Total JP (Ganjil {totalGanjilJP} JP · Genap {totalGenapJP} JP)
+                    </td>
+                    <td className="px-3 py-3 text-right text-sm font-extrabold tabular-nums text-[#1D4ED8]">
+                      {totalGanjilJP + totalGenapJP}
+                    </td>
+                    <td />
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
         )
       )}
 
@@ -877,8 +996,8 @@ export const CpTpAtpTab: React.FC<CpTpAtpTabProps> = ({
       >
         <div className="space-y-4">
           {targetCp ? (
-            <div className="rounded-lg border border-[#BFD2EA] bg-[#DCE7F5] p-3 text-xs text-[#334E6F]">
-              <p className="font-semibold text-[#183153] mb-0.5">
+            <div className="rounded-xl border border-[#D4E3FA] bg-[#F0F6FF] p-3.5 text-xs text-[#334E6F]">
+              <p className="mb-0.5 font-bold text-[#0F2440]">
                 {targetCp.cpCode} · {targetCp.elemen} ({targetCp.phase})
               </p>
               <p className="line-clamp-2">{targetCp.capaianText}</p>
@@ -958,28 +1077,32 @@ export const CpTpAtpTab: React.FC<CpTpAtpTabProps> = ({
       {/* AI Modal Bound to Specific CP / Elemen */}
       {aiCp ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-          <div className="fixed inset-0 bg-[#0F2440]/30" onClick={() => !aiLoading && setAiCp(null)} />
-          <div className="relative z-10 w-full max-w-md rounded-xl border border-[#BFD2EA] bg-[#F2F6FC] shadow-lg">
-            <div className="flex items-start justify-between border-b border-[#BFD2EA] px-5 py-4">
-              <div>
-                <h3 className="text-sm font-semibold text-[#0F2440] flex items-center gap-1.5">
-                  <Sparkles className="h-4 w-4 text-[#1D4ED8]" />
-                  Turunkan {labels.tujuan} Otomatis (AI)
-                </h3>
-                <p className="text-xs text-[#4F6A8C] mt-0.5">
-                  Elemen: <strong>{aiCp.elemen}</strong> ({aiCp.cpCode})
-                </p>
+          <div className="fixed inset-0 bg-[#0F2440]/40 backdrop-blur-[2px]" onClick={() => !aiLoading && setAiCp(null)} />
+          <div className="relative z-10 w-full max-w-md overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-2xl">
+            <div className="flex items-start justify-between border-b border-[#F3DEB8] bg-[#FFF8EB] px-5 py-4">
+              <div className="flex items-start gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FDE4B8] text-[#D97706]">
+                  <Sparkles className="h-4 w-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-[#0F2440]">
+                    Turunkan {labels.tujuan} Otomatis (AI)
+                  </h3>
+                  <p className="mt-0.5 text-xs text-[#9A5B0B]">
+                    Elemen: <strong>{aiCp.elemen}</strong> ({aiCp.cpCode})
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={() => !aiLoading && setAiCp(null)}
-                className="rounded-lg p-1 text-[#647E9E] hover:bg-[#D3E1F4] hover:text-[#183153]"
+                className="rounded-lg p-1 text-[#9A5B0B] hover:bg-[#FEF3C7]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <div className="p-5 space-y-4">
-              <div className="rounded-lg border border-[#BFD2EA] bg-[#DCE7F5] p-3 text-xs text-[#334E6F] max-h-28 overflow-y-auto">
+              <div className="max-h-28 overflow-y-auto rounded-xl border border-[#D4E3FA] bg-[#F8FBFF] p-3 text-xs leading-relaxed text-[#334E6F]">
                 {aiCp.capaianText}
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -1002,14 +1125,24 @@ export const CpTpAtpTab: React.FC<CpTpAtpTabProps> = ({
                 </Field>
               </div>
             </div>
-            <div className="flex items-center justify-end gap-2 border-t border-[#BFD2EA] bg-[#DCE7F5] px-5 py-3 rounded-b-xl">
-              <Button variant="secondary" size="sm" onClick={() => setAiCp(null)} disabled={aiLoading}>
+            <div className="flex items-center justify-end gap-2 border-t border-[#E6EEF8] bg-[#F8FBFF] px-5 py-3.5">
+              <button
+                type="button"
+                onClick={() => setAiCp(null)}
+                disabled={aiLoading}
+                className="rounded-xl border border-[#CBD8EA] bg-white px-4 py-2 text-xs font-semibold text-[#334E6F] transition-colors hover:bg-[#EFF6FF] disabled:opacity-50"
+              >
                 Batal
-              </Button>
-              <Button variant="primary" size="sm" onClick={runDeriveAI} disabled={aiLoading}>
+              </button>
+              <button
+                type="button"
+                onClick={runDeriveAI}
+                disabled={aiLoading}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.24)] transition-all hover:bg-[#1D4ED8] disabled:opacity-50"
+              >
                 <Sparkles className="h-3.5 w-3.5" />
                 {aiLoading ? 'Menyusun...' : `Buat ${aiForm.targetCount} ${labels.tujuan}`}
-              </Button>
+              </button>
             </div>
           </div>
         </div>
