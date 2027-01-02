@@ -35,8 +35,15 @@ import { OpeningSplash, SplashStatusKind } from './components/OpeningSplash';
 import { resetDashboardGuideForUser } from './components/GettingStartedGuide';
 import { ExpiredAccountModal } from './components/ExpiredAccountModal';
 import { queuePWAPromptAfterOnboarding } from './hooks/usePWAInstall';
+import { useIsMobile } from './hooks/useIsMobile';
 import { createEmptyDatabase } from './services/seedData';
 import { cn } from './components/ui/primitives';
+import { MobileShell } from './mobile/MobileShell';
+import { MobileDashboard } from './mobile/MobileDashboard';
+import { MobileClasses } from './mobile/MobileClasses';
+import { MobileKbm } from './mobile/MobileKbm';
+import { MobileAssessment } from './mobile/MobileAssessment';
+import { MobileCurriculum } from './mobile/MobileCurriculum';
 
 type EntryScreen = 'landing' | 'privacy' | 'terms' | 'onboarding' | 'app';
 
@@ -66,6 +73,7 @@ function detectInitialScreen(): EntryScreen {
 }
 
 export default function App() {
+  const isMobile = useIsMobile();
   const cloudConfigured = isCloudBackendConfigured();
   const [screen, setScreen] = useState<EntryScreen>(() => detectInitialScreen());
   const [db, setDb] = useState<AppDatabase>(() => loadDatabase());
@@ -503,13 +511,19 @@ export default function App() {
     toasts.length > 0 ? (
       <div
         aria-live="polite"
-        className="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-[calc(100vw-2rem)]"
+        className={cn(
+          'fixed z-[90] flex flex-col gap-1.5',
+          isMobile
+            ? 'top-14 left-3 right-3'
+            : 'bottom-4 right-4 max-w-sm w-[calc(100vw-2rem)]',
+        )}
       >
         {toasts.map((t) => (
           <div
             key={t.id}
             className={cn(
-              'rounded-lg border px-4 py-2.5 text-sm font-medium shadow-md',
+              'rounded-lg border font-medium shadow-md',
+              isMobile ? 'px-3 py-2 text-[12px]' : 'px-4 py-2.5 text-sm',
               t.tone === 'success' && 'border-[#86D9B1] bg-[#D1F2E1] text-[#0E5A36]',
               t.tone === 'error' && 'border-[#EEA4A0] bg-[#FADAD8] text-[#8B1E1E]',
               t.tone === 'info' && 'border-[#93B8EA] bg-[#D5E5FA] text-[#0F2440]',
@@ -573,69 +587,158 @@ export default function App() {
 
   return (
     <>
-      <AppShell
-        activeRoute={route}
-        onNavigate={handleNavigate}
-        settings={db.settings}
-        syncState={syncState}
-        isCloudSession={Boolean(cloudSession)}
-        isAdmin={isAuthorizedAdminSession(cloudSession)}
-        onReturnHome={handleReturnHome}
-      >
-      {route === 'dashboard' ? <DashboardView db={db} onNavigate={handleNavigate} /> : null}
-      {route === 'admin' ? <AdminView cloudSession={cloudSession} notify={notify} /> : null}
-      {route === 'kelas' ? (
-        <ClassesView
-          key={`kelas-${navOptions.tab || 'default'}`}
-          db={db}
-          initialTab={navOptions.tab}
-          onUpdate={handleUpdate}
-          notify={notify}
-        />
-      ) : null}
-      {route === 'perangkat' ? (
-        <CurriculumView
-          key={`perangkat-${navOptions.tab || 'default'}`}
-          db={db}
-          initialTab={navOptions.tab}
-          onUpdate={handleUpdate}
-          notify={notify}
+      {isMobile ? (
+        <MobileShell
+          activeRoute={route}
+          activeTab={navOptions.tab}
           onNavigate={handleNavigate}
-        />
-      ) : null}
-      {route === 'kbm' ? (
-        <KbmView
-          db={db}
-          initialTab={navOptions.tab}
-          initialClassId={navOptions.classId}
-          onUpdate={handleUpdate}
-          notify={notify}
-        />
-      ) : null}
-      {route === 'asesmen' ? (
-        <AssessmentView db={db} onUpdate={handleUpdate} notify={notify} onNavigate={handleNavigate} />
-      ) : null}
-      {route === 'laporan' ? (
-        <ReportsView db={db} onUpdate={handleUpdate} onNavigate={handleNavigate} notify={notify} />
-      ) : null}
-      {route === 'pengaturan' ? (
-        <SettingsView
-          db={db}
-          initialTab={navOptions.tab}
-          cloudStatus={{
-            connected: Boolean(cloudSession),
-            email: cloudSession?.user.email,
-            plan: cloudSession?.subscription.plan,
-            mediaFolderReady: Boolean(cloudSession?.workspace.driveMediaFolderId),
-          }}
-          onUpdate={handleUpdate}
-          onReplaceDb={handleReplaceDb}
-          notify={notify}
-        />
-      ) : null}
-
-      {toastStack}
-      </AppShell>
+          settings={db.settings}
+          syncState={syncState}
+          isCloudSession={Boolean(cloudSession)}
+          isAdmin={isAuthorizedAdminSession(cloudSession)}
+          onReturnHome={handleReturnHome}
+        >
+          {route === 'dashboard' ? (
+            <MobileDashboard db={db} onNavigate={handleNavigate} />
+          ) : null}
+          {route === 'kelas' ? (
+            <MobileClasses
+              key={`mkelas-${navOptions.tab || 'default'}`}
+              db={db}
+              initialTab={navOptions.tab}
+              onUpdate={handleUpdate}
+              notify={notify}
+            />
+          ) : null}
+          {route === 'perangkat' ? (
+            <MobileCurriculum
+              key={`mperangkat-${navOptions.tab || 'default'}`}
+              db={db}
+              initialTab={navOptions.tab}
+              onUpdate={handleUpdate}
+              notify={notify}
+            />
+          ) : null}
+          {route === 'kbm' ? (
+            <MobileKbm
+              key={`mkbm-${navOptions.tab || 'presensi'}-${navOptions.classId || 'default'}`}
+              db={db}
+              initialTab={navOptions.tab}
+              initialClassId={navOptions.classId}
+              onUpdate={handleUpdate}
+              notify={notify}
+            />
+          ) : null}
+          {route === 'asesmen' ? (
+            <MobileAssessment
+              key={`masesmen-${navOptions.tab || 'nilai'}`}
+              db={db}
+              initialTab={navOptions.tab}
+              onUpdate={handleUpdate}
+              notify={notify}
+            />
+          ) : null}
+          {route === 'laporan' ? (
+            <div className="mobile-compact-view">
+              <ReportsView db={db} onUpdate={handleUpdate} onNavigate={handleNavigate} notify={notify} />
+            </div>
+          ) : null}
+          {route === 'pengaturan' ? (
+            <div className="mobile-compact-view">
+              <SettingsView
+                db={db}
+                initialTab={navOptions.tab}
+                cloudStatus={{
+                  connected: Boolean(cloudSession),
+                  email: cloudSession?.user.email,
+                  plan: cloudSession?.subscription.plan,
+                  mediaFolderReady: Boolean(cloudSession?.workspace.driveMediaFolderId),
+                }}
+                onUpdate={handleUpdate}
+                onReplaceDb={handleReplaceDb}
+                notify={notify}
+              />
+            </div>
+          ) : null}
+          {route === 'admin' ? (
+            <div className="mobile-compact-view">
+              <AdminView cloudSession={cloudSession} notify={notify} />
+            </div>
+          ) : null}
+          {toastStack}
+        </MobileShell>
+      ) : (
+        <AppShell
+          activeRoute={route}
+          onNavigate={handleNavigate}
+          settings={db.settings}
+          syncState={syncState}
+          isCloudSession={Boolean(cloudSession)}
+          isAdmin={isAuthorizedAdminSession(cloudSession)}
+          onReturnHome={handleReturnHome}
+        >
+          {route === 'dashboard' ? <DashboardView db={db} onNavigate={handleNavigate} /> : null}
+          {route === 'admin' ? <AdminView cloudSession={cloudSession} notify={notify} /> : null}
+          {route === 'kelas' ? (
+            <ClassesView
+              key={`kelas-${navOptions.tab || 'default'}`}
+              db={db}
+              initialTab={navOptions.tab}
+              onUpdate={handleUpdate}
+              notify={notify}
+            />
+          ) : null}
+          {route === 'perangkat' ? (
+            <CurriculumView
+              key={`perangkat-${navOptions.tab || 'default'}`}
+              db={db}
+              initialTab={navOptions.tab}
+              onUpdate={handleUpdate}
+              notify={notify}
+              onNavigate={handleNavigate}
+            />
+          ) : null}
+          {route === 'kbm' ? (
+            <KbmView
+              key={`kbm-${navOptions.tab || 'presensi'}-${navOptions.classId || 'default'}`}
+              db={db}
+              initialTab={navOptions.tab}
+              initialClassId={navOptions.classId}
+              onUpdate={handleUpdate}
+              notify={notify}
+            />
+          ) : null}
+          {route === 'asesmen' ? (
+            <AssessmentView
+              key={`asesmen-${navOptions.tab || 'nilai'}`}
+              db={db}
+              initialTab={navOptions.tab}
+              onUpdate={handleUpdate}
+              notify={notify}
+              onNavigate={handleNavigate}
+            />
+          ) : null}
+          {route === 'laporan' ? (
+            <ReportsView db={db} onUpdate={handleUpdate} onNavigate={handleNavigate} notify={notify} />
+          ) : null}
+          {route === 'pengaturan' ? (
+            <SettingsView
+              db={db}
+              initialTab={navOptions.tab}
+              cloudStatus={{
+                connected: Boolean(cloudSession),
+                email: cloudSession?.user.email,
+                plan: cloudSession?.subscription.plan,
+                mediaFolderReady: Boolean(cloudSession?.workspace.driveMediaFolderId),
+              }}
+              onUpdate={handleUpdate}
+              onReplaceDb={handleReplaceDb}
+              notify={notify}
+            />
+          ) : null}
+          {toastStack}
+        </AppShell>
+      )}
       {isAccountExpired && cloudSession ? (
         <ExpiredAccountModal
           session={cloudSession}
