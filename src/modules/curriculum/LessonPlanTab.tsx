@@ -1207,7 +1207,7 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
             return (
               <div
                 key={plan.id}
-                className="flex flex-col justify-between gap-4 rounded-2xl border border-[#DCE6F3] bg-white p-5 shadow-[0_2px_10px_rgba(15,41,74,0.04)] transition-all hover:border-[#BBD4F7] hover:shadow-[0_6px_18px_rgba(15,41,74,0.07)]"
+                className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/80 md:border-[#DCE6F3] bg-white p-4 md:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_10px_rgba(15,41,74,0.04)] transition-all hover:border-slate-300 md:hover:border-[#BBD4F7] md:hover:shadow-[0_6px_18px_rgba(15,41,74,0.07)]"
               >
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-3">
@@ -1220,7 +1220,7 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
                       >
                         {st}
                       </span>
-                      <span className="inline-flex items-center rounded-full border border-[#E2E8F0] bg-[#F1F5F9] px-2.5 py-0.5 text-[11px] font-semibold text-[#475569]">
+                      <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 md:border-[#E2E8F0] md:bg-[#F1F5F9] px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 md:text-[#475569]">
                         {plan.type === 'kokurikuler' ? 'Kokurikuler' : 'Intrakurikuler'}
                       </span>
                       {tp ? (
@@ -1267,23 +1267,23 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
                     />
                   </div>
                   <div>
-                    <h3 className="text-sm sm:text-[15px] font-bold leading-snug text-[#0F2440]">
+                    <h3 className="text-base md:text-[15px] font-bold leading-snug text-slate-900 md:text-[#0F2440]">
                       {plan.judul}
                     </h3>
-                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#4F6A8C]">
+                    <p className="mt-1.5 line-clamp-3 md:line-clamp-2 text-sm md:text-xs leading-relaxed text-slate-600 md:text-[#4F6A8C]">
                       {plan.tujuan || '-'}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EDF2F8] pt-3">
-                  <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-[#4F6A8C]">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 md:border-[#EDF2F8] pt-3">
+                  <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-500 md:text-[#4F6A8C]">
                     <span className="inline-flex items-center gap-1">
-                      <GraduationCap className="h-3.5 w-3.5 text-[#2563EB]" />
+                      <GraduationCap className="h-3.5 w-3.5 text-slate-500 md:text-[#2563EB]" />
                       Kelas {cls?.nama || '-'}
                     </span>
-                    <span className="inline-flex items-center gap-1 tabular-nums font-semibold text-[#0F2440]">
-                      <Clock3 className="h-3.5 w-3.5 text-[#D97706]" />
+                    <span className="inline-flex items-center gap-1 tabular-nums font-semibold text-slate-900 md:text-[#0F2440]">
+                      <Clock3 className="h-3.5 w-3.5 text-slate-400 md:text-[#D97706]" />
                       {plan.durasiJP} JP
                     </span>
                     {plan.learningModel ? (
@@ -1292,27 +1292,29 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
                       </span>
                     ) : null}
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
                     <button
                       type="button"
                       title="Ekspor Word"
                       onClick={() => exportLessonPlanDocx(plan, cls, tp, db.settings, includeCover)}
-                      className="rounded-lg border border-[#CBD8EA] bg-white p-1.5 text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF]"
+                      className="inline-flex min-h-[40px] min-w-[40px] md:min-h-0 md:min-w-0 items-center justify-center gap-1.5 rounded-xl md:rounded-lg border border-slate-200 md:border-[#CBD8EA] bg-white px-2.5 md:p-1.5 text-xs font-semibold text-slate-700 md:text-[#1D4ED8] transition-colors hover:bg-slate-50 md:hover:bg-[#EFF6FF]"
                     >
-                      <FileDown className="h-3.5 w-3.5" />
+                      <FileDown className="h-4 w-4 md:h-3.5 md:w-3.5" />
+                      <span className="md:hidden">Word</span>
                     </button>
                     <button
                       type="button"
                       title="Cetak PDF"
                       onClick={() => exportLessonPlanPdf(plan, cls, tp, db.settings, includeCover)}
-                      className="rounded-lg border border-[#F5C2C0] bg-[#FEF2F2] p-1.5 text-[#B91C1C] transition-colors hover:bg-[#FEE2E2]"
+                      className="inline-flex min-h-[40px] min-w-[40px] md:min-h-0 md:min-w-0 items-center justify-center gap-1.5 rounded-xl md:rounded-lg border border-slate-200 md:border-[#F5C2C0] bg-white md:bg-[#FEF2F2] px-2.5 md:p-1.5 text-xs font-semibold text-rose-700 md:text-[#B91C1C] transition-colors hover:bg-rose-50 md:hover:bg-[#FEE2E2]"
                     >
-                      <Printer className="h-3.5 w-3.5" />
+                      <Printer className="h-4 w-4 md:h-3.5 md:w-3.5" />
+                      <span className="md:hidden">PDF</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => openEditor(plan)}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#EFF6FF] px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] transition-colors hover:bg-[#DBEAFE]"
+                      className="inline-flex flex-1 sm:flex-none min-h-[40px] md:min-h-0 items-center justify-center gap-1.5 rounded-xl bg-slate-900 md:bg-[#EFF6FF] px-3.5 md:px-3 py-1.5 text-xs font-semibold text-white md:text-[#1D4ED8] transition-colors hover:bg-slate-800 md:hover:bg-[#DBEAFE]"
                     >
                       Buka Editor
                     </button>
