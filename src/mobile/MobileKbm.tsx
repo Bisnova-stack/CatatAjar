@@ -40,6 +40,8 @@ import {
   mBtnPrimaryCls,
   mBtnSecondaryCls,
   mCardCls,
+  mIconBtnCls,
+  mIconDangerBtnCls,
   mInputCls,
   mLabelCls,
   mSelectCls,
@@ -50,6 +52,8 @@ interface MobileKbmProps {
   db: AppDatabase;
   initialTab?: string;
   initialClassId?: string;
+  onSelectClass?: (classId: string) => void;
+  onTabChange?: (tab: string) => void;
   onUpdate: (updater: (prev: AppDatabase) => AppDatabase) => void;
   notify: (title: string, tone?: ToastMessage['tone']) => void;
 }
@@ -65,6 +69,8 @@ export const MobileKbm: React.FC<MobileKbmProps> = ({
   db,
   initialTab,
   initialClassId,
+  onSelectClass,
+  onTabChange,
   onUpdate,
   notify,
 }) => {
@@ -82,6 +88,7 @@ export const MobileKbm: React.FC<MobileKbmProps> = ({
   const [catatan, setCatatan] = useState<string>('');
   const [entries, setEntries] = useState<Record<string, AttendanceStatus>>({});
   const [filterOpen, setFilterOpen] = useState(false);
+  const [confirmUnmarkedOpen, setConfirmUnmarkedOpen] = useState(false);
 
   // Journal form state
   const [editingJournalId, setEditingJournalId] = useState<string | null>(null);
@@ -98,6 +105,30 @@ export const MobileKbm: React.FC<MobileKbmProps> = ({
   const [aiBusy, setAiBusy] = useState(false);
   const [deleteJournalId, setDeleteJournalId] = useState<string | null>(null);
   const photoRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (initialTab === 'jurnal' || initialTab === 'presensi') {
+      setTab(initialTab);
+      if (initialTab === 'jurnal') setJournalMode('riwayat');
+    }
+  }, [initialTab]);
+
+  useEffect(() => {
+    if (initialClassId && db.classes.some((c) => c.id === initialClassId)) {
+      setClassId(initialClassId);
+    }
+  }, [initialClassId, db.classes]);
+
+  const handleTabChange = (next: 'presensi' | 'jurnal') => {
+    setTab(next);
+    if (next === 'jurnal') setJournalMode('riwayat');
+    onTabChange?.(next);
+  };
+
+  const handleClassChange = (nextId: string) => {
+    setClassId(nextId);
+    onSelectClass?.(nextId);
+  };
 
   const activeClassId =
     db.classes.some((c) => c.id === classId) ? classId : db.classes[0]?.id || '';
@@ -178,7 +209,12 @@ export const MobileKbm: React.FC<MobileKbmProps> = ({
     notify('Semua siswa ditandai Hadir.', 'info');
   };
 
-  const saveAttendance = () => {
+  const unmarkedCount = useMemo(
+    () => students.filter((s) => !entries[s.id]).length,
+    [students, entries],
+  );
+
+  const commitSaveAttendance = () => {
     if (!activeClassId) return;
     const filled: Record<string, AttendanceStatus> = { ...entries };
     students.forEach((s) => {
@@ -203,7 +239,17 @@ export const MobileKbm: React.FC<MobileKbmProps> = ({
         : [...prev.attendance, payload],
     }));
     setEntries(filled);
+    setConfirmUnmarkedOpen(false);
     notify('Presensi berhasil disimpan.', 'success');
+  };
+
+  const saveAttendance = () => {
+    if (!activeClassId) return;
+    if (unmarkedCount > 0) {
+      setConfirmUnmarkedOpen(true);
+      return;
+    }
+    commitSaveAttendance();
   };
 
   const openNewJournal = () => {
@@ -336,14 +382,11 @@ export const MobileKbm: React.FC<MobileKbmProps> = ({
   }
 
   return (
-    <div className={cn('space-y-2.5', tab === 'presensi' && 'pb-14')}>
+    <div className={cn('space-y-2.5', tab === 'presensi' && 'pb-24')}>
       {/* Segmented Switch */}
       <MobileSegmented
         active={tab}
-        onChange={(next) => {
-          setTab(next);
-          if (next === 'jurnal') setJournalMode('riwayat');
-        }}
+        onChange={handleTabChange}
         items={[
           { id: 'presensi', label: 'Presensi' },
           { id: 'jurnal', label: 'Jurnal', count: classJournals.length },
@@ -354,9 +397,9 @@ export const MobileKbm: React.FC<MobileKbmProps> = ({
       <MobileFilterTrigger
         label={`${activeClass?.nama || 'Kelas'} · ${tanggal.slice(5)} · P${pertemuanKe}`}
         onClick={() => setFilterOpen(true)}
-        icon={<SlidersHorizontal className="h-3.5 w-3.5 text-slate-400 shrink-0" />}
+        icon={<SlidersHorizontal className="h-4 w-4 text-[#1D4ED8] shrink-0" />}
         rightSlot={
-          <span className="text-[11px] font-medium text-slate-500 shrink-0">Ubah</span>
+          <span className="text-[11.5px] font-semibold text-[#1D4ED8] shrink-0">Ubah</span>
         }
       />
 
@@ -371,45 +414,52 @@ export const MobileKbm: React.FC<MobileKbmProps> = ({
           <>
             {/* Compact Status Summary + Mark All */}
             <div className="flex items-center justify-between gap-2 px-0.5">
-              <p className="text-[11px] font-medium text-slate-600 tabular-nums">
-                <span className="text-emerald-700">H {counts.H}</span> ·{' '}
-                <span className="text-sky-700">S {counts.S}</span> ·{' '}
-                <span className="text-amber-700">I {counts.I}</span> ·{' '}
-                <span className="text-red-700">A {counts.A}</span>
-              </p>
+              <div className="min-w-0">
+                <p className="text-[11.5px] font-semibold text-[#334E6F] tabular-nums">
+                  <span className="text-[#0E5A36]">H {counts.H}</span> ·{' '}
+                  <span className="text-[#1D4ED8]">S {counts.S}</span> ·{' '}
+                  <span className="text-[#8A4B08]">I {counts.I}</span> ·{' '}
+                  <span className="text-[#8B1E1E]">A {counts.A}</span>
+                </p>
+                {unmarkedCount > 0 ? (
+                  <p className="text-[10.5px] font-medium text-[#8A4B08]">
+                    {unmarkedCount} siswa belum dipilih statusnya
+                  </p>
+                ) : null}
+              </div>
               <button
                 type="button"
                 onClick={markAllPresent}
-                className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-700 active:bg-slate-50 shrink-0"
+                className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-[#B2C8E4] bg-[#F2F6FC] px-2.5 text-[11.5px] font-semibold text-[#0F294A] active:bg-[#DCE7F5] shrink-0"
               >
-                <CheckCheck className="h-3 w-3 text-emerald-600" />
+                <CheckCheck className="h-3.5 w-3.5 text-[#0E8A55]" />
                 <span>Hadir Semua</span>
               </button>
             </div>
 
             {/* Vertical Compact Student Attendance List */}
-            <div className={cn(mCardCls, 'overflow-hidden divide-y divide-slate-100')}>
+            <div className={cn(mCardCls, 'overflow-hidden divide-y divide-[#DCE7F5]')}>
               {students.map((st, idx) => {
                 const current = entries[st.id];
                 const pct = computeAttendancePercentage(classAttendance, st.id);
                 return (
                   <div
                     key={st.id}
-                    className="flex items-center justify-between gap-2 px-2.5 py-2"
+                    className="flex flex-col gap-2 px-3 py-2.5"
                   >
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[12.5px] font-medium text-slate-900 truncate">
-                        <span className="mr-1 text-[10.5px] text-slate-400 tabular-nums">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p className="text-[13px] font-semibold text-[#0F2440] truncate">
+                        <span className="mr-1.5 text-[11px] text-[#6C88AA] tabular-nums">
                           {idx + 1}.
                         </span>
                         {st.nama}
                       </p>
-                      <p className="text-[10px] text-slate-400 tabular-nums pl-4">
+                      <span className="text-[10.5px] text-[#5A7496] tabular-nums shrink-0">
                         {st.jenisKelamin}
                         {pct !== null ? ` · Hadir ${pct}%` : ''}
-                      </p>
+                      </span>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div className="grid grid-cols-4 gap-1.5">
                       {STATUS_OPTS.map((opt) => {
                         const isActive = current === opt.code;
                         return (
@@ -417,12 +467,13 @@ export const MobileKbm: React.FC<MobileKbmProps> = ({
                             key={opt.code}
                             type="button"
                             onClick={() => setStatus(st.id, opt.code)}
+                            aria-pressed={isActive}
                             aria-label={`${st.nama} ${opt.code}`}
                             className={cn(
-                              'flex h-8 min-w-[32px] items-center justify-center rounded-md border text-[11px] font-semibold transition-colors active:scale-95',
+                              'flex h-9.5 items-center justify-center rounded-lg border text-[12px] font-bold transition-colors active:scale-95',
                               isActive
                                 ? opt.activeCls
-                                : 'border-slate-200 bg-slate-50/70 text-slate-500',
+                                : 'border-[#BFD2EA] bg-[#EBF2FB] text-[#334E6F]',
                             )}
                           >
                             {opt.code}
@@ -436,7 +487,7 @@ export const MobileKbm: React.FC<MobileKbmProps> = ({
             </div>
 
             {/* Compact Notes */}
-            <div className={cn(mCardCls, 'p-2.5')}>
+            <div className={cn(mCardCls, 'p-3')}>
               <label className={mLabelCls}>Catatan Pertemuan (opsional)</label>
               <input
                 className={mInputCls}
@@ -446,15 +497,19 @@ export const MobileKbm: React.FC<MobileKbmProps> = ({
               />
             </div>
 
-            {/* Slim Sticky Save Bar right above 56px Bottom Nav */}
-            <div className="fixed bottom-[calc(56px+env(safe-area-inset-bottom))] left-0 right-0 z-30 border-t border-slate-200/80 bg-white/95 px-3 py-2 backdrop-blur-md">
+            {/* Sticky Save Bar right above 60px Bottom Nav */}
+            <div className="fixed bottom-[calc(61px+max(0.5rem,env(safe-area-inset-bottom)))] left-0 right-0 z-30 border-t border-[#BFD2EA] bg-[#F2F6FC]/95 px-3 py-2.5 backdrop-blur-md">
               <button
                 type="button"
                 onClick={saveAttendance}
-                className={cn(mBtnPrimaryCls, 'h-9 w-full text-[12.5px]')}
+                className={cn(mBtnPrimaryCls, 'h-10 w-full text-[13px]')}
               >
-                <Save className="h-3.5 w-3.5" />
-                <span>Simpan Presensi ({students.length} siswa)</span>
+                <Save className="h-4 w-4" />
+                <span>
+                  {unmarkedCount > 0
+                    ? `Simpan Presensi (${students.length - unmarkedCount}/${students.length} terisi)`
+                    : `Simpan Presensi (${students.length} siswa)`}
+                </span>
               </button>
             </div>
           </>
@@ -535,15 +590,15 @@ export const MobileKbm: React.FC<MobileKbmProps> = ({
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-[11px] font-medium text-slate-600">Materi Ringkas</label>
+                  <label className="text-[11.5px] font-semibold text-[#334E6F]">Materi Ringkas</label>
                   <button
                     type="button"
                     onClick={() => void handleAiDraftJournal()}
                     disabled={aiBusy}
-                    className="inline-flex items-center gap-1 text-[10.5px] font-medium text-sky-700 disabled:opacity-50"
+                    className="inline-flex h-9 items-center gap-1 rounded-md px-2.5 text-[11.5px] font-semibold text-[#1D4ED8] active:bg-[#D5E5FA] disabled:opacity-50"
                   >
-                    <Sparkles className="h-3 w-3" />
-                    <span>{aiBusy ? 'Menyusun...' : 'Rapikan AI'}</span>
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>{aiBusy ? 'Menyusun...' : 'Asisten AI'}</span>
                   </button>
                 </div>
                 <input
@@ -614,7 +669,7 @@ export const MobileKbm: React.FC<MobileKbmProps> = ({
                 <img
                   src={jForm.fotoDataUrl}
                   alt="Foto bukti mengajar"
-                  className="h-32 w-full rounded-lg object-cover border border-slate-200"
+                  className="h-32 w-full rounded-lg object-cover border border-[#BFD2EA]"
                 />
               ) : null}
 
@@ -653,12 +708,12 @@ export const MobileKbm: React.FC<MobileKbmProps> = ({
                   <div key={j.id} className={cn(mCardCls, 'p-3')}>
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-[10.5px] text-slate-500 tabular-nums">
+                        <p className="text-[11px] text-[#4F6A8C] tabular-nums">
                           {formatTanggalID(j.tanggal)} · Jam {j.jamKe} ·{' '}
                           {j.keterlaksanaan || 'Tuntas'}
                           {obj ? ` · ${obj.kode}` : ''}
                         </p>
-                        <h3 className="mt-0.5 text-[12.5px] font-semibold text-slate-900">
+                        <h3 className="mt-0.5 text-[13px] font-bold text-[#0F2440]">
                           {j.materiRingkas}
                         </h3>
                       </div>
@@ -667,27 +722,27 @@ export const MobileKbm: React.FC<MobileKbmProps> = ({
                           type="button"
                           onClick={() => openEditJournal(j)}
                           aria-label="Edit jurnal"
-                          className="flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100"
+                          className={mIconBtnCls}
                         >
-                          <Edit3 className="h-3.5 w-3.5" />
+                          <Edit3 className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
                           onClick={() => setDeleteJournalId(j.id)}
                           aria-label="Hapus jurnal"
-                          className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-red-50 hover:text-red-600"
+                          className={mIconDangerBtnCls}
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
                     </div>
                     {j.kegiatan ? (
-                      <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-600">
+                      <p className="mt-1.5 text-[12px] leading-relaxed text-[#334E6F]">
                         {j.kegiatan}
                       </p>
                     ) : null}
                     {j.attendanceSummary ? (
-                      <p className="mt-1.5 text-[10.5px] text-slate-400 tabular-nums">
+                      <p className="mt-1.5 text-[11px] font-medium text-[#5A7496] tabular-nums">
                         H {j.attendanceSummary.H} · S {j.attendanceSummary.S} · I{' '}
                         {j.attendanceSummary.I} · A {j.attendanceSummary.A}
                       </p>
@@ -696,7 +751,7 @@ export const MobileKbm: React.FC<MobileKbmProps> = ({
                       <img
                         src={j.fotoDataUrl}
                         alt={j.materiRingkas}
-                        className="mt-2 h-28 w-full rounded-lg object-cover border border-slate-200"
+                        className="mt-2 h-28 w-full rounded-lg object-cover border border-[#BFD2EA]"
                       />
                     ) : null}
                   </div>
@@ -719,7 +774,7 @@ export const MobileKbm: React.FC<MobileKbmProps> = ({
             <select
               className={mSelectCls}
               value={activeClassId}
-              onChange={(e) => setClassId(e.target.value)}
+              onChange={(e) => handleClassChange(e.target.value)}
             >
               {db.classes.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -752,8 +807,8 @@ export const MobileKbm: React.FC<MobileKbmProps> = ({
           </div>
 
           {activeClass ? (
-            <div className="border-t border-slate-100 pt-3">
-              <p className="mb-2 text-[11px] font-medium text-slate-500">Ekspor Rekap Kelas</p>
+            <div className="border-t border-[#DCE7F5] pt-3">
+              <p className="mb-2 text-[11px] font-medium text-[#4F6A8C]">Ekspor Rekap Kelas</p>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -794,6 +849,17 @@ export const MobileKbm: React.FC<MobileKbmProps> = ({
           ) : null}
         </div>
       </MobileSheet>
+
+      <MobileConfirm
+        open={confirmUnmarkedOpen}
+        tone="primary"
+        title="Sebagian siswa belum diabsen"
+        message={`${unmarkedCount} siswa belum dipilih status kehadirannya. Tandai otomatis sebagai Hadir (H) lalu simpan presensi?`}
+        confirmLabel="Tandai Hadir & Simpan"
+        cancelLabel="Periksa Lagi"
+        onConfirm={commitSaveAttendance}
+        onCancel={() => setConfirmUnmarkedOpen(false)}
+      />
 
       <MobileConfirm
         open={Boolean(deleteJournalId)}

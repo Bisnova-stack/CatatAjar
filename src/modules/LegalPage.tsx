@@ -16,7 +16,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({ kind, onBack, onSwitch }) 
   const lastUpdated = '29 Desember 2026';
 
   return (
-    <div className="min-h-screen bg-[#E6EEF8] text-[#0F2440]">
+    <div className="min-h-screen bg-[#CFDCEF] text-[#0F2440]">
       <header className="sticky top-0 z-30 border-b border-[#B2C8E4] bg-[#D6E4F7]/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between gap-4 px-4 sm:px-6">
           <button

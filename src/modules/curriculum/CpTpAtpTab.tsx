@@ -310,7 +310,7 @@ export const CpTpAtpTab: React.FC<CpTpAtpTabProps> = ({
   // --- AI Derivation for Specific CP Card ---
   const openAiForCp = (cp: CurriculumElement) => {
     if (!db.settings.ai.apiKey.trim()) {
-      notify('API key AI belum diatur. Silakan atur di Pengaturan → AI (BYOK).', 'error');
+      notify('API key belum diatur. Silakan atur di Pengaturan → Asisten AI.', 'error');
       onNavigate('pengaturan', { tab: 'ai' });
       return;
     }

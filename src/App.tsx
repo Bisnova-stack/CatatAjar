@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import { AppDatabase, NavRoute, ToastMessage } from './types/app';
 import { SyncState, loadDatabase, saveDatabaseLocal } from './services/storageService';
 import {
@@ -34,7 +35,7 @@ import { AdminView } from './modules/AdminView';
 import { OpeningSplash, SplashStatusKind } from './components/OpeningSplash';
 import { resetDashboardGuideForUser } from './components/GettingStartedGuide';
 import { ExpiredAccountModal } from './components/ExpiredAccountModal';
-import { queuePWAPromptAfterOnboarding } from './hooks/usePWAInstall';
+import { queuePWAPromptAfterOnboarding, useOnlineStatus } from './hooks/usePWAInstall';
 import { useIsMobile } from './hooks/useIsMobile';
 import { createEmptyDatabase } from './services/seedData';
 import { cn } from './components/ui/primitives';
@@ -48,6 +49,7 @@ import { MobileCurriculum } from './mobile/MobileCurriculum';
 type EntryScreen = 'landing' | 'privacy' | 'terms' | 'onboarding' | 'app';
 
 const ENTRY_MODE_KEY = 'catatajar_entry_mode_v1';
+const ACTIVE_CLASS_KEY = 'catatajar_active_class_v1';
 
 function isDirectLegalRoute(): boolean {
   const page = new URLSearchParams(window.location.search).get('page');
@@ -74,11 +76,19 @@ function detectInitialScreen(): EntryScreen {
 
 export default function App() {
   const isMobile = useIsMobile();
+  const isOnline = useOnlineStatus();
   const cloudConfigured = isCloudBackendConfigured();
   const [screen, setScreen] = useState<EntryScreen>(() => detectInitialScreen());
   const [db, setDb] = useState<AppDatabase>(() => loadDatabase());
   const [route, setRoute] = useState<NavRoute>('dashboard');
   const [navOptions, setNavOptions] = useState<{ tab?: string; classId?: string }>({});
+  const [sharedClassId, setSharedClassId] = useState<string>(() => {
+    try {
+      return window.localStorage.getItem(ACTIVE_CLASS_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
   const [syncState, setSyncState] = useState<SyncState>('saved_local');
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [authError, setAuthError] = useState<string | null>(() => {
@@ -109,10 +119,21 @@ export default function App() {
 
   const notify = useCallback((title: string, tone: ToastMessage['tone'] = 'info') => {
     const id = uid('toast');
+    const duration = tone === 'error' ? 6000 : 3800;
     setToasts((prev) => [...prev.slice(-2), { id, title, tone }]);
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3600);
+    }, duration);
+  }, []);
+
+  const handleSelectClass = useCallback((classId: string) => {
+    setSharedClassId(classId);
+    try {
+      if (classId) window.localStorage.setItem(ACTIVE_CLASS_KEY, classId);
+      else window.localStorage.removeItem(ACTIVE_CLASS_KEY);
+    } catch {
+      // Abaikan error storage
+    }
   }, []);
 
   const persistDb = useCallback(
@@ -395,11 +416,17 @@ export default function App() {
     [persistDb],
   );
 
-  const handleNavigate = useCallback((nextRoute: NavRoute, options?: { tab?: string; classId?: string }) => {
-    setRoute(nextRoute);
-    setNavOptions(options || {});
-    window.scrollTo({ top: 0 });
-  }, []);
+  const handleNavigate = useCallback(
+    (nextRoute: NavRoute, options?: { tab?: string; classId?: string }) => {
+      if (options?.classId) {
+        handleSelectClass(options.classId);
+      }
+      setRoute(nextRoute);
+      setNavOptions(options || {});
+      window.scrollTo({ top: 0 });
+    },
+    [handleSelectClass],
+  );
 
   const handleOpenLegal = useCallback((kind: LegalDocKind) => {
     setScreen(kind);
@@ -514,22 +541,33 @@ export default function App() {
         className={cn(
           'fixed z-[90] flex flex-col gap-1.5',
           isMobile
-            ? 'top-14 left-3 right-3'
+            ? isOnline
+              ? 'top-[calc(54px+env(safe-area-inset-top))] left-3 right-3'
+              : 'top-[calc(94px+env(safe-area-inset-top))] left-3 right-3'
             : 'bottom-4 right-4 max-w-sm w-[calc(100vw-2rem)]',
         )}
       >
         {toasts.map((t) => (
           <div
             key={t.id}
+            role={t.tone === 'error' ? 'alert' : 'status'}
             className={cn(
-              'rounded-lg border font-medium shadow-md',
-              isMobile ? 'px-3 py-2 text-[12px]' : 'px-4 py-2.5 text-sm',
+              'flex items-start justify-between gap-2 rounded-lg border font-medium shadow-md',
+              isMobile ? 'px-3 py-2 text-[12px]' : 'px-3.5 py-2.5 text-sm',
               t.tone === 'success' && 'border-[#86D9B1] bg-[#D1F2E1] text-[#0E5A36]',
               t.tone === 'error' && 'border-[#EEA4A0] bg-[#FADAD8] text-[#8B1E1E]',
               t.tone === 'info' && 'border-[#93B8EA] bg-[#D5E5FA] text-[#0F2440]',
             )}
           >
-            {t.title}
+            <span className="min-w-0 leading-snug">{t.title}</span>
+            <button
+              type="button"
+              onClick={() => setToasts((prev) => prev.filter((item) => item.id !== t.id))}
+              aria-label="Tutup notifikasi"
+              className="shrink-0 rounded p-0.5 opacity-70 hover:opacity-100 hover:bg-black/5"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
           </div>
         ))}
       </div>
@@ -603,44 +641,58 @@ export default function App() {
           ) : null}
           {route === 'kelas' ? (
             <MobileClasses
-              key={`mkelas-${navOptions.tab || 'default'}`}
               db={db}
               initialTab={navOptions.tab}
+              activeClassId={sharedClassId}
+              onSelectClass={handleSelectClass}
+              onTabChange={(nextTab) => setNavOptions((prev) => ({ ...prev, tab: nextTab }))}
               onUpdate={handleUpdate}
               notify={notify}
             />
           ) : null}
           {route === 'perangkat' ? (
             <MobileCurriculum
-              key={`mperangkat-${navOptions.tab || 'default'}`}
               db={db}
               initialTab={navOptions.tab}
+              activeClassId={sharedClassId}
+              onSelectClass={handleSelectClass}
+              onTabChange={(nextTab) => setNavOptions((prev) => ({ ...prev, tab: nextTab }))}
               onUpdate={handleUpdate}
               notify={notify}
             />
           ) : null}
           {route === 'kbm' ? (
             <MobileKbm
-              key={`mkbm-${navOptions.tab || 'presensi'}-${navOptions.classId || 'default'}`}
               db={db}
               initialTab={navOptions.tab}
-              initialClassId={navOptions.classId}
+              initialClassId={navOptions.classId || sharedClassId}
+              onSelectClass={handleSelectClass}
+              onTabChange={(nextTab) => setNavOptions((prev) => ({ ...prev, tab: nextTab }))}
               onUpdate={handleUpdate}
               notify={notify}
             />
           ) : null}
           {route === 'asesmen' ? (
             <MobileAssessment
-              key={`masesmen-${navOptions.tab || 'nilai'}`}
               db={db}
               initialTab={navOptions.tab}
+              initialClassId={navOptions.classId || sharedClassId}
+              onSelectClass={handleSelectClass}
+              onTabChange={(nextTab) => setNavOptions((prev) => ({ ...prev, tab: nextTab }))}
               onUpdate={handleUpdate}
               notify={notify}
             />
           ) : null}
           {route === 'laporan' ? (
             <div className="mobile-compact-view">
-              <ReportsView db={db} onUpdate={handleUpdate} onNavigate={handleNavigate} notify={notify} />
+              <ReportsView
+                db={db}
+                initialClassId={navOptions.classId}
+                onSelectClass={handleSelectClass}
+                onUpdate={handleUpdate}
+                onNavigate={handleNavigate}
+                notify={notify}
+              />
             </div>
           ) : null}
           {route === 'pengaturan' ? (
@@ -684,6 +736,8 @@ export default function App() {
               key={`kelas-${navOptions.tab || 'default'}`}
               db={db}
               initialTab={navOptions.tab}
+              activeClassId={sharedClassId}
+              onSelectClass={handleSelectClass}
               onUpdate={handleUpdate}
               notify={notify}
             />
@@ -703,7 +757,8 @@ export default function App() {
               key={`kbm-${navOptions.tab || 'presensi'}-${navOptions.classId || 'default'}`}
               db={db}
               initialTab={navOptions.tab}
-              initialClassId={navOptions.classId}
+              initialClassId={navOptions.classId || sharedClassId}
+              onSelectClass={handleSelectClass}
               onUpdate={handleUpdate}
               notify={notify}
             />
@@ -713,13 +768,22 @@ export default function App() {
               key={`asesmen-${navOptions.tab || 'nilai'}`}
               db={db}
               initialTab={navOptions.tab}
+              initialClassId={navOptions.classId || sharedClassId}
+              onSelectClass={handleSelectClass}
               onUpdate={handleUpdate}
               notify={notify}
               onNavigate={handleNavigate}
             />
           ) : null}
           {route === 'laporan' ? (
-            <ReportsView db={db} onUpdate={handleUpdate} onNavigate={handleNavigate} notify={notify} />
+            <ReportsView
+              db={db}
+              initialClassId={navOptions.classId}
+              onSelectClass={handleSelectClass}
+              onUpdate={handleUpdate}
+              onNavigate={handleNavigate}
+              notify={notify}
+            />
           ) : null}
           {route === 'pengaturan' ? (
             <SettingsView

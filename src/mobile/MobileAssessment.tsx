@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
@@ -48,6 +48,8 @@ import {
   mBtnPrimaryCls,
   mBtnSecondaryCls,
   mCardCls,
+  mIconBtnCls,
+  mIconDangerBtnCls,
   mInputCls,
   mLabelCls,
   mSelectCls,
@@ -57,6 +59,9 @@ import {
 interface MobileAssessmentProps {
   db: AppDatabase;
   initialTab?: string;
+  initialClassId?: string;
+  onSelectClass?: (classId: string) => void;
+  onTabChange?: (tab: string) => void;
   onUpdate: (updater: (prev: AppDatabase) => AppDatabase) => void;
   notify: (title: string, tone?: ToastMessage['tone']) => void;
 }
@@ -70,18 +75,46 @@ type MetricSelection =
 export const MobileAssessment: React.FC<MobileAssessmentProps> = ({
   db,
   initialTab,
+  initialClassId,
+  onSelectClass,
+  onTabChange,
   onUpdate,
   notify,
 }) => {
   const isMerdeka =
     db.settings.curriculumPreset === 'merdeka' || db.settings.curriculumPreset === 'kemenag';
 
-  const [tab, setTab] = useState<AssessmentTab>(
-    initialTab === 'soal' || initialTab === 'rapor' ? initialTab : 'nilai',
+  const resolveTab = (t?: string): AssessmentTab =>
+    t === 'soal' || t === 'rapor' ? t : 'nilai';
+
+  const [tab, setTab] = useState<AssessmentTab>(() => resolveTab(initialTab));
+  const [classId, setClassId] = useState<string>(
+    initialClassId && db.classes.some((c) => c.id === initialClassId)
+      ? initialClassId
+      : db.classes[0]?.id || '',
   );
-  const [classId, setClassId] = useState<string>(db.classes[0]?.id || '');
   const [search, setSearch] = useState('');
   const [filterOpen, setFilterOpen] = useState(false);
+
+  useEffect(() => {
+    if (initialTab) setTab(resolveTab(initialTab));
+  }, [initialTab]);
+
+  useEffect(() => {
+    if (initialClassId && db.classes.some((c) => c.id === initialClassId)) {
+      setClassId(initialClassId);
+    }
+  }, [initialClassId, db.classes]);
+
+  const handleTabChange = (next: AssessmentTab) => {
+    setTab(next);
+    onTabChange?.(next);
+  };
+
+  const handleClassChange = (nextId: string) => {
+    setClassId(nextId);
+    onSelectClass?.(nextId);
+  };
 
   // Single-metric selector for vertical score input
   const [metricKey, setMetricKey] = useState<string>('');
@@ -480,7 +513,7 @@ export const MobileAssessment: React.FC<MobileAssessmentProps> = ({
     <div className="space-y-2.5">
       <MobileSegmented
         active={tab}
-        onChange={setTab}
+        onChange={handleTabChange}
         items={[
           { id: 'nilai', label: 'Nilai' },
           { id: 'soal', label: 'Bank Soal', count: classQuestions.length },
@@ -491,9 +524,9 @@ export const MobileAssessment: React.FC<MobileAssessmentProps> = ({
       <MobileFilterTrigger
         label={activeClass ? `${activeClass.nama} · ${activeClass.mapel}` : 'Pilih kelas'}
         onClick={() => setFilterOpen(true)}
-        icon={<SlidersHorizontal className="h-3.5 w-3.5 text-slate-400 shrink-0" />}
+        icon={<SlidersHorizontal className="h-4 w-4 text-[#1D4ED8] shrink-0" />}
         rightSlot={
-          <span className="text-[10.5px] font-medium text-slate-500 tabular-nums shrink-0">
+          <span className="text-[11px] font-semibold text-[#4F6A8C] tabular-nums shrink-0">
             {db.settings.labels.ketuntasan} {kktp}
           </span>
         }
@@ -504,30 +537,30 @@ export const MobileAssessment: React.FC<MobileAssessmentProps> = ({
         <div className="space-y-2">
           {/* Compact Stats Strip */}
           <div className="grid grid-cols-4 gap-1.5">
-            <div className={cn(mCardCls, 'px-2 py-1.5 text-center')}>
-              <p className="text-[9.5px] text-slate-400">Siswa</p>
-              <p className="text-[13px] font-semibold text-slate-900 tabular-nums">{stats.total}</p>
+            <div className={cn(mCardCls, 'px-2 py-2 text-center')}>
+              <p className="text-[11px] font-semibold text-[#4F6A8C]">Siswa</p>
+              <p className="text-[14px] font-bold text-[#0F2440] tabular-nums">{stats.total}</p>
             </div>
-            <div className={cn(mCardCls, 'px-2 py-1.5 text-center')}>
-              <p className="text-[9.5px] text-slate-400">Dinilai</p>
-              <p className="text-[13px] font-semibold text-slate-900 tabular-nums">{stats.scored}</p>
+            <div className={cn(mCardCls, 'px-2 py-2 text-center')}>
+              <p className="text-[11px] font-semibold text-[#4F6A8C]">Dinilai</p>
+              <p className="text-[14px] font-bold text-[#0F2440] tabular-nums">{stats.scored}</p>
             </div>
-            <div className={cn(mCardCls, 'px-2 py-1.5 text-center')}>
-              <p className="text-[9.5px] text-slate-400">Rata2</p>
-              <p className="text-[13px] font-semibold text-slate-900 tabular-nums">
+            <div className={cn(mCardCls, 'px-2 py-2 text-center')}>
+              <p className="text-[11px] font-semibold text-[#4F6A8C]">Rata-rata</p>
+              <p className="text-[14px] font-bold text-[#0F2440] tabular-nums">
                 {stats.avg ?? '—'}
               </p>
             </div>
-            <div className={cn(mCardCls, 'px-2 py-1.5 text-center')}>
-              <p className="text-[9.5px] text-slate-400">Tuntas</p>
-              <p className="text-[13px] font-semibold text-slate-900 tabular-nums">
+            <div className={cn(mCardCls, 'px-2 py-2 text-center')}>
+              <p className="text-[11px] font-semibold text-[#4F6A8C]">Tuntas</p>
+              <p className="text-[14px] font-bold text-[#0E5A36] tabular-nums">
                 {stats.tuntasPct !== null ? `${stats.tuntasPct}%` : '—'}
               </p>
             </div>
           </div>
 
           {/* Assessment Chip Selector */}
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             {metrics.map((m) => {
               const active = m.key === activeMetric.key;
               return (
@@ -536,10 +569,10 @@ export const MobileAssessment: React.FC<MobileAssessmentProps> = ({
                   type="button"
                   onClick={() => setMetricKey(m.key)}
                   className={cn(
-                    'h-7 rounded-lg border px-2.5 text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors',
+                    'h-8 rounded-lg border px-3 text-[11.5px] font-semibold whitespace-nowrap shrink-0 transition-colors',
                     active
-                      ? 'border-slate-900 bg-slate-900 text-white'
-                      : 'border-slate-200 bg-white text-slate-600',
+                      ? 'border-[#1D4ED8] bg-[#1D4ED8] text-white'
+                      : 'border-[#BFD2EA] bg-[#F2F6FC] text-[#334E6F]',
                   )}
                 >
                   {m.spec.label}
@@ -550,10 +583,10 @@ export const MobileAssessment: React.FC<MobileAssessmentProps> = ({
 
           {/* Search */}
           <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6C88AA]" />
             <input
               type="search"
-              className={cn(mInputCls, 'h-8.5 pl-8')}
+              className={cn(mInputCls, 'pl-9')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari nama siswa..."
@@ -563,10 +596,10 @@ export const MobileAssessment: React.FC<MobileAssessmentProps> = ({
           {filteredStudents.length === 0 ? (
             <MobileEmpty title="Belum ada siswa" description="Tambahkan siswa di menu Kelas & Jadwal." />
           ) : (
-            <div className={cn(mCardCls, 'overflow-hidden divide-y divide-slate-100')}>
-              <div className="flex items-center justify-between bg-slate-50/70 px-3 py-1.5 text-[10.5px] font-medium text-slate-500">
+            <div className={cn(mCardCls, 'overflow-hidden divide-y divide-[#DCE7F5]')}>
+              <div className="flex items-center justify-between bg-[#E4EDF9] px-3 py-2 text-[11px] font-semibold text-[#334E6F]">
                 <span>Nama Siswa</span>
-                <span>{activeMetric.spec.label}</span>
+                <span>{activeMetric.spec.label} (0–100)</span>
               </div>
               {filteredStudents.map((st, idx) => {
                 const row = gradeMap.get(st.id);
@@ -588,32 +621,32 @@ export const MobileAssessment: React.FC<MobileAssessmentProps> = ({
                 }
 
                 return (
-                  <div key={st.id} className="flex items-center justify-between gap-2 px-3 py-2">
+                  <div key={st.id} className="flex items-center justify-between gap-2 px-3 py-2.5">
                     <div className="min-w-0 flex-1">
-                      <p className="text-[12.5px] font-medium text-slate-900 truncate">
-                        <span className="mr-1 text-[10.5px] text-slate-400 tabular-nums">
+                      <p className="text-[13px] font-semibold text-[#0F2440] truncate">
+                        <span className="mr-1.5 text-[11px] text-[#6C88AA] tabular-nums">
                           {idx + 1}.
                         </span>
                         {st.nama}
                       </p>
-                      <p className="pl-4 text-[10px] text-slate-400 tabular-nums">
+                      <p className="pl-5 text-[10.5px] text-[#4F6A8C] tabular-nums">
                         Rapor: {finalScore ?? '—'} · {status}
                       </p>
                     </div>
 
                     {activeMetric.spec.kind === 'rekap' ? (
                       <div className="text-right shrink-0">
-                        <p className="text-[14px] font-semibold text-slate-900 tabular-nums">
+                        <p className="text-[15px] font-bold text-[#0F2440] tabular-nums">
                           {finalScore ?? '—'}
                         </p>
                         <p
                           className={cn(
-                            'text-[10px] font-medium',
+                            'text-[10.5px] font-semibold',
                             finalScore === null
-                              ? 'text-slate-400'
+                              ? 'text-[#6C88AA]'
                               : finalScore >= kktp
-                                ? 'text-emerald-700'
-                                : 'text-red-600',
+                                ? 'text-[#0E5A36]'
+                                : 'text-[#8B1E1E]',
                           )}
                         >
                           {status}
@@ -627,8 +660,14 @@ export const MobileAssessment: React.FC<MobileAssessmentProps> = ({
                         max={100}
                         value={inputValue}
                         onChange={(e) => updateGradeValue(st.id, e.target.value)}
-                        placeholder="0–100"
-                        className="m-compact-input h-9 w-16 shrink-0 rounded-lg border border-slate-200 bg-slate-50/60 px-2 text-center text-[13.5px] font-semibold text-slate-900 tabular-nums focus:border-slate-900 focus:bg-white focus:outline-none"
+                        placeholder="—"
+                        aria-label={`Nilai ${activeMetric.spec.label} ${st.nama}`}
+                        className={cn(
+                          'h-10 w-20 shrink-0 rounded-lg border px-2 text-center text-[16px] font-bold text-[#0F2440] tabular-nums focus:border-[#1D4ED8] focus:bg-[#F7FAFF] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/15',
+                          inputValue !== ''
+                            ? 'border-[#93B8EA] bg-[#D5E5FA]/60'
+                            : 'border-[#BFD2EA] bg-[#EBF2FB]',
+                        )}
                       />
                     )}
                   </div>
@@ -643,7 +682,7 @@ export const MobileAssessment: React.FC<MobileAssessmentProps> = ({
       {tab === 'soal' ? (
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-1.5">
-            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
               {(['Semua', 'Ulangan Harian', 'STS/PTS', 'SAS/PAS'] as Array<'Semua' | ExamKind>).map(
                 (ek) => (
                   <button
@@ -651,10 +690,10 @@ export const MobileAssessment: React.FC<MobileAssessmentProps> = ({
                     type="button"
                     onClick={() => setExamFilter(ek)}
                     className={cn(
-                      'h-7 rounded-lg border px-2 text-[10.5px] font-medium whitespace-nowrap shrink-0',
+                      'h-8 rounded-lg border px-3 text-[11.5px] font-semibold whitespace-nowrap shrink-0',
                       examFilter === ek
-                        ? 'border-slate-900 bg-slate-900 text-white'
-                        : 'border-slate-200 bg-white text-slate-600',
+                        ? 'border-[#1D4ED8] bg-[#1D4ED8] text-white'
+                        : 'border-[#BFD2EA] bg-[#F2F6FC] text-[#334E6F]',
                     )}
                   >
                     {ek === 'Ulangan Harian' ? 'UH' : ek}
@@ -686,7 +725,7 @@ export const MobileAssessment: React.FC<MobileAssessmentProps> = ({
               }}
               className={cn(mBtnPrimaryCls, 'w-full')}
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-4 w-4" />
               <span>Tambah Manual</span>
             </button>
             <button
@@ -694,15 +733,15 @@ export const MobileAssessment: React.FC<MobileAssessmentProps> = ({
               onClick={() => setQAiOpen(true)}
               className={cn(mBtnSecondaryCls, 'w-full')}
             >
-              <Sparkles className="h-3.5 w-3.5 text-sky-600" />
-              <span>Buat dengan AI</span>
+              <Sparkles className="h-4 w-4 text-[#1D4ED8]" />
+              <span>Asisten AI</span>
             </button>
           </div>
 
           {classQuestions.length === 0 ? (
             <MobileEmpty
               title="Belum ada soal"
-              description="Tambahkan butir soal manual atau buat otomatis menggunakan AI."
+              description="Tambahkan butir soal manual atau buat otomatis menggunakan Asisten AI."
             />
           ) : (
             <div className="space-y-2">
@@ -716,10 +755,10 @@ export const MobileAssessment: React.FC<MobileAssessmentProps> = ({
                         onClick={() => setExpandedQId(expanded ? null : q.id)}
                         className="min-w-0 flex-1 text-left"
                       >
-                        <p className="text-[10px] font-medium text-slate-400">
+                        <p className="text-[10.5px] font-semibold text-[#4F6A8C]">
                           #{idx + 1} · {q.examKind} · {q.type} · {q.difficulty} · {q.skor} poin
                         </p>
-                        <p className="mt-1 text-[12px] leading-relaxed text-slate-900">
+                        <p className="mt-1 text-[12.5px] leading-relaxed text-[#0F2440]">
                           {q.pertanyaan}
                         </p>
                       </button>
@@ -728,32 +767,32 @@ export const MobileAssessment: React.FC<MobileAssessmentProps> = ({
                           type="button"
                           onClick={() => setExpandedQId(expanded ? null : q.id)}
                           aria-label="Detail soal"
-                          className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400"
+                          className={mIconBtnCls}
                         >
                           {expanded ? (
-                            <ChevronUp className="h-3.5 w-3.5" />
+                            <ChevronUp className="h-4 w-4" />
                           ) : (
-                            <ChevronDown className="h-3.5 w-3.5" />
+                            <ChevronDown className="h-4 w-4" />
                           )}
                         </button>
                         <button
                           type="button"
                           onClick={() => setDeleteQId(q.id)}
                           aria-label="Hapus soal"
-                          className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:text-red-600"
+                          className={mIconDangerBtnCls}
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
                     </div>
 
                     {expanded ? (
-                      <div className="mt-2 pt-2 border-t border-slate-100 space-y-1 text-[11.5px] text-slate-600">
+                      <div className="mt-2 pt-2 border-t border-[#DCE7F5] space-y-1 text-[11.5px] text-[#334E6F]">
                         {q.opsi.length > 0 ? (
                           <div className="space-y-0.5">
                             {q.opsi.map((opt, oi) => (
                               <p key={oi}>
-                                <span className="font-medium text-slate-800">
+                                <span className="font-medium text-[#0F2440]">
                                   {String.fromCharCode(65 + oi)}.
                                 </span>{' '}
                                 {opt}
@@ -761,11 +800,11 @@ export const MobileAssessment: React.FC<MobileAssessmentProps> = ({
                             ))}
                           </div>
                         ) : null}
-                        <p className="pt-1 text-emerald-700 font-medium">
+                        <p className="pt-1 text-[#0E5A36] font-medium">
                           Kunci: {q.kunciJawaban || '—'}
                         </p>
                         {q.indikatorKisi ? (
-                          <p className="text-[10.5px] text-slate-400">
+                          <p className="text-[10.5px] text-[#4F6A8C]">
                             Indikator: {q.indikatorKisi}
                           </p>
                         ) : null}
@@ -796,8 +835,8 @@ export const MobileAssessment: React.FC<MobileAssessmentProps> = ({
               disabled={batchBusy}
               className={cn(mBtnPrimaryCls, 'w-full')}
             >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>{batchBusy ? 'Menyusun...' : 'Buat Massal AI'}</span>
+              <Sparkles className="h-4 w-4 text-[#FDE68A]" />
+              <span>{batchBusy ? 'Menyusun...' : 'Susun Massal'}</span>
             </button>
           </div>
 
@@ -814,22 +853,22 @@ export const MobileAssessment: React.FC<MobileAssessmentProps> = ({
                     })
                   : null;
                 return (
-                  <div key={s.id} className={cn(mCardCls, 'p-3 space-y-1.5')}>
+                  <div key={s.id} className={cn(mCardCls, 'p-3 space-y-2')}>
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-[12.5px] font-semibold text-slate-900 truncate">
+                      <p className="text-[13px] font-bold text-[#0F2440] truncate">
                         {s.nama}
                       </p>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-[11px] font-semibold text-slate-700 tabular-nums">
+                        <span className="text-[12px] font-bold text-[#0F2440] tabular-nums">
                           {na ?? '—'}
                         </span>
                         <button
                           type="button"
                           onClick={() => void handleSingleAiDesc(s.id, s.nama)}
                           disabled={raporBusyId === s.id}
-                          className="text-[10.5px] font-medium text-sky-700 disabled:opacity-50"
+                          className="inline-flex h-9 items-center rounded-md border border-[#93B8EA] bg-[#D5E5FA] px-2.5 text-[11.5px] font-semibold text-[#133C8A] disabled:opacity-50"
                         >
-                          {raporBusyId === s.id ? '...' : 'AI'}
+                          {raporBusyId === s.id ? '...' : 'Asisten AI'}
                         </button>
                       </div>
                     </div>
@@ -861,7 +900,7 @@ export const MobileAssessment: React.FC<MobileAssessmentProps> = ({
               className={mSelectCls}
               value={activeClassId}
               onChange={(e) => {
-                setClassId(e.target.value);
+                handleClassChange(e.target.value);
                 setFilterOpen(false);
               }}
             >
@@ -873,8 +912,8 @@ export const MobileAssessment: React.FC<MobileAssessmentProps> = ({
             </select>
           </div>
           {activeClass ? (
-            <div className="border-t border-slate-100 pt-3 space-y-2">
-              <p className="text-[11px] font-medium text-slate-500">Ekspor Leger Nilai</p>
+            <div className="border-t border-[#DCE7F5] pt-3 space-y-2">
+              <p className="text-[11px] font-medium text-[#4F6A8C]">Ekspor Leger Nilai</p>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -912,7 +951,7 @@ export const MobileAssessment: React.FC<MobileAssessmentProps> = ({
                   <span>PDF</span>
                 </button>
               </div>
-              <p className="pt-1 text-[11px] font-medium text-slate-500">Ekspor Bank Soal</p>
+              <p className="pt-1 text-[11px] font-medium text-[#4F6A8C]">Ekspor Bank Soal</p>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"

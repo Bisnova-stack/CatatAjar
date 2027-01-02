@@ -38,6 +38,8 @@ import {
   EmptyState,
   Field,
   Input,
+  KpiStrip,
+  PageHeader,
   SegmentedTabs,
   Select,
   StatusBadge,
@@ -48,13 +50,30 @@ import {
 interface ClassesViewProps {
   db: AppDatabase;
   initialTab?: string;
+  activeClassId?: string;
+  onSelectClass?: (classId: string) => void;
   onUpdate: (updater: (prev: AppDatabase) => AppDatabase) => void;
   notify: (title: string, tone?: 'success' | 'error' | 'info') => void;
 }
 
-export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpdate, notify }) => {
+export const ClassesView: React.FC<ClassesViewProps> = ({
+  db,
+  initialTab,
+  activeClassId: externalClassId,
+  onSelectClass,
+  onUpdate,
+  notify,
+}) => {
   const [tab, setTab] = useState<string>(initialTab || 'rombel');
-  const [selectedClassId, setSelectedClassId] = useState<string>(db.classes[0]?.id || '');
+  const [selectedClassId, setSelectedClassIdState] = useState<string>(
+    externalClassId && db.classes.some((c) => c.id === externalClassId)
+      ? externalClassId
+      : db.classes[0]?.id || '',
+  );
+  const setSelectedClassId = (id: string) => {
+    setSelectedClassIdState(id);
+    onSelectClass?.(id);
+  };
   const [search, setSearch] = useState('');
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<{
@@ -437,162 +456,101 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
   const conflictCount = overlappingScheduleIds.size;
 
   return (
-    <div className="space-y-5">
-      {/* Header & Primary Action */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-4 min-w-0">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#2563EB] text-white shadow-[0_6px_16px_rgba(37,99,235,0.28)]">
-            <GraduationCap className="h-7 w-7" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-2xl font-bold tracking-tight text-[#0F2440]">
-              Kelas, Siswa &amp; Jadwal
-            </h1>
-            <p className="mt-0.5 text-sm text-[#4F6A8C]">
-              Kelola rombel lintas tingkat, database siswa, jadwal mingguan, dan kalender akademik.
-            </p>
-          </div>
-        </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Kelas, Siswa & Jadwal"
+        subtitle="Kelola rombel lintas tingkat, data siswa, jadwal mingguan, dan kalender akademik."
+        icon={GraduationCap}
+        actions={
+          <>
+            {tab === 'siswa' ? (
+              <>
+                <Button
+                  size="sm"
+                  variant="excel"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={!activeClassId}
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  Import Excel
+                </Button>
+                <Button size="sm" variant="secondary" onClick={downloadStudentTemplateCsv}>
+                  <Download className="h-3.5 w-3.5" />
+                  Unduh Template
+                </Button>
+                <Button size="sm" variant="primary" onClick={openNewStudent}>
+                  <Plus className="h-3.5 w-3.5" />
+                  Tambah Siswa
+                </Button>
+              </>
+            ) : tab === 'rombel' ? (
+              <Button size="sm" variant="primary" onClick={openNewClass}>
+                <Plus className="h-3.5 w-3.5" />
+                Tambah Kelas
+              </Button>
+            ) : tab === 'jadwal' ? (
+              <Button size="sm" variant="primary" onClick={() => openNewSchedule('Senin')}>
+                <Plus className="h-3.5 w-3.5" />
+                Tambah Jadwal
+              </Button>
+            ) : (
+              <Button size="sm" variant="primary" onClick={openNewCalendar}>
+                <Plus className="h-3.5 w-3.5" />
+                Tambah Agenda
+              </Button>
+            )}
+            <input ref={fileInputRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleImportFile} />
+          </>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {tab === 'siswa' ? (
-            <>
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={!activeClassId}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#BBE5C9] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#14532D] shadow-xs transition-colors hover:border-[#86D9B1] hover:bg-[#ECFDF5] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
-              >
-                <Upload className="h-3.5 w-3.5 text-[#16A34A]" />
-                Import Excel
-              </button>
-              <button
-                type="button"
-                onClick={downloadStudentTemplateCsv}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD8EA] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#1E3A5F] shadow-xs transition-colors hover:border-[#93B8EA] hover:bg-[#EFF6FF] whitespace-nowrap"
-              >
-                <Download className="h-3.5 w-3.5 text-[#2563EB]" />
-                Unduh Template
-              </button>
-              <button
-                type="button"
-                onClick={openNewStudent}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.26)] transition-colors hover:bg-[#1D4ED8] whitespace-nowrap"
-              >
-                <Plus className="h-4 w-4" />
-                Tambah Siswa
-              </button>
-            </>
-          ) : tab === 'rombel' ? (
-            <button
-              type="button"
-              onClick={openNewClass}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.26)] transition-colors hover:bg-[#1D4ED8] whitespace-nowrap"
-            >
-              <Plus className="h-4 w-4" />
-              Tambah Kelas
-            </button>
-          ) : tab === 'jadwal' ? (
-            <button
-              type="button"
-              onClick={() => openNewSchedule('Senin')}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.26)] transition-colors hover:bg-[#1D4ED8] whitespace-nowrap"
-            >
-              <Plus className="h-4 w-4" />
-              Tambah Jadwal
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={openNewCalendar}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.26)] transition-colors hover:bg-[#1D4ED8] whitespace-nowrap"
-            >
-              <Plus className="h-4 w-4" />
-              Tambah Agenda
-            </button>
-          )}
-          <input ref={fileInputRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleImportFile} />
-        </div>
-      </div>
+      <KpiStrip
+        items={[
+          {
+            id: 'rombel',
+            label: 'Rombel / Kelas',
+            value: db.classes.length,
+            sublabel: `Semester ${db.settings.profile.semester}`,
+            icon: BookOpen,
+            tone: 'blue',
+            onClick: () => setTab('rombel'),
+          },
+          {
+            id: 'siswa',
+            label: 'Total Siswa',
+            value: db.students.length,
+            sublabel: 'Tercatat di semua kelas',
+            icon: Users,
+            tone: 'emerald',
+            onClick: () => setTab('siswa'),
+          },
+          {
+            id: 'jadwal',
+            label: 'Slot Jadwal',
+            value: db.schedules.length,
+            sublabel: conflictCount > 0 ? `${conflictCount} slot bentrok` : 'Jadwal aman',
+            icon: Clock,
+            tone: conflictCount > 0 ? 'amber' : 'slate',
+            onClick: () => setTab('jadwal'),
+          },
+          {
+            id: 'kalender',
+            label: 'Minggu Efektif',
+            value: effectiveWeeksEstimate,
+            sublabel: `${db.calendar.length} agenda kalender`,
+            icon: CalendarCheck2,
+            tone: 'slate',
+            onClick: () => setTab('kalender'),
+          },
+        ]}
+      />
 
-      {/* 4 Pastel Summary KPI Cards */}
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#D4E3FA] bg-gradient-to-br from-[#F0F6FF] to-[#E2EEFF] p-4 shadow-[0_2px_8px_rgba(37,99,235,0.06)]">
-          <div className="flex items-start gap-3 min-w-0">
-            <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#D6E7FF] text-[#2563EB]">
-              <BookOpen className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#1E3A5F]">Rombel / Kelas</p>
-              <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-[#0F2440] tabular-nums leading-tight">
-                {db.classes.length}
-              </p>
-              <p className="mt-0.5 text-[11px] font-medium text-[#4F6A8C]">
-                Semester {db.settings.profile.semester}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#BFEBD2] bg-gradient-to-br from-[#F0FDF4] to-[#DCFCE7] p-4 shadow-[0_2px_8px_rgba(22,163,74,0.06)]">
-          <div className="flex items-start gap-3 min-w-0">
-            <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#C9F5DB] text-[#16A34A]">
-              <Users className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#14532D]">Total Siswa</p>
-              <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-[#0F2440] tabular-nums leading-tight">
-                {db.students.length}
-              </p>
-              <p className="mt-0.5 text-[11px] font-medium text-[#15803D]/85">
-                Tercatat di semua kelas
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#F6D7A8] bg-gradient-to-br from-[#FFF9EE] to-[#FFEFD5] p-4 shadow-[0_2px_8px_rgba(217,119,6,0.06)]">
-          <div className="flex items-start gap-3 min-w-0">
-            <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FDE4B8] text-[#D97706]">
-              <Clock className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#78350F]">Slot Jadwal</p>
-              <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-[#0F2440] tabular-nums leading-tight">
-                {db.schedules.length}
-              </p>
-              <p className="mt-0.5 text-[11px] font-medium text-[#9A5B0B]">
-                {conflictCount > 0 ? `${conflictCount} slot bentrok` : 'Jadwal aman'}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#DDD0FA] bg-gradient-to-br from-[#F7F3FF] to-[#EDE5FF] p-4 shadow-[0_2px_8px_rgba(124,58,237,0.06)]">
-          <div className="flex items-start gap-3 min-w-0">
-            <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E2D6FC] text-[#7C3AED]">
-              <CalendarCheck2 className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#4C1D95]">Minggu Efektif</p>
-              <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-[#0F2440] tabular-nums leading-tight">
-                {effectiveWeeksEstimate}
-              </p>
-              <p className="mt-0.5 text-[11px] font-medium text-[#6D28D9]">
-                {db.calendar.length} agenda kalender
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Segmented Navigation Tabs */}
       <SegmentedTabs
         tabs={[
-          { id: 'rombel', label: 'Rombel / Kelas', count: db.classes.length },
-          { id: 'siswa', label: 'Data Siswa', count: db.students.length },
-          { id: 'jadwal', label: 'Jadwal Mengajar', count: db.schedules.length },
-          { id: 'kalender', label: 'Kalender Akademik', count: db.calendar.length },
+          { id: 'rombel', label: 'Rombel / Kelas', count: db.classes.length, icon: BookOpen },
+          { id: 'siswa', label: 'Data Siswa', count: db.students.length, icon: Users },
+          { id: 'jadwal', label: 'Jadwal Mengajar', count: db.schedules.length, icon: Clock },
+          { id: 'kalender', label: 'Kalender Akademik', count: db.calendar.length, icon: CalendarDays },
         ]}
         active={tab}
         onChange={setTab}
@@ -626,11 +584,11 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
               return (
                 <div
                   key={cls.id}
-                  className="flex flex-col overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)] transition-colors hover:border-[#BFD4F2]"
+                  className="flex flex-col overflow-hidden rounded-2xl border border-[#BFD2EA] bg-[#F2F6FC] shadow-[0_2px_10px_rgba(15,41,74,0.04)] transition-colors hover:border-[#BFD2EA]"
                 >
-                  <div className="flex items-center justify-between border-b border-[#E2EBF6] bg-[#F0F6FF] px-5 py-3">
+                  <div className="flex items-center justify-between border-b border-[#DCE7F5] bg-[#F0F6FF] px-5 py-3">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#DCEAFF] text-[#2563EB]">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#DCEAFF] text-[#1D4ED8]">
                         <BookOpen className="h-4 w-4" />
                       </span>
                       <span className="inline-flex items-center rounded-full border border-[#BBF7D0] bg-[#DCFCE7] px-2.5 py-0.5 text-[11px] font-bold text-[#166534]">
@@ -677,7 +635,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
 
                       <div className="space-y-1.5 text-xs text-[#334E6F]">
                         <p className="flex items-center gap-2">
-                          <CalendarDays className="h-3.5 w-3.5 shrink-0 text-[#2563EB]" />
+                          <CalendarDays className="h-3.5 w-3.5 shrink-0 text-[#1D4ED8]" />
                           <span className="font-medium truncate">
                             {classDays.length > 0 ? classDays.join(', ') : 'Belum dijadwalkan'}
                           </span>
@@ -703,7 +661,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
                         setSelectedClassId(cls.id);
                         setTab('siswa');
                       }}
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#8CB9F5] bg-white px-4 py-2 text-xs font-semibold text-[#1D4ED8] shadow-xs transition-colors hover:border-[#2563EB] hover:bg-[#EFF6FF]"
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#93B8EA] bg-[#F2F6FC] px-4 py-2 text-xs font-semibold text-[#1D4ED8] shadow-xs transition-colors hover:border-[#1D4ED8] hover:bg-[#EFF6FF]"
                     >
                       <span>Buka Daftar Siswa</span>
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -720,36 +678,36 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
       {tab === 'siswa' ? (
         <div className="space-y-4">
           {/* Filter Strip: Bottom Sheet trigger on mobile (< md), 2-col on md: */}
-          <div className="rounded-2xl border border-slate-200/80 md:border-[#DCE6F3] bg-white p-4 md:px-5 md:py-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+          <div className="rounded-2xl border border-[#BFD2EA] bg-[#F2F6FC] p-4 md:px-5 md:py-4 shadow-[0_1px_2px_rgba(15,41,74,0.04)]">
             {/* Mobile compact search + Bottom Sheet filter button */}
             <div className="flex flex-col gap-2.5 md:hidden">
               <div className="flex items-center gap-2">
                 <div className="relative flex-1 min-w-0">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#647E9E]" />
                   <Input
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Cari nama, NIS, atau NISN..."
-                    className="rounded-xl border-slate-200 bg-slate-50 pl-9 focus:bg-white min-h-[42px]"
+                    className="rounded-xl border-[#BFD2EA] bg-[#EBF2FB] pl-9 focus:bg-[#F7FAFF] min-h-[42px]"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={() => setFilterSheetOpen(true)}
-                  className="inline-flex h-[42px] shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 active:scale-[0.98]"
+                  className="inline-flex h-[42px] shrink-0 items-center gap-1.5 rounded-xl border border-[#BFD2EA] bg-[#F2F6FC] px-3 text-xs font-semibold text-[#1E3A5F] hover:bg-[#EBF2FB] active:scale-[0.98]"
                 >
-                  <SlidersHorizontal className="h-4 w-4 text-slate-600" />
+                  <SlidersHorizontal className="h-4 w-4 text-[#334E6F]" />
                   <span>{activeClassObj ? activeClassObj.nama : 'Kelas'}</span>
                 </button>
               </div>
               {filteredStudents.length > 0 ? (
-                <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+                <div className="flex items-center justify-between gap-2 text-xs text-[#4F6A8C]">
                   <span className="truncate font-medium">
                     {activeClassObj ? `Kelas ${activeClassObj.nama} · ${activeClassObj.mapel}` : 'Semua Kelas'}
                   </span>
                   <div className="flex items-center gap-1.5 font-semibold tabular-nums shrink-0">
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-700">L: {studentGenderCounts.l}</span>
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-700">P: {studentGenderCounts.p}</span>
+                    <span className="rounded-md bg-[#DCE7F5] px-2 py-0.5 text-[#334E6F]">L: {studentGenderCounts.l}</span>
+                    <span className="rounded-md bg-[#DCE7F5] px-2 py-0.5 text-[#334E6F]">P: {studentGenderCounts.p}</span>
                   </div>
                 </div>
               ) : null}
@@ -760,14 +718,14 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
               <div className="grid flex-1 grid-cols-2 gap-3 lg:max-w-2xl">
                 <label className="block space-y-1.5">
                   <span className="flex items-center gap-1.5 text-xs font-semibold text-[#1E3A5F]">
-                    <Users className="h-3.5 w-3.5 text-[#2563EB]" />
+                    <Users className="h-3.5 w-3.5 text-[#1D4ED8]" />
                     <span>Pilih Rombel / Kelas</span>
                   </span>
                   <Select
                     value={activeClassId}
                     onChange={(e) => setSelectedClassId(e.target.value)}
                     aria-label="Filter kelas"
-                    className="rounded-xl border-[#D5E1F0] bg-[#F8FBFF] hover:border-[#93B8EA] focus:bg-white"
+                    className="rounded-xl border-[#BFD2EA] bg-[#F8FBFF] hover:border-[#93B8EA] focus:bg-[#F7FAFF]"
                   >
                     {db.classes.length === 0 ? <option value="">Belum ada kelas</option> : null}
                     {db.classes.map((c) => (
@@ -780,7 +738,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
 
                 <label className="block space-y-1.5">
                   <span className="flex items-center gap-1.5 text-xs font-semibold text-[#1E3A5F]">
-                    <Search className="h-3.5 w-3.5 text-[#2563EB]" />
+                    <Search className="h-3.5 w-3.5 text-[#1D4ED8]" />
                     <span>Cari Siswa</span>
                   </span>
                   <div className="relative">
@@ -789,7 +747,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       placeholder="Nama, NIS, atau NISN..."
-                      className="rounded-xl border-[#D5E1F0] bg-[#F8FBFF] pl-9 hover:border-[#93B8EA] focus:bg-white"
+                      className="rounded-xl border-[#BFD2EA] bg-[#F8FBFF] pl-9 hover:border-[#93B8EA] focus:bg-[#F7FAFF]"
                     />
                   </div>
                 </label>
@@ -822,7 +780,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
           >
             <div className="space-y-2">
               {db.classes.length === 0 ? (
-                <p className="text-sm text-slate-500 py-4 text-center">Belum ada kelas terdaftar.</p>
+                <p className="text-sm text-[#4F6A8C] py-4 text-center">Belum ada kelas terdaftar.</p>
               ) : (
                 db.classes.map((c) => {
                   const active = c.id === activeClassId;
@@ -838,20 +796,20 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
                       className={cn(
                         'flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors min-h-[52px]',
                         active
-                          ? 'border-slate-900 bg-slate-900 text-white'
-                          : 'border-slate-200 bg-white text-slate-900 hover:bg-slate-50',
+                          ? 'border-[#0F294A] bg-[#0F294A] text-white'
+                          : 'border-[#BFD2EA] bg-[#F2F6FC] text-[#0F2440] hover:bg-[#EBF2FB]',
                       )}
                     >
                       <div className="min-w-0">
                         <p className="text-sm font-semibold truncate">Kelas {c.nama}</p>
-                        <p className={cn('text-xs truncate', active ? 'text-slate-300' : 'text-slate-500')}>
+                        <p className={cn('text-xs truncate', active ? 'text-[#BFD2EA]' : 'text-[#4F6A8C]')}>
                           {c.mapel} · {c.tingkat}
                         </p>
                       </div>
                       <span
                         className={cn(
                           'shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums',
-                          active ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-600',
+                          active ? 'bg-white/15 text-white' : 'bg-[#DCE7F5] text-[#334E6F]',
                         )}
                       >
                         {count}
@@ -876,36 +834,36 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
               onAction={db.classes.length > 0 ? () => fileInputRef.current?.click() : openNewClass}
             />
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-slate-200/80 md:border-[#DCE6F3] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 md:border-[#DFE2FA] bg-slate-50/70 md:bg-[#F4F5FF] px-4 md:px-5 py-3.5">
+            <div className="overflow-hidden rounded-2xl border border-[#BFD2EA] bg-[#F2F6FC] shadow-[0_1px_2px_rgba(15,41,74,0.04)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE7F5] md:border-[#DFE2FA] bg-[#EBF2FB] md:bg-[#F4F5FF] px-4 md:px-5 py-3.5">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-200/70 text-slate-700 md:bg-[#E0E4FE] md:text-[#4F46E5]">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#DCE7F5] text-[#334E6F] md:bg-[#E0E4FE] md:text-[#4F46E5]">
                     <FileSpreadsheet className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
-                    <h3 className="text-sm font-bold text-slate-900 md:text-[#0F2440] truncate">
+                    <h3 className="text-sm font-bold text-[#0F2440] truncate">
                       {activeClassObj
                         ? `Daftar Siswa — Kelas ${activeClassObj.nama} (${activeClassObj.mapel})`
                         : 'Daftar Siswa'}
                     </h3>
                   </div>
                 </div>
-                <span className="inline-flex items-center rounded-full border border-slate-200 bg-white md:border-[#C7D2FE] md:bg-[#E0E7FF] px-2.5 md:px-3 py-0.5 text-xs font-bold text-slate-700 md:text-[#4338CA] tabular-nums">
+                <span className="inline-flex items-center rounded-full border border-[#BFD2EA] bg-[#F2F6FC] border-[#BFD2EA] bg-[#E0E7FF] px-2.5 md:px-3 py-0.5 text-xs font-bold text-[#334E6F] md:text-[#4338CA] tabular-nums">
                   {filteredStudents.length} siswa
                 </span>
               </div>
 
               {/* Mobile Vertical Student Card List (< md) — Zero horizontal scroll */}
-              <div className="divide-y divide-slate-100 bg-white md:hidden">
+              <div className="divide-y divide-[#DCE7F5] bg-[#F2F6FC] md:hidden">
                 {filteredStudents.map((s, idx) => (
                   <div key={s.id} className="flex items-start justify-between gap-3 px-4 py-3.5">
                     <div className="flex items-start gap-3 min-w-0">
-                      <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-semibold tabular-nums text-slate-600">
+                      <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#DCE7F5] text-xs font-semibold tabular-nums text-[#334E6F]">
                         {idx + 1}
                       </span>
                       <div className="min-w-0 space-y-0.5">
                         <div className="flex items-center gap-2">
-                          <p className="text-sm font-semibold text-slate-900 leading-snug truncate">{s.nama}</p>
+                          <p className="text-sm font-semibold text-[#0F2440] leading-snug truncate">{s.nama}</p>
                           <span
                             className={cn(
                               'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold',
@@ -917,11 +875,11 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
                             {s.jenisKelamin}
                           </span>
                         </div>
-                        <p className="text-xs font-mono text-slate-500 tabular-nums">
+                        <p className="text-xs font-mono text-[#4F6A8C] tabular-nums">
                           NIS: {s.nis || '-'} · NISN: {s.nisn || '-'}
                         </p>
                         {s.catatan ? (
-                          <p className="text-xs text-slate-500 leading-relaxed pt-0.5">{s.catatan}</p>
+                          <p className="text-xs text-[#4F6A8C] leading-relaxed pt-0.5">{s.catatan}</p>
                         ) : null}
                       </div>
                     </div>
@@ -943,10 +901,10 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
               <div className="hidden md:block max-h-[calc(100vh-300px)] overflow-auto">
                 <table className="w-full min-w-[680px] border-collapse text-sm tabular-nums">
                   <thead className="sticky top-0 z-20 bg-[#F2F6FC]">
-                    <tr className="border-b border-[#E2EBF6] text-left text-xs font-semibold text-[#4F6A8C]">
+                    <tr className="border-b border-[#DCE7F5] text-left text-xs font-semibold text-[#4F6A8C]">
                       <th className="w-12 px-3 py-3 text-center">No</th>
                       <th className="min-w-[160px] px-3 py-3">NIS / NISN</th>
-                      <th className="sticky left-0 z-30 min-w-[220px] border-r border-[#E2EBF6] bg-[#F2F6FC] px-4 py-3">
+                      <th className="sticky left-0 z-30 min-w-[220px] border-r border-[#DCE7F5] bg-[#F2F6FC] px-4 py-3">
                         Nama Lengkap
                       </th>
                       <th className="w-16 px-3 py-3 text-center">JK</th>
@@ -954,16 +912,16 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
                       <th className="w-16 px-4 py-3 text-right">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EDF2F8] bg-white">
+                  <tbody className="divide-y divide-[#DCE7F5] bg-[#F2F6FC]">
                     {filteredStudents.map((s, idx) => (
-                      <tr key={s.id} className="group h-12 bg-white transition-colors hover:bg-[#F8FBFF]">
+                      <tr key={s.id} className="group h-12 bg-[#F2F6FC] transition-colors hover:bg-[#EBF2FB]">
                         <td className="px-3 py-2.5 text-center font-mono text-xs text-[#5B7290]">
                           {idx + 1}
                         </td>
                         <td className="px-3 py-2.5 font-mono text-xs text-[#334E6F]">
                           {s.nis || '-'} / {s.nisn || '-'}
                         </td>
-                        <td className="sticky left-0 z-10 border-r border-[#EDF2F8] bg-inherit px-4 py-2.5 font-semibold text-[#0F2440]">
+                        <td className="sticky left-0 z-10 border-r border-[#DCE7F5] bg-inherit px-4 py-2.5 font-semibold text-[#0F2440]">
                           {s.nama}
                         </td>
                         <td className="px-3 py-2.5 text-center">
@@ -1033,22 +991,22 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
                 return (
                   <div
                     key={day}
-                    className="overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)]"
+                    className="overflow-hidden rounded-2xl border border-[#BFD2EA] bg-[#F2F6FC] shadow-[0_2px_10px_rgba(15,41,74,0.04)]"
                   >
                     <div className="flex items-center justify-between gap-2 border-b border-[#D7E6FA] bg-[#EDF4FF] px-4 py-3">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#2563EB] text-white">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1D4ED8] text-white">
                           <CalendarDays className="h-3.5 w-3.5" />
                         </span>
                         <span className="text-sm font-bold text-[#0F2440]">{day}</span>
-                        <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-[#1D4ED8] tabular-nums">
+                        <span className="rounded-full bg-[#F2F6FC] px-2 py-0.5 text-[11px] font-bold text-[#1D4ED8] tabular-nums">
                           {slots.length}
                         </span>
                       </div>
                       <button
                         type="button"
                         onClick={() => openNewSchedule(day)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#BFD4F2] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] whitespace-nowrap"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#BFD2EA] bg-[#F2F6FC] px-2.5 py-1 text-[11px] font-semibold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] whitespace-nowrap"
                       >
                         <Plus className="h-3 w-3" />
                         Tambah
@@ -1059,7 +1017,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
                         Tidak ada jadwal mengajar.
                       </p>
                     ) : (
-                      <div className="divide-y divide-[#EDF2F8]">
+                      <div className="divide-y divide-[#DCE7F5]">
                         {slots.map((slot) => {
                           const cls = classMap.get(slot.classId);
                           const isConflict = overlappingScheduleIds.has(slot.id);
@@ -1068,7 +1026,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
                               key={slot.id}
                               className={cn(
                                 'flex items-start justify-between gap-2 px-4 py-3.5 transition-colors',
-                                isConflict ? 'bg-[#FFF9EC] hover:bg-[#FEF3C7]/60' : 'bg-white hover:bg-[#F8FBFF]',
+                                isConflict ? 'bg-[#FFF9EC] hover:bg-[#FEF3C7]/60' : 'bg-[#F2F6FC] hover:bg-[#EBF2FB]',
                               )}
                             >
                               <div className="min-w-0 space-y-1">
@@ -1137,7 +1095,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
                 {db.settings.labels.prota}/{db.settings.labels.promes}
               </span>
             </div>
-            <span className="inline-flex items-center rounded-full border border-[#86D9B1] bg-white px-3.5 py-1 text-xs font-bold text-[#15803D] tabular-nums shadow-xs">
+            <span className="inline-flex items-center rounded-full border border-[#86D9B1] bg-[#F2F6FC] px-3.5 py-1 text-xs font-bold text-[#15803D] tabular-nums shadow-xs">
               Estimasi {effectiveWeeksEstimate} minggu efektif
             </span>
           </div>
@@ -1151,9 +1109,9 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
               onAction={openNewCalendar}
             />
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-slate-200/80 md:border-[#DCE6F3] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+            <div className="overflow-hidden rounded-2xl border border-[#BFD2EA] bg-[#F2F6FC] shadow-[0_1px_2px_rgba(15,41,74,0.04)]">
               {/* Mobile Vertical Calendar Card List (< md) */}
-              <div className="divide-y divide-slate-100 bg-white md:hidden">
+              <div className="divide-y divide-[#DCE7F5] bg-[#F2F6FC] md:hidden">
                 {db.calendar
                   .slice()
                   .sort((a, b) => a.tanggalMulai.localeCompare(b.tanggalMulai))
@@ -1167,15 +1125,15 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
                               ev.jenis === 'Libur' && 'border-red-200 bg-red-50 text-red-700',
                               ev.jenis === 'Ujian' && 'border-amber-200 bg-amber-50 text-amber-700',
                               ev.jenis === 'Efektif' && 'border-emerald-200 bg-emerald-50 text-emerald-700',
-                              ev.jenis === 'Kegiatan' && 'border-slate-200 bg-slate-100 text-slate-700',
+                              ev.jenis === 'Kegiatan' && 'border-[#BFD2EA] bg-[#DCE7F5] text-[#334E6F]',
                             )}
                           >
                             {ev.jenis}
                           </span>
-                          <span className="text-[11px] font-medium text-slate-500">Sem. {ev.semester}</span>
+                          <span className="text-[11px] font-medium text-[#4F6A8C]">Sem. {ev.semester}</span>
                         </div>
-                        <p className="text-sm font-semibold text-slate-900 leading-snug">{ev.judul}</p>
-                        <p className="text-xs font-mono text-slate-500 tabular-nums">
+                        <p className="text-sm font-semibold text-[#0F2440] leading-snug">{ev.judul}</p>
+                        <p className="text-xs font-mono text-[#4F6A8C] tabular-nums">
                           {formatTanggalID(ev.tanggalMulai)}
                           {ev.tanggalSelesai !== ev.tanggalMulai ? ` – ${formatTanggalID(ev.tanggalSelesai)}` : ''}
                         </p>
@@ -1198,7 +1156,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
               <div className="hidden md:block max-h-[calc(100vh-280px)] overflow-auto">
                 <table className="w-full min-w-[600px] border-collapse text-sm tabular-nums">
                   <thead className="sticky top-0 z-20 bg-[#F2F6FC]">
-                    <tr className="border-b border-[#E2EBF6] text-left text-xs font-semibold text-[#4F6A8C]">
+                    <tr className="border-b border-[#DCE7F5] text-left text-xs font-semibold text-[#4F6A8C]">
                       <th className="px-4 py-3">Tanggal</th>
                       <th className="px-3 py-3">Agenda / Keterangan</th>
                       <th className="px-3 py-3">Kategori</th>
@@ -1206,12 +1164,12 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
                       <th className="w-16 px-4 py-3 text-right">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EDF2F8] bg-white">
+                  <tbody className="divide-y divide-[#DCE7F5] bg-[#F2F6FC]">
                     {db.calendar
                       .slice()
                       .sort((a, b) => a.tanggalMulai.localeCompare(b.tanggalMulai))
                       .map((ev) => (
-                        <tr key={ev.id} className="h-12 bg-white transition-colors hover:bg-[#F8FBFF]">
+                        <tr key={ev.id} className="h-12 bg-[#F2F6FC] transition-colors hover:bg-[#EBF2FB]">
                           <td className="px-4 py-2.5 font-mono text-xs font-medium text-[#334E6F] whitespace-nowrap">
                             {formatTanggalID(ev.tanggalMulai)}
                             {ev.tanggalSelesai !== ev.tanggalMulai ? ` – ${formatTanggalID(ev.tanggalSelesai)}` : ''}

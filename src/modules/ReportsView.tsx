@@ -84,6 +84,7 @@ import {
   EmptyState,
   Field,
   Input,
+  PageHeader,
   SegmentedTabs,
   Select,
   StatusBadge,
@@ -92,6 +93,8 @@ import {
 
 interface ReportsViewProps {
   db: AppDatabase;
+  initialClassId?: string;
+  onSelectClass?: (classId: string) => void;
   onUpdate?: (updater: (prev: AppDatabase) => AppDatabase) => void;
   onNavigate: (route: NavRoute, options?: { tab?: string; classId?: string }) => void;
   notify: (title: string, tone?: ToastMessage['tone']) => void;
@@ -130,12 +133,25 @@ function getMonthFromISO(dateStr: string): number {
   return Number.isFinite(m) ? m : 0;
 }
 
-export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNavigate, notify }) => {
+export const ReportsView: React.FC<ReportsViewProps> = ({
+  db,
+  initialClassId,
+  onSelectClass,
+  onUpdate,
+  onNavigate,
+  notify,
+}) => {
   const { settings } = db;
   const isMerdeka = settings.curriculumPreset === 'merdeka' || settings.curriculumPreset === 'kemenag';
 
   const [activeTab, setActiveTab] = useState<ReportsSubTab>('dokumen');
-  const [selectedClassId, setSelectedClassId] = useState<string>('all');
+  const [selectedClassId, setSelectedClassIdState] = useState<string>(
+    initialClassId && db.classes.some((c) => c.id === initialClassId) ? initialClassId : 'all',
+  );
+  const setSelectedClassId = (id: string) => {
+    setSelectedClassIdState(id);
+    if (id && id !== 'all') onSelectClass?.(id);
+  };
   const [semester, setSemester] = useState<'Ganjil' | 'Genap'>(settings.profile.semester);
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [selectedPlanId, setSelectedPlanId] = useState<string>(db.lessonPlans[0]?.id || '');
@@ -463,7 +479,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
 
   const handleGenerateClassAnalysisAI = async () => {
     if (!settings.ai.apiKey.trim()) {
-      notify('Atur API key AI terlebih dahulu di Pengaturan → AI (BYOK).', 'info');
+      notify('Atur API key terlebih dahulu di Pengaturan → Asisten AI.', 'info');
       return;
     }
     setAnalysisAiBusy(true);
@@ -514,7 +530,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
     setRemedialAiPlan(null);
 
     if (!settings.ai.apiKey.trim()) {
-      notify('Atur API key AI di Pengaturan → AI (BYOK) untuk saran remedial otomatis.', 'info');
+      notify('Atur API key di Pengaturan → Asisten AI untuk saran remedial otomatis.', 'info');
       return;
     }
 
@@ -1129,46 +1145,36 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
   }
 
   return (
-    <div className="space-y-5">
-      {/* Header & Tabs */}
-      <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-        <div className="flex items-center gap-4 min-w-0">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#2563EB] text-white shadow-[0_6px_16px_rgba(37,99,235,0.28)]">
-            <Printer className="h-7 w-7" />
-          </div>
-          <div className="min-w-0">
-            <h2 className="text-2xl font-bold tracking-tight text-[#0F2440]">
-              Laporan &amp; Cetak
-            </h2>
-            <p className="text-sm text-[#4F6A8C] mt-0.5">
-              Seluruh dokumen dicetak otomatis dari kelas, perangkat ajar, KBM, dan nilai Anda.
-            </p>
-          </div>
-        </div>
-
-        <SegmentedTabs
-          tabs={[
-            { id: 'dokumen', label: 'Pusat Dokumen & Cetak' },
-            { id: 'analisis', label: 'Analisis & Rekapitulasi' },
-            { id: 'bundel', label: 'Bundel Supervisi', count: selectedBundleCount },
-          ]}
-          active={activeTab}
-          onChange={(id) => setActiveTab(id as ReportsSubTab)}
-        />
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Laporan & Cetak"
+        subtitle="Seluruh dokumen dicetak otomatis dari kelas, perangkat ajar, KBM, dan nilai Anda."
+        icon={Printer}
+        actions={
+          <SegmentedTabs
+            tabs={[
+              { id: 'dokumen', label: 'Pusat Dokumen', icon: FileText },
+              { id: 'analisis', label: 'Analisis & Rekap', icon: BarChart3 },
+              { id: 'bundel', label: 'Bundel Supervisi', count: selectedBundleCount, icon: FolderArchive },
+            ]}
+            active={activeTab}
+            onChange={(id) => setActiveTab(id as ReportsSubTab)}
+          />
+        }
+      />
 
       {/* Global Filter Strip */}
-      <div className="rounded-2xl border border-[#DCE6F3] bg-white px-5 py-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+      <div className="rounded-xl border border-[#BFD2EA] bg-[#F2F6FC] px-4 py-3.5 shadow-[0_1px_2px_rgba(15,41,74,0.04)]">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <label className="block space-y-1.5">
             <span className="flex items-center gap-1.5 text-xs font-semibold text-[#1E3A5F]">
-              <Users className="h-3.5 w-3.5 text-[#2563EB]" />
+              <Users className="h-3.5 w-3.5 text-[#1D4ED8]" />
               <span>Cakupan Kelas</span>
             </span>
             <Select
               value={selectedClassId}
               onChange={(e) => setSelectedClassId(e.target.value)}
-              className="rounded-xl border-[#D5E1F0] bg-[#F8FBFF] hover:border-[#93B8EA] focus:bg-white"
+              className="rounded-xl border-[#BFD2EA] bg-[#F8FBFF] hover:border-[#93B8EA] focus:bg-[#F7FAFF]"
             >
               <option value="all">Semua Kelas ({db.classes.length})</option>
               {db.classes.map((c) => (
@@ -1181,13 +1187,13 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
 
           <label className="block space-y-1.5">
             <span className="flex items-center gap-1.5 text-xs font-semibold text-[#1E3A5F]">
-              <CalendarDays className="h-3.5 w-3.5 text-[#2563EB]" />
+              <CalendarDays className="h-3.5 w-3.5 text-[#1D4ED8]" />
               <span>Semester</span>
             </span>
             <Select
               value={semester}
               onChange={(e) => handleSemesterChange(e.target.value as 'Ganjil' | 'Genap')}
-              className="rounded-xl border-[#D5E1F0] bg-[#F8FBFF] hover:border-[#93B8EA] focus:bg-white"
+              className="rounded-xl border-[#BFD2EA] bg-[#F8FBFF] hover:border-[#93B8EA] focus:bg-[#F7FAFF]"
             >
               <option value="Ganjil">Semester Ganjil (Jul–Des)</option>
               <option value="Genap">Semester Genap (Jan–Jun)</option>
@@ -1196,13 +1202,13 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
 
           <label className="block space-y-1.5">
             <span className="flex items-center gap-1.5 text-xs font-semibold text-[#1E3A5F]">
-              <CalendarDays className="h-3.5 w-3.5 text-[#2563EB]" />
+              <CalendarDays className="h-3.5 w-3.5 text-[#1D4ED8]" />
               <span>Rentang Bulan (Presensi &amp; Jurnal)</span>
             </span>
             <Select
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value)}
-              className="rounded-xl border-[#D5E1F0] bg-[#F8FBFF] hover:border-[#93B8EA] focus:bg-white"
+              className="rounded-xl border-[#BFD2EA] bg-[#F8FBFF] hover:border-[#93B8EA] focus:bg-[#F7FAFF]"
             >
               <option value="all">Semua Bulan ({semester})</option>
               {semesterMonths.map((m) => (
@@ -1215,10 +1221,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
 
           <div className="block space-y-1.5">
             <span className="flex items-center gap-1.5 text-xs font-semibold text-[#1E3A5F]">
-              <GraduationCap className="h-3.5 w-3.5 text-[#2563EB]" />
+              <GraduationCap className="h-3.5 w-3.5 text-[#1D4ED8]" />
               <span>Tahun Ajaran</span>
             </span>
-            <div className="flex min-h-[40px] items-center justify-between rounded-xl border border-[#D5E1F0] bg-[#F8FBFF] px-3.5 text-sm font-semibold text-[#0F2440] tabular-nums">
+            <div className="flex min-h-[40px] items-center justify-between rounded-xl border border-[#BFD2EA] bg-[#F8FBFF] px-3.5 text-sm font-semibold text-[#0F2440] tabular-nums">
               <span>{settings.profile.tahunAjaran}</span>
               <span className="rounded-full bg-[#DCEAFF] px-2 py-0.5 text-[10px] font-bold text-[#1D4ED8]">
                 Aktif
@@ -1296,11 +1302,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
           )}
 
           {/* Print Layout Strip */}
-          <div className="rounded-2xl border border-[#DCE6F3] bg-white px-5 py-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+          <div className="rounded-2xl border border-[#BFD2EA] bg-[#F2F6FC] px-5 py-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center lg:divide-x lg:divide-[#E4ECF6]">
                 <div className="flex items-center gap-3 sm:pr-5">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EDF4FF] text-[#2563EB]">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EDF4FF] text-[#1D4ED8]">
                     <FileText className="h-4.5 w-4.5" />
                   </div>
                   <div className="min-w-[190px] flex-1 space-y-1">
@@ -1308,7 +1314,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                     <Select
                       value={paperSize}
                       onChange={(e) => setPaperSize(e.target.value as 'A4' | 'F4')}
-                      className="min-h-[38px] rounded-xl border-[#D5E1F0] bg-[#F8FBFF] text-xs font-semibold hover:border-[#93B8EA] focus:bg-white"
+                      className="min-h-[38px] rounded-xl border-[#BFD2EA] bg-[#F8FBFF] text-xs font-semibold hover:border-[#93B8EA] focus:bg-[#F7FAFF]"
                     >
                       <option value="A4">A4 (210 × 297 mm)</option>
                       <option value="F4">F4 / Folio (215 × 330 mm)</option>
@@ -1317,7 +1323,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                 </div>
 
                 <div className="flex items-center gap-3 lg:pl-5">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EDF4FF] text-[#2563EB]">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EDF4FF] text-[#1D4ED8]">
                     <CalendarDays className="h-4.5 w-4.5" />
                   </div>
                   <div className="min-w-[180px] flex-1 space-y-1">
@@ -1326,7 +1332,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                       type="date"
                       value={printDate}
                       onChange={(e) => setPrintDate(e.target.value)}
-                      className="min-h-[38px] rounded-xl border-[#D5E1F0] bg-[#F8FBFF] text-xs font-semibold hover:border-[#93B8EA] focus:bg-white"
+                      className="min-h-[38px] rounded-xl border-[#BFD2EA] bg-[#F8FBFF] text-xs font-semibold hover:border-[#93B8EA] focus:bg-[#F7FAFF]"
                     />
                   </div>
                 </div>
@@ -1338,7 +1344,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                     type="checkbox"
                     checked={includeKop}
                     onChange={(e) => setIncludeKop(e.target.checked)}
-                    className="h-4 w-4 rounded border-[#94B2D8] accent-[#2563EB]"
+                    className="h-4 w-4 rounded border-[#94B2D8] accent-[#1D4ED8]"
                   />
                   <span>Tampilkan Kop Surat</span>
                 </label>
@@ -1347,7 +1353,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                     type="checkbox"
                     checked={includeSignature}
                     onChange={(e) => setIncludeSignature(e.target.checked)}
-                    className="h-4 w-4 rounded border-[#94B2D8] accent-[#2563EB]"
+                    className="h-4 w-4 rounded border-[#94B2D8] accent-[#1D4ED8]"
                   />
                   <span>Tanda Tangan Kepsek &amp; Guru</span>
                 </label>
@@ -1360,7 +1366,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
             {/* Group 1: Perencanaan Pembelajaran */}
             <section className="rounded-2xl border border-[#D7E6FA] bg-[#EDF4FF]/80 p-3 space-y-2.5">
               <div className="flex items-center gap-2.5 px-1.5 pt-0.5">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#2563EB] text-white shadow-xs">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#1D4ED8] text-white shadow-xs">
                   <FileText className="h-3.5 w-3.5" />
                 </span>
                 <h3 className="text-sm font-bold text-[#0F2440]">Perencanaan Pembelajaran</h3>
@@ -1368,9 +1374,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
 
               <div className="space-y-2">
                 {/* Jadwal Mengajar & Kalender Akademik */}
-                <div className="flex flex-col gap-3 rounded-xl border border-[#E2EBF6] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,41,74,0.03)] hover:border-[#BFD4F2] transition-colors md:flex-row md:items-center md:justify-between">
+                <div className="flex flex-col gap-3 rounded-xl border border-[#DCE7F5] bg-[#F2F6FC] px-4 py-3.5 shadow-[0_1px_2px_rgba(15,41,74,0.03)] hover:border-[#BFD2EA] transition-colors md:flex-row md:items-center md:justify-between">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#1D4ED8]">
                       <BookOpen className="h-5 w-5" />
                     </div>
                     <div className="min-w-0">
@@ -1406,7 +1412,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                         exportScheduleXlsx(db.schedules, db.classes, db.calendar, settings);
                         notify('Excel jadwal & kalender diunduh.', 'success');
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBE4D4] bg-white px-3.5 py-2 text-xs font-semibold text-[#14532D] hover:bg-[#ECFDF5] hover:border-[#86D9B1] whitespace-nowrap shadow-xs"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBE4D4] bg-[#F2F6FC] px-3.5 py-2 text-xs font-semibold text-[#14532D] hover:bg-[#ECFDF5] hover:border-[#86D9B1] whitespace-nowrap shadow-xs"
                     >
                       <FileSpreadsheet className="h-3.5 w-3.5 text-[#16A34A]" /> Excel
                     </button>
@@ -1416,7 +1422,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                         exportSchedulePdf(db.schedules, db.classes, db.calendar, settings, printOpts);
                         notify('Dialog cetak PDF jadwal dibuka.', 'info');
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8] whitespace-nowrap shadow-xs"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#1D4ED8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1E40AF] whitespace-nowrap shadow-xs"
                     >
                       <Printer className="h-3.5 w-3.5" /> PDF
                     </button>
@@ -1424,9 +1430,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                 </div>
 
                 {/* Prota & Promes */}
-                <div className="flex flex-col gap-3 rounded-xl border border-[#E2EBF6] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,41,74,0.03)] hover:border-[#BFD4F2] transition-colors md:flex-row md:items-center md:justify-between">
+                <div className="flex flex-col gap-3 rounded-xl border border-[#DCE7F5] bg-[#F2F6FC] px-4 py-3.5 shadow-[0_1px_2px_rgba(15,41,74,0.03)] hover:border-[#BFD2EA] transition-colors md:flex-row md:items-center md:justify-between">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#1D4ED8]">
                       <BarChart3 className="h-5 w-5" />
                     </div>
                     <div className="min-w-0">
@@ -1470,9 +1476,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                         });
                         notify('Berkas Word Prota & Promes sedang diunduh.', 'success');
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD8EA] bg-white px-3.5 py-2 text-xs font-semibold text-[#1E3A5F] hover:bg-[#EFF6FF] hover:border-[#93B8EA] whitespace-nowrap shadow-xs"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#BFD2EA] bg-[#F2F6FC] px-3.5 py-2 text-xs font-semibold text-[#1E3A5F] hover:bg-[#EFF6FF] hover:border-[#93B8EA] whitespace-nowrap shadow-xs"
                     >
-                      <FileText className="h-3.5 w-3.5 text-[#2563EB]" /> Word
+                      <FileText className="h-3.5 w-3.5 text-[#1D4ED8]" /> Word
                     </button>
                     <button
                       type="button"
@@ -1487,7 +1493,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                         });
                         notify('Excel Prota & Promes multi-sheet diunduh.', 'success');
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBE4D4] bg-white px-3.5 py-2 text-xs font-semibold text-[#14532D] hover:bg-[#ECFDF5] hover:border-[#86D9B1] whitespace-nowrap shadow-xs"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBE4D4] bg-[#F2F6FC] px-3.5 py-2 text-xs font-semibold text-[#14532D] hover:bg-[#ECFDF5] hover:border-[#86D9B1] whitespace-nowrap shadow-xs"
                     >
                       <FileSpreadsheet className="h-3.5 w-3.5 text-[#16A34A]" /> Excel
                     </button>
@@ -1513,9 +1519,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                 </div>
 
                 {/* Modul Ajar */}
-                <div className="flex flex-col gap-3 rounded-xl border border-[#E2EBF6] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,41,74,0.03)] hover:border-[#BFD4F2] transition-colors md:flex-row md:items-center md:justify-between">
+                <div className="flex flex-col gap-3 rounded-xl border border-[#DCE7F5] bg-[#F2F6FC] px-4 py-3.5 shadow-[0_1px_2px_rgba(15,41,74,0.03)] hover:border-[#BFD2EA] transition-colors md:flex-row md:items-center md:justify-between">
                   <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#1D4ED8]">
                       <Box className="h-5 w-5" />
                     </div>
                     <div className="min-w-0 flex-1 space-y-1.5">
@@ -1538,7 +1544,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                             value={activePlan?.id || ''}
                             onChange={(e) => setSelectedPlanId(e.target.value)}
                             aria-label={`Pilih ${settings.labels.modulAjar}`}
-                            className="min-h-[36px] rounded-xl border-[#D5E1F0] bg-[#F8FBFF] text-xs"
+                            className="min-h-[36px] rounded-xl border-[#BFD2EA] bg-[#F8FBFF] text-xs"
                           >
                             {scopedPlans.map((pl) => (
                               <option key={pl.id} value={pl.id}>
@@ -1581,11 +1587,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                       className={cn(
                         'inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold whitespace-nowrap',
                         activePlan
-                          ? 'border-[#CBD8EA] bg-white text-[#1E3A5F] hover:bg-[#EFF6FF] hover:border-[#93B8EA] shadow-xs'
+                          ? 'border-[#BFD2EA] bg-[#F2F6FC] text-[#1E3A5F] hover:bg-[#EFF6FF] hover:border-[#93B8EA] shadow-xs'
                           : 'border-[#DCE5F0] bg-[#F1F5FA] text-[#8FA2BA] cursor-not-allowed',
                       )}
                     >
-                      <FileText className={cn('h-3.5 w-3.5', activePlan ? 'text-[#2563EB]' : 'text-[#94A3B8]')} /> Word
+                      <FileText className={cn('h-3.5 w-3.5', activePlan ? 'text-[#1D4ED8]' : 'text-[#94A3B8]')} /> Word
                     </button>
                     <button
                       type="button"
@@ -1619,15 +1625,15 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
             {/* Group 2: Pelaksanaan KBM */}
             <section className="rounded-2xl border border-[#D7E6FA] bg-[#EDF4FF]/80 p-3 space-y-2.5">
               <div className="flex items-center gap-2.5 px-1.5 pt-0.5">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#2563EB] text-white shadow-xs">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#1D4ED8] text-white shadow-xs">
                   <BarChart3 className="h-3.5 w-3.5" />
                 </span>
                 <h3 className="text-sm font-bold text-[#0F2440]">Pelaksanaan KBM</h3>
               </div>
 
-              <div className="flex flex-col gap-3 rounded-xl border border-[#E2EBF6] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,41,74,0.03)] hover:border-[#BFD4F2] transition-colors md:flex-row md:items-center md:justify-between">
+              <div className="flex flex-col gap-3 rounded-xl border border-[#DCE7F5] bg-[#F2F6FC] px-4 py-3.5 shadow-[0_1px_2px_rgba(15,41,74,0.03)] hover:border-[#BFD2EA] transition-colors md:flex-row md:items-center md:justify-between">
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#1D4ED8]">
                     <CalendarDays className="h-5 w-5" />
                   </div>
                   <div className="min-w-0">
@@ -1665,7 +1671,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                       exportAttendanceAndJournalXlsx(cls, scopedStudents, scopedAttendance, scopedJournals, db.objectives);
                       notify('Excel rekap presensi & jurnal diunduh.', 'success');
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBE4D4] bg-white px-3.5 py-2 text-xs font-semibold text-[#14532D] hover:bg-[#ECFDF5] hover:border-[#86D9B1] whitespace-nowrap shadow-xs"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBE4D4] bg-[#F2F6FC] px-3.5 py-2 text-xs font-semibold text-[#14532D] hover:bg-[#ECFDF5] hover:border-[#86D9B1] whitespace-nowrap shadow-xs"
                   >
                     <FileSpreadsheet className="h-3.5 w-3.5 text-[#16A34A]" /> Excel
                   </button>
@@ -1677,7 +1683,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                       exportAttendanceAndJournalPdf(cls, scopedStudents, scopedAttendance, scopedJournals, settings, printOpts);
                       notify('Dialog cetak PDF presensi & jurnal dibuka.', 'info');
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8] whitespace-nowrap shadow-xs"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#1D4ED8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1E40AF] whitespace-nowrap shadow-xs"
                   >
                     <Printer className="h-3.5 w-3.5" /> PDF
                   </button>
@@ -1696,9 +1702,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
 
               <div className="space-y-2">
                 {/* Leger Nilai & Deskripsi Rapor */}
-                <div className="flex flex-col gap-3 rounded-xl border border-[#E2EBF6] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,41,74,0.03)] hover:border-[#BFD4F2] transition-colors md:flex-row md:items-center md:justify-between">
+                <div className="flex flex-col gap-3 rounded-xl border border-[#DCE7F5] bg-[#F2F6FC] px-4 py-3.5 shadow-[0_1px_2px_rgba(15,41,74,0.03)] hover:border-[#BFD2EA] transition-colors md:flex-row md:items-center md:justify-between">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#1D4ED8]">
                       <Trophy className="h-5 w-5" />
                     </div>
                     <div className="min-w-0">
@@ -1737,7 +1743,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                         exportGradesXlsx(cls, scopedStudents, scopedGrades, settings, semObjs);
                         notify('Excel leger nilai diunduh.', 'success');
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBE4D4] bg-white px-3.5 py-2 text-xs font-semibold text-[#14532D] hover:bg-[#ECFDF5] hover:border-[#86D9B1] whitespace-nowrap shadow-xs"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBE4D4] bg-[#F2F6FC] px-3.5 py-2 text-xs font-semibold text-[#14532D] hover:bg-[#ECFDF5] hover:border-[#86D9B1] whitespace-nowrap shadow-xs"
                     >
                       <FileSpreadsheet className="h-3.5 w-3.5 text-[#16A34A]" /> Excel
                     </button>
@@ -1750,7 +1756,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                         exportGradesPdf(cls, scopedStudents, scopedGrades, settings, printOpts, semObjs);
                         notify('Dialog cetak PDF leger nilai dibuka.', 'info');
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8] whitespace-nowrap shadow-xs"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#1D4ED8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1E40AF] whitespace-nowrap shadow-xs"
                     >
                       <Printer className="h-3.5 w-3.5" /> PDF
                     </button>
@@ -1758,9 +1764,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                 </div>
 
                 {/* Kisi-Kisi, Naskah Soal & Kunci Jawaban */}
-                <div className="flex flex-col gap-3 rounded-xl border border-[#E2EBF6] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,41,74,0.03)] hover:border-[#BFD4F2] transition-colors md:flex-row md:items-center md:justify-between">
+                <div className="flex flex-col gap-3 rounded-xl border border-[#DCE7F5] bg-[#F2F6FC] px-4 py-3.5 shadow-[0_1px_2px_rgba(15,41,74,0.03)] hover:border-[#BFD2EA] transition-colors md:flex-row md:items-center md:justify-between">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#1D4ED8]">
                       <Star className="h-5 w-5" />
                     </div>
                     <div className="min-w-0">
@@ -1802,11 +1808,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                       className={cn(
                         'inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold whitespace-nowrap',
                         scopedQuestions.length > 0
-                          ? 'border-[#CBD8EA] bg-white text-[#1E3A5F] hover:bg-[#EFF6FF] hover:border-[#93B8EA] shadow-xs'
+                          ? 'border-[#BFD2EA] bg-[#F2F6FC] text-[#1E3A5F] hover:bg-[#EFF6FF] hover:border-[#93B8EA] shadow-xs'
                           : 'border-[#DCE5F0] bg-[#F1F5FA] text-[#8FA2BA] cursor-not-allowed',
                       )}
                     >
-                      <FileText className={cn('h-3.5 w-3.5', scopedQuestions.length > 0 ? 'text-[#2563EB]' : 'text-[#94A3B8]')} /> Word
+                      <FileText className={cn('h-3.5 w-3.5', scopedQuestions.length > 0 ? 'text-[#1D4ED8]' : 'text-[#94A3B8]')} /> Word
                     </button>
                     <button
                       type="button"
@@ -1841,9 +1847,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
               </div>
 
               <div className="space-y-2">
-                <div className="flex flex-col gap-3 rounded-xl border border-[#DCF2E4] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,41,74,0.03)] hover:border-[#86D9B1] transition-colors md:flex-row md:items-center md:justify-between">
+                <div className="flex flex-col gap-3 rounded-xl border border-[#DCF2E4] bg-[#F2F6FC] px-4 py-3.5 shadow-[0_1px_2px_rgba(15,41,74,0.03)] hover:border-[#86D9B1] transition-colors md:flex-row md:items-center md:justify-between">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#1D4ED8]">
                       <FileText className="h-5 w-5" />
                     </div>
                     <div className="min-w-0">
@@ -1876,9 +1882,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-3 rounded-xl border border-[#DCF2E4] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,41,74,0.03)] hover:border-[#86D9B1] transition-colors md:flex-row md:items-center md:justify-between">
+                <div className="flex flex-col gap-3 rounded-xl border border-[#DCF2E4] bg-[#F2F6FC] px-4 py-3.5 shadow-[0_1px_2px_rgba(15,41,74,0.03)] hover:border-[#86D9B1] transition-colors md:flex-row md:items-center md:justify-between">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#1D4ED8]">
                       <FileText className="h-5 w-5" />
                     </div>
                     <div className="min-w-0">
@@ -1948,7 +1954,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                   exportMasteryAnalysisXlsx(cls, scopedStudents, scopedGrades, scopedAttendance, settings);
                   notify('Excel analisis ketuntasan diunduh.', 'success');
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#BBE5C9] bg-white px-3.5 py-2 text-xs font-semibold text-[#14532D] shadow-xs transition-colors hover:border-[#86D9B1] hover:bg-[#ECFDF5] whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#BBE5C9] bg-[#F2F6FC] px-3.5 py-2 text-xs font-semibold text-[#14532D] shadow-xs transition-colors hover:border-[#86D9B1] hover:bg-[#ECFDF5] whitespace-nowrap"
               >
                 <FileSpreadsheet className="h-3.5 w-3.5 text-[#16A34A]" /> Ekspor Excel
               </button>
@@ -1960,7 +1966,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                   exportMasteryAnalysisPdf(cls, scopedStudents, scopedGrades, scopedAttendance, settings, printOpts);
                   notify('Dialog cetak PDF analisis dibuka.', 'info');
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.24)] transition-colors hover:bg-[#1D4ED8] whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#1D4ED8] px-4 py-2 text-xs font-semibold text-white shadow-[0_4px_12px_rgba(29,78,216,0.24)] transition-colors hover:bg-[#1E40AF] whitespace-nowrap"
               >
                 <Printer className="h-3.5 w-3.5" /> Cetak PDF
               </button>
@@ -2006,19 +2012,19 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2 text-xs text-[#243D5C]">
-                <div className="rounded-xl border border-[#F4DFB8] bg-white p-3.5">
+                <div className="rounded-xl border border-[#F4DFB8] bg-[#F2F6FC] p-3.5">
                   <p className="font-semibold text-[#0F2440] mb-1">Ringkasan Umum</p>
                   <p className="leading-relaxed">{analysisAi.ringkasan || '—'}</p>
                 </div>
-                <div className="rounded-xl border border-[#F4DFB8] bg-white p-3.5">
+                <div className="rounded-xl border border-[#F4DFB8] bg-[#F2F6FC] p-3.5">
                   <p className="font-semibold text-[#0F2440] mb-1">Kekuatan Utama</p>
                   <p className="leading-relaxed">{analysisAi.kekuatan || '—'}</p>
                 </div>
-                <div className="rounded-xl border border-[#F4DFB8] bg-white p-3.5">
+                <div className="rounded-xl border border-[#F4DFB8] bg-[#F2F6FC] p-3.5">
                   <p className="font-semibold text-[#0F2440] mb-1">Area yang Perlu Dikuatkan</p>
                   <p className="leading-relaxed">{analysisAi.areaPerbaikan || '—'}</p>
                 </div>
-                <div className="rounded-xl border border-[#F4DFB8] bg-white p-3.5">
+                <div className="rounded-xl border border-[#F4DFB8] bg-[#F2F6FC] p-3.5">
                   <p className="font-semibold text-[#0F2440] mb-1">Rekomendasi Tindak Lanjut</p>
                   <p className="leading-relaxed">{analysisAi.rekomendasi || '—'}</p>
                 </div>
@@ -2028,10 +2034,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
 
           {/* 4 Pastel KPI Cards */}
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#D4E3FA] bg-gradient-to-br from-[#F0F6FF] to-[#E2EEFF] p-4 shadow-[0_2px_8px_rgba(37,99,235,0.06)]">
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#D4E3FA] bg-gradient-to-br from-[#F0F6FF] to-[#E2EEFF] p-4 shadow-[0_2px_8px_rgba(29,78,216,0.06)]">
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1E3A5F]">
-                  <Users className="h-3.5 w-3.5 text-[#2563EB]" />
+                  <Users className="h-3.5 w-3.5 text-[#1D4ED8]" />
                   <span>Total Siswa</span>
                 </div>
                 <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0F2440] tabular-nums">
@@ -2041,7 +2047,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                   {summary.dinilai} sudah dinilai
                 </p>
               </div>
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#D1E3FF] text-[#2563EB]">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#D1E3FF] text-[#1D4ED8]">
                 <Users className="h-5 w-5" />
               </div>
             </div>
@@ -2102,9 +2108,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
 
           {/* Distribution Donut & KBM Realization */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div className="rounded-2xl border border-[#DCE6F3] bg-white p-5 shadow-[0_2px_10px_rgba(15,41,74,0.04)] flex flex-col gap-4">
+            <div className="rounded-2xl border border-[#BFD2EA] bg-[#F2F6FC] p-5 shadow-[0_2px_10px_rgba(15,41,74,0.04)] flex flex-col gap-4">
               <div className="flex items-center gap-2">
-                <BarChart3 className="h-4.5 w-4.5 text-[#2563EB]" />
+                <BarChart3 className="h-4.5 w-4.5 text-[#1D4ED8]" />
                 <h4 className="text-sm font-bold text-[#0F2440]">Distribusi Ketuntasan Belajar</h4>
               </div>
 
@@ -2187,9 +2193,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
               })()}
             </div>
 
-            <div className="rounded-2xl border border-[#DCE6F3] bg-white p-5 shadow-[0_2px_10px_rgba(15,41,74,0.04)] flex flex-col justify-between gap-4">
+            <div className="rounded-2xl border border-[#BFD2EA] bg-[#F2F6FC] p-5 shadow-[0_2px_10px_rgba(15,41,74,0.04)] flex flex-col justify-between gap-4">
               <div className="flex items-center gap-2">
-                <TrendingUp className="h-4.5 w-4.5 text-[#2563EB]" />
+                <TrendingUp className="h-4.5 w-4.5 text-[#1D4ED8]" />
                 <h4 className="text-sm font-bold text-[#0F2440]">
                   Keterlaksanaan KBM vs Target Minggu Efektif
                 </h4>
@@ -2221,15 +2227,15 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                       </div>
                       <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-[#E6EEF8]">
                         <div
-                          className="h-full rounded-full bg-[#2563EB] transition-all"
+                          className="h-full rounded-full bg-[#1D4ED8] transition-all"
                           style={{ width: `${Math.max(pct, realisasi > 0 ? 2 : 0)}%` }}
                         />
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 tabular-nums">
-                      <div className="flex items-center gap-3 rounded-xl border border-[#E2EBF6] bg-[#F8FBFF] px-3.5 py-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#E6F0FF] text-[#2563EB]">
+                      <div className="flex items-center gap-3 rounded-xl border border-[#DCE7F5] bg-[#F8FBFF] px-3.5 py-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#E6F0FF] text-[#1D4ED8]">
                           <CalendarDays className="h-4 w-4" />
                         </div>
                         <div className="min-w-0">
@@ -2241,8 +2247,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-3 rounded-xl border border-[#E2EBF6] bg-[#F8FBFF] px-3.5 py-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#E6F0FF] text-[#2563EB]">
+                      <div className="flex items-center gap-3 rounded-xl border border-[#DCE7F5] bg-[#F8FBFF] px-3.5 py-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#E6F0FF] text-[#1D4ED8]">
                           <ListChecks className="h-4 w-4" />
                         </div>
                         <div className="min-w-0">
@@ -2254,8 +2260,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-3 rounded-xl border border-[#E2EBF6] bg-[#F8FBFF] px-3.5 py-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#E6F0FF] text-[#2563EB]">
+                      <div className="flex items-center gap-3 rounded-xl border border-[#DCE7F5] bg-[#F8FBFF] px-3.5 py-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#E6F0FF] text-[#1D4ED8]">
                           <Clock className="h-4 w-4" />
                         </div>
                         <div className="min-w-0">
@@ -2275,7 +2281,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
           </div>
 
           {/* Sticky-header Table 1: Tindak Lanjut Remedial / Perlu Bimbingan */}
-          <div className="overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+          <div className="overflow-hidden rounded-2xl border border-[#BFD2EA] bg-[#F2F6FC] shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F3DEB8] bg-[#FFF8EB] px-5 py-3.5">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FDE7BA] text-[#D97706]">
@@ -2309,7 +2315,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
               <div className="max-h-[400px] overflow-auto">
                 <table className="w-full min-w-[820px] border-collapse text-sm tabular-nums">
                   <thead className="sticky top-0 z-10 bg-[#F2F6FC] text-xs font-semibold text-[#4F6A8C]">
-                    <tr className="border-b border-[#E2EBF6]">
+                    <tr className="border-b border-[#DCE7F5]">
                       <th className="sticky left-0 z-20 bg-[#F2F6FC] px-4 py-3 text-left min-w-[180px]">
                         Nama Siswa
                       </th>
@@ -2322,7 +2328,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                       <th className="px-4 py-3 text-right w-32">Bantuan</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EDF2F8]">
+                  <tbody className="divide-y divide-[#DCE7F5]">
                     {remedialRows.map((r) => {
                       const rec = (db.remedialRecords || []).find(
                         (item) =>
@@ -2331,7 +2337,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                           item.semester === semester,
                       );
                       return (
-                        <tr key={r.student.id} className="bg-white transition-colors hover:bg-[#F8FBFF]">
+                        <tr key={r.student.id} className="bg-[#F2F6FC] transition-colors hover:bg-[#EBF2FB]">
                           <td className="sticky left-0 bg-inherit px-4 py-3 font-semibold text-[#0F2440]">
                             {r.student.nama}
                           </td>
@@ -2340,7 +2346,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                           <td className="px-3 py-3 text-center font-medium text-[#334E6F]">{r.kktp}</td>
                           <td className="px-3 py-2.5">
                             <Select
-                              className="min-h-[34px] rounded-lg border-[#D5E1F0] bg-[#F8FBFF] py-1 text-xs font-medium"
+                              className="min-h-[34px] rounded-lg border-[#BFD2EA] bg-[#F8FBFF] py-1 text-xs font-medium"
                               aria-label={`Status remedial ${r.student.nama}`}
                               value={rec?.status || 'Belum'}
                               onChange={(e) =>
@@ -2360,7 +2366,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                               min={0}
                               max={100}
                               placeholder="0–100"
-                              className="min-h-[34px] rounded-lg border-[#D5E1F0] bg-[#F8FBFF] py-1 text-xs text-center tabular-nums"
+                              className="min-h-[34px] rounded-lg border-[#BFD2EA] bg-[#F8FBFF] py-1 text-xs text-center tabular-nums"
                               aria-label={`Nilai sesudah remedial ${r.student.nama}`}
                               value={rec?.nilaiSesudah ?? ''}
                               onChange={(e) => {
@@ -2374,7 +2380,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                           </td>
                           <td className="px-3 py-2.5">
                             <Input
-                              className="min-h-[34px] rounded-lg border-[#D5E1F0] bg-[#F8FBFF] py-1 text-xs"
+                              className="min-h-[34px] rounded-lg border-[#BFD2EA] bg-[#F8FBFF] py-1 text-xs"
                               placeholder="Pendampingan TP belum tuntas..."
                               aria-label={`Catatan tindak lanjut ${r.student.nama}`}
                               value={rec?.catatan ?? ''}
@@ -2405,7 +2411,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
           </div>
 
           {/* Sticky-header Table 2: Siswa Perlu Perhatian Kehadiran */}
-          <div className="overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+          <div className="overflow-hidden rounded-2xl border border-[#BFD2EA] bg-[#F2F6FC] shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DFE2FA] bg-[#F4F5FF] px-5 py-3.5">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E0E4FE] text-[#4F46E5]">
@@ -2439,7 +2445,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
               <div className="max-h-[360px] overflow-auto">
                 <table className="w-full min-w-[640px] border-collapse text-sm tabular-nums">
                   <thead className="sticky top-0 z-10 bg-[#F2F6FC] text-xs font-semibold text-[#4F6A8C]">
-                    <tr className="border-b border-[#E2EBF6]">
+                    <tr className="border-b border-[#DCE7F5]">
                       <th className="sticky left-0 z-20 bg-[#F2F6FC] px-4 py-3 text-left min-w-[200px]">
                         Nama Siswa
                       </th>
@@ -2451,9 +2457,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                       <th className="px-4 py-3 text-right">% Hadir</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EDF2F8]">
+                  <tbody className="divide-y divide-[#DCE7F5]">
                     {attendanceAlertRows.map((r) => (
-                      <tr key={r.student.id} className="bg-white transition-colors hover:bg-[#F8FBFF]">
+                      <tr key={r.student.id} className="bg-[#F2F6FC] transition-colors hover:bg-[#EBF2FB]">
                         <td className="sticky left-0 bg-inherit px-4 py-3 font-semibold text-[#0F2440]">
                           {r.student.nama}
                         </td>
@@ -2481,10 +2487,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
       {activeTab === 'bundel' ? (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_390px] xl:grid-cols-[minmax(0,1fr)_410px]">
           <div className="space-y-4">
-            <div className="overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+            <div className="overflow-hidden rounded-2xl border border-[#BFD2EA] bg-[#F2F6FC] shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E6EEF8] px-5 py-4 sm:items-center">
                 <div className="flex items-start gap-3 min-w-0">
-                  <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#2563EB] text-white shadow-xs">
+                  <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1D4ED8] text-white shadow-xs">
                     <Check className="h-4 w-4 stroke-[2.75]" />
                   </span>
                   <div className="min-w-0">
@@ -2507,9 +2513,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                         soal: true,
                       })
                     }
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD8EA] bg-white px-3.5 py-2 text-xs font-semibold text-[#1E3A5F] shadow-xs transition-colors hover:border-[#93B8EA] hover:bg-[#EFF6FF] whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#BFD2EA] bg-[#F2F6FC] px-3.5 py-2 text-xs font-semibold text-[#1E3A5F] shadow-xs transition-colors hover:border-[#93B8EA] hover:bg-[#EFF6FF] whitespace-nowrap"
                   >
-                    <ListChecks className="h-3.5 w-3.5 text-[#2563EB]" />
+                    <ListChecks className="h-3.5 w-3.5 text-[#1D4ED8]" />
                     Pilih Semua
                   </button>
                   <button
@@ -2525,15 +2531,15 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                       };
                       setBundleSel(next);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD8EA] bg-white px-3.5 py-2 text-xs font-semibold text-[#1E3A5F] shadow-xs transition-colors hover:border-[#93B8EA] hover:bg-[#EFF6FF] whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#BFD2EA] bg-[#F2F6FC] px-3.5 py-2 text-xs font-semibold text-[#1E3A5F] shadow-xs transition-colors hover:border-[#93B8EA] hover:bg-[#EFF6FF] whitespace-nowrap"
                   >
-                    <CheckCircle2 className="h-3.5 w-3.5 text-[#2563EB]" />
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#1D4ED8]" />
                     Hanya Lengkap
                   </button>
                 </div>
               </div>
 
-              <div className="divide-y divide-[#EDF2F8]">
+              <div className="divide-y divide-[#DCE7F5]">
                 {bundleItems.map((item) => {
                   const checked = bundleSel[item.key];
                   const iconMap: Record<keyof BundleSelection, React.ReactNode> = {
@@ -2559,9 +2565,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                           onChange={(e) =>
                             setBundleSel((prev) => ({ ...prev, [item.key]: e.target.checked }))
                           }
-                          className="h-4.5 w-4.5 shrink-0 rounded-md border-[#94B2D8] accent-[#2563EB] cursor-pointer"
+                          className="h-4.5 w-4.5 shrink-0 rounded-md border-[#94B2D8] accent-[#1D4ED8] cursor-pointer"
                         />
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EDF4FF] text-[#2563EB]">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EDF4FF] text-[#1D4ED8]">
                           {iconMap[item.key]}
                         </div>
                         <div className="min-w-0">
@@ -2593,9 +2599,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                   exportSupervisionBundleXlsx(db, selectedClass, bundleSel);
                   notify('Bundel supervisi Excel multi-sheet diunduh.', 'success');
                 }}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#8CB9F5] bg-white px-5 py-2.5 text-sm font-semibold text-[#1E3A5F] shadow-xs transition-colors hover:border-[#2563EB] hover:bg-[#EFF6FF] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#93B8EA] bg-[#F2F6FC] px-5 py-2.5 text-sm font-semibold text-[#1E3A5F] shadow-xs transition-colors hover:border-[#1D4ED8] hover:bg-[#EFF6FF] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
               >
-                <FileSpreadsheet className="h-4 w-4 text-[#2563EB]" />
+                <FileSpreadsheet className="h-4 w-4 text-[#1D4ED8]" />
                 Unduh Excel Multi-Sheet (.xlsx)
               </button>
               <button
@@ -2605,7 +2611,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                   exportSupervisionBundlePdf(db, selectedClass, bundleSel, printOpts);
                   notify('Dialog cetak PDF bundel supervisi dibuka.', 'info');
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-6 py-2.5 text-sm font-semibold text-white shadow-[0_6px_16px_rgba(37,99,235,0.28)] transition-colors hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#1D4ED8] px-6 py-2.5 text-sm font-semibold text-white shadow-[0_6px_16px_rgba(29,78,216,0.28)] transition-colors hover:bg-[#1E40AF] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
               >
                 <Printer className="h-4 w-4" />
                 Cetak Bundel Lengkap (PDF)
@@ -2614,9 +2620,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
           </div>
 
           {/* Live Serif Cover & TOC Preview */}
-          <div className="h-fit rounded-2xl border border-[#DCE6F3] bg-white p-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+          <div className="h-fit rounded-2xl border border-[#BFD2EA] bg-[#F2F6FC] p-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
             <div className="flex items-center gap-2 px-1 pb-3">
-              <Eye className="h-4 w-4 text-[#2563EB]" />
+              <Eye className="h-4 w-4 text-[#1D4ED8]" />
               <h4 className="text-sm font-bold text-[#0F2440]">Pratinjau Sampul &amp; Daftar Isi</h4>
             </div>
 
@@ -2666,7 +2672,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
                           <span
                             className={cn(
                               'shrink-0 font-bold',
-                              i.count > 0 ? 'text-[#2563EB]' : 'text-[#94A3B8]',
+                              i.count > 0 ? 'text-[#1D4ED8]' : 'text-[#94A3B8]',
                             )}
                           >
                             {i.count > 0 ? '✓' : '—'}
@@ -2788,7 +2794,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ db, onUpdate, onNaviga
             <div className="py-6 text-center text-xs text-[#4F6A8C]">
               {settings.ai.apiKey.trim()
                 ? 'Saran belum tersedia. Tutup lalu klik Saran AI kembali.'
-                : 'Atur API key AI di Pengaturan → AI (BYOK) agar saran remedial dapat disusun otomatis.'}
+                : 'Atur API key di Pengaturan → Asisten AI agar saran remedial dapat disusun otomatis.'}
             </div>
           )}
         </div>

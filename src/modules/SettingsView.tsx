@@ -10,6 +10,7 @@ import {
   ImagePlus,
   Loader2,
   RotateCcw,
+  Settings,
   Sparkles,
   Upload,
   UserCheck,
@@ -39,6 +40,7 @@ import {
   ConfirmBar,
   Field,
   Input,
+  PageHeader,
   Select,
   StatusBadge,
   cn,
@@ -65,8 +67,8 @@ const JENJANG_OPTIONS: Jenjang[] = ['PAUD', 'SD/MI', 'SMP/MTs', 'SMA/MA', 'SMK/M
 const VERTICAL_TABS: Array<{ id: string; label: string; desc: string; icon: React.FC<{ className?: string }> }> = [
   { id: 'identitas', label: 'Profil & Sekolah', desc: 'Identitas guru, kop & tanda tangan', icon: UserCheck },
   { id: 'kurikulum', label: 'Kurikulum & Penilaian', desc: 'Preset istilah, KKTP & bobot', icon: BookOpenCheck },
-  { id: 'ai', label: 'Integrasi AI (BYOK)', desc: 'Provider, model & API key', icon: Sparkles },
-  { id: 'penyimpanan', label: 'Penyimpanan & Cloud', desc: 'Turso, Google Drive & cadangan', icon: Cloud },
+  { id: 'ai', label: 'Asisten AI', desc: 'Layanan AI, model & kunci akses', icon: Sparkles },
+  { id: 'penyimpanan', label: 'Penyimpanan & Cloud', desc: 'Sinkronisasi, Drive & cadangan', icon: Cloud },
 ];
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -207,13 +209,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-[#0F2440]">Pengaturan</h1>
-        <p className="mt-1 text-sm text-[#4F6A8C]">
-          Kelola identitas sekolah, preset kurikulum, integrasi AI (BYOK), serta penyimpanan cloud dan cadangan data.
-        </p>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Pengaturan"
+        subtitle="Kelola identitas sekolah, preset kurikulum, Asisten AI, serta sinkronisasi cloud dan cadangan data."
+        icon={Settings}
+      />
 
       {/* Vertical left tab nav + right max-w-2xl form panel */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
@@ -727,7 +728,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   />
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-[#0F2440]">
-                      {cloudConnected ? 'Cloud Aktif (Turso + Google Drive)' : 'Mode Penyimpanan Lokal'}
+                      {cloudConnected ? 'Sinkronisasi Cloud Aktif' : 'Mode Penyimpanan Lokal'}
                     </p>
                     <p className="text-xs text-[#4F6A8C]">
                       {cloudConnected
@@ -744,7 +745,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <Card className="p-6 space-y-5">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="rounded-xl border border-[#BFD2EA] bg-[#EBF2FB] p-4 space-y-1">
-                    <p className="text-xs font-semibold text-[#1E40AF]">Database Aplikasi (Turso)</p>
+                    <p className="text-xs font-semibold text-[#1E40AF]">Sinkronisasi Data Akun</p>
                     <p className="text-xs leading-relaxed text-[#334E6F]">
                       {cloudConnected
                         ? 'Data kelas, siswa, perangkat ajar, presensi, jurnal, soal, nilai, dan remedial disinkronkan otomatis antar-perangkat.'
@@ -752,7 +753,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     </p>
                   </div>
                   <div className="rounded-xl border border-[#BFD2EA] bg-[#EBF2FB] p-4 space-y-1">
-                    <p className="text-xs font-semibold text-[#1E40AF]">Media Google Drive (drive.file)</p>
+                    <p className="text-xs font-semibold text-[#1E40AF]">Folder Google Drive Aplikasi</p>
                     <p className="text-xs leading-relaxed text-[#334E6F]">
                       {cloudConnected && cloudStatus?.mediaFolderReady
                         ? 'Folder CatatAjar Data/Media siap digunakan untuk menyimpan foto jurnal, logo sekolah, dan arsip cetak.'

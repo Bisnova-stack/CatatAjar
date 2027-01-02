@@ -112,7 +112,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#E6EEF8] text-[#0F2440]">
+    <div className="min-h-screen bg-[#CFDCEF] text-[#0F2440]">
       {/* Sticky Navbar */}
       <header className="sticky top-0 z-30 border-b border-[#B2C8E4] bg-[#D6E4F7]/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
@@ -483,13 +483,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               {[
                 {
                   icon: Lock,
-                  title: 'Izin Minimal drive.file',
-                  desc: 'Hanya mengelola folder CatatAjar Data. Tidak pernah membaca file pribadi lain di Google Drive Anda.',
+                  title: 'Izin Google Drive Terbatas',
+                  desc: 'Hanya mengelola folder khusus CatatAjar Data. Tidak pernah membaca file pribadi lain di Google Drive Anda.',
                 },
                 {
                   icon: ShieldCheck,
                   title: 'Data Terisolasi & Terenkripsi',
-                  desc: 'Setiap akun guru terpisah penuh, token akses dienkripsi AES-256-GCM, dan API key AI disimpan lokal.',
+                  desc: 'Setiap akun guru terpisah penuh, koneksi diamankan enkripsi modern, dan kunci AI disimpan lokal di perangkat.',
                 },
                 {
                   icon: Users,
@@ -538,8 +538,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             dan mengisi nilai. Perubahan otomatis disinkronkan saat koneksi kembali stabil.
           </Accordion>
           <Accordion title="Apakah aman memberikan izin Google saat login?">
-            Sangat aman. CatatAjar hanya meminta profil dasar dan izin terbatas{' '}
-            <code className="font-mono text-xs">drive.file</code> untuk menyimpan foto jurnal, logo sekolah, dan arsip
+            Sangat aman. CatatAjar hanya meminta profil dasar dan izin terbatas untuk menyimpan foto jurnal, logo sekolah, dan arsip
             cetak di folder khusus aplikasi—bukan akses ke seluruh Google Drive pribadi Anda.
           </Accordion>
           <Accordion title="Apakah saya wajib mengisi API key AI untuk memakai CatatAjar?">
@@ -609,9 +608,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="w-full max-w-md rounded-2xl border border-[#94B2D8] bg-[#F2F6FC] p-6 shadow-xl space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-base font-bold text-[#0F2440]">Login Google Belum Dihubungkan</h3>
+                <h3 className="text-base font-bold text-[#0F2440]">Login Google Belum Aktif</h3>
                 <p className="text-xs text-[#4F6A8C] mt-0.5">
-                  Backend Cloudflare Workers (<code className="font-mono">VITE_WORKER_URL</code>) belum aktif.
+                  Layanan sinkronisasi akun cloud belum diaktifkan pada server ini.
                 </p>
               </div>
               <button
@@ -624,10 +623,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </button>
             </div>
             <p className="text-sm leading-relaxed text-[#243D5C]">
-              Setelah Anda men-deploy <code className="font-mono text-xs">backend/worker.js</code> dan mengatur{' '}
-              <code className="font-mono text-xs">VITE_WORKER_URL</code>, tombol ini akan langsung membuka halaman login
-              Google OAuth resmi. Untuk saat ini, silakan gunakan <strong>Demo Lokal</strong> untuk mencoba seluruh
-              fitur CatatAjar.
+              Saat layanan akun cloud sudah aktif, tombol ini akan langsung membuka halaman masuk Google resmi.
+              Untuk saat ini, silakan gunakan <strong>Demo Lokal</strong> untuk mencoba seluruh fitur CatatAjar secara penuh.
             </p>
             <div className="flex items-center justify-end gap-2 pt-2">
               <Button variant="secondary" onClick={() => setShowSetupModal(false)}>

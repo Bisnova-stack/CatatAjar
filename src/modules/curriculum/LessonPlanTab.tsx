@@ -193,7 +193,7 @@ export const LessonPlanTab: React.FC<LessonPlanTabProps> = ({
   const runSectionAI = async (section: LessonSectionTarget) => {
     if (!editingPlan) return;
     if (!db.settings.ai.apiKey.trim()) {
-      notify('API key AI belum diatur. Silakan atur di Pengaturan → AI (BYOK).', 'error');
+      notify('API key belum diatur. Silakan atur di Pengaturan → Asisten AI.', 'error');
       onNavigate('pengaturan', { tab: 'ai' });
       return;
     }

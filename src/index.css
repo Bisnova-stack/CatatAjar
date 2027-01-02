@@ -6,7 +6,7 @@
   --font-document: "Times New Roman", "Liberation Serif", Georgia, Cambria, serif;
 
   /* Cohesive Blue Identity + Warm Amber & Soft Ice-Slate Palette (No stark white) */
-  --color-canvas: #e6eef8;
+  --color-canvas: #cfdcef;
   --color-surface: #f2f6fc;
   --color-surface-muted: #dce7f5;
   --color-surface-subtle: #d3e1f4;
@@ -141,25 +141,31 @@ body {
 }
 
 /* Prevent iOS Safari auto-zoom when focusing inputs on phone viewports */
-@media (max-width: 639px) {
-  input:not([type="checkbox"]):not([type="radio"]):not(.sheet-input):not(.m-compact-input),
-  select:not(.m-compact-input),
-  textarea:not(.m-compact-input) {
-    font-size: 16px;
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not(.sheet-input),
+  select,
+  textarea {
+    font-size: 16px !important;
   }
 }
 
 /* Scoped compact sizing strictly for secondary desktop views rendered inside MobileShell */
 .mobile-compact-view {
-  font-size: 12.5px;
+  font-size: 13px;
+}
+.mobile-compact-view .ca-page-header-identity {
+  display: none;
+}
+.mobile-compact-view .ca-page-header:not(:has(> div:nth-child(2))) {
+  display: none;
 }
 .mobile-compact-view h1,
 .mobile-compact-view h2 {
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.3;
 }
 .mobile-compact-view h3 {
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1.3;
 }
 .mobile-compact-view .p-6 {

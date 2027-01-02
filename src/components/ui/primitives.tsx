@@ -6,7 +6,7 @@ export function cn(...classes: Array<string | false | null | undefined>): string
 }
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'ai';
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'ai' | 'excel' | 'pdf';
   size?: 'sm' | 'md';
 }
 
@@ -20,7 +20,7 @@ export const Button: React.FC<ButtonProps> = ({
   const base =
     'inline-flex items-center justify-center gap-1.5 font-medium rounded-lg whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed';
   const sizes = {
-    sm: 'text-xs px-3 py-1.5 min-h-[36px]',
+    sm: 'text-xs px-3 py-1.5 min-h-[34px]',
     md: 'text-sm px-4 py-2 min-h-[40px]',
   };
   const variants = {
@@ -29,6 +29,8 @@ export const Button: React.FC<ButtonProps> = ({
     ghost: 'bg-transparent text-[#334E6F] hover:bg-[#D6E4F7] hover:text-[#0F2440]',
     danger: 'bg-[#FADAD8]/75 text-[#8B1E1E] border border-[#EEA4A0] hover:bg-[#FADAD8]',
     ai: 'bg-[#FDECC8] text-[#8A4B08] border border-[#EAB85D] hover:bg-[#FCE0A6]',
+    excel: 'bg-[#F2F6FC] text-[#0E5A36] border border-[#86D9B1] hover:bg-[#D1F2E1]',
+    pdf: 'bg-[#F2F6FC] text-[#8B1E1E] border border-[#EEA4A0] hover:bg-[#FADAD8]',
   };
   return <button type={type} className={cn(base, sizes[size], variants[variant], className)} {...props} />;
 };
@@ -122,6 +124,7 @@ export interface TabItem {
   id: string;
   label: string;
   count?: number;
+  icon?: React.FC<{ className?: string }>;
 }
 
 export const SegmentedTabs: React.FC<{
@@ -129,40 +132,163 @@ export const SegmentedTabs: React.FC<{
   active: string;
   onChange: (id: string) => void;
   className?: string;
-}> = ({ tabs, active, onChange, className }) => (
-  <div
-    role="tablist"
-    className={cn(
-      'inline-flex items-center gap-1 rounded-lg border border-[#B2C8E4] bg-[#D3E1F4] p-1 overflow-x-auto max-w-full',
-      className,
-    )}
+}> = ({ tabs, active, onChange, className }) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const idx = tabs.findIndex((t) => t.id === active);
+    if (idx === -1 || tabs.length === 0) return;
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      onChange(tabs[(idx + 1) % tabs.length].id);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      onChange(tabs[(idx - 1 + tabs.length) % tabs.length].id);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      onChange(tabs[0].id);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      onChange(tabs[tabs.length - 1].id);
+    }
+  };
+
+  return (
+    <div
+      role="tablist"
+      onKeyDown={handleKeyDown}
+      className={cn(
+        'inline-flex items-center gap-1 rounded-lg border border-[#B2C8E4] bg-[#D3E1F4] p-1 overflow-x-auto max-w-full no-scrollbar',
+        className,
+      )}
+    >
+      {tabs.map((tab) => {
+        const isActive = tab.id === active;
+        const Icon = tab.icon;
+        return (
+          <button
+            key={tab.id}
+            role="tab"
+            type="button"
+            aria-selected={isActive}
+            tabIndex={isActive ? 0 : -1}
+            onClick={() => onChange(tab.id)}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 min-h-[34px]',
+              isActive
+                ? 'bg-[#1D4ED8] text-[#F0F6FF] shadow-xs'
+                : 'text-[#2C4768] hover:bg-[#E4EDF9] hover:text-[#0F2440]',
+            )}
+          >
+            {Icon ? <Icon className={cn('h-3.5 w-3.5 shrink-0', isActive ? 'text-[#FDE68A]' : 'text-[#3B5980]')} /> : null}
+            <span>{tab.label}</span>
+            {typeof tab.count === 'number' ? (
+              <span
+                className={cn(
+                  'inline-flex min-w-[20px] items-center justify-center rounded px-1.5 py-0.5 font-mono tabular-nums text-[11px] leading-none',
+                  isActive ? 'bg-white/20 text-[#FDE68A]' : 'bg-[#E6EEF8] text-[#334E6F]',
+                )}
+              >
+                {tab.count}
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
+export const PageHeader: React.FC<{
+  title: string;
+  subtitle?: string;
+  icon: React.FC<{ className?: string }>;
+  meta?: React.ReactNode;
+  actions?: React.ReactNode;
+  className?: string;
+}> = ({ title, subtitle, icon: Icon, meta, actions, className }) => (
+  <div className={cn('ca-page-header flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between', className)}>
+    <div className="ca-page-header-identity flex items-center gap-3 min-w-0">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0F294A] text-[#FDE68A] shadow-xs">
+        <Icon className="h-5 w-5" />
+      </div>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-xl font-bold tracking-tight text-[#0F2440] leading-tight">{title}</h1>
+          {meta}
+        </div>
+        {subtitle ? <p className="mt-0.5 text-xs text-[#4F6A8C] leading-snug line-clamp-1">{subtitle}</p> : null}
+      </div>
+    </div>
+    {actions ? <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div> : null}
+  </div>
+);
+
+export type KpiTone = 'blue' | 'emerald' | 'amber' | 'slate';
+
+export interface KpiStatItem {
+  id: string;
+  label: string;
+  value: React.ReactNode;
+  sublabel?: string;
+  icon: React.FC<{ className?: string }>;
+  tone?: KpiTone;
+  onClick?: () => void;
+}
+
+const KPI_ICON_TONES: Record<KpiTone, string> = {
+  blue: 'bg-[#D5E5FA] text-[#1D4ED8] border-[#93B8EA]',
+  emerald: 'bg-[#D1F2E1] text-[#0E5A36] border-[#86D9B1]',
+  amber: 'bg-[#FDECC8] text-[#8A4B08] border-[#F2CA7E]',
+  slate: 'bg-[#DCE7F5] text-[#334E6F] border-[#B2C8E4]',
+};
+
+export const KpiStrip: React.FC<{ items: KpiStatItem[]; className?: string }> = ({ items, className }) => (
+  <section
+    aria-label="Ringkasan statistik"
+    className={cn('grid grid-cols-2 gap-2.5 lg:grid-cols-4 md:gap-3', className)}
   >
-    {tabs.map((tab) => {
-      const isActive = tab.id === active;
+    {items.map((item) => {
+      const Icon = item.icon;
+      const toneCls = KPI_ICON_TONES[item.tone || 'blue'];
+      const content = (
+        <>
+          <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border', toneCls)}>
+            <Icon className="h-4 w-4" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-semibold text-[#4F6A8C] leading-tight truncate">{item.label}</p>
+            <div className="mt-0.5 text-xl font-bold tracking-tight text-[#0F2440] tabular-nums leading-tight">
+              {item.value}
+            </div>
+            {item.sublabel ? (
+              <p className="mt-0.5 hidden sm:block text-[11px] text-[#4F6A8C] truncate tabular-nums">
+                {item.sublabel}
+              </p>
+            ) : null}
+          </div>
+        </>
+      );
+      const baseCls =
+        'flex items-center gap-3 rounded-xl border border-[#BFD2EA] bg-[#F2F6FC] px-3.5 py-2.5 text-left shadow-[0_1px_2px_rgba(15,41,74,0.04)]';
+
+      if (item.onClick) {
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={item.onClick}
+            className={cn(baseCls, 'hover:border-[#6E92BE] hover:bg-[#EBF2FB] active:scale-[0.99]')}
+          >
+            {content}
+          </button>
+        );
+      }
       return (
-        <button
-          key={tab.id}
-          role="tab"
-          type="button"
-          aria-selected={isActive}
-          onClick={() => onChange(tab.id)}
-          className={cn(
-            'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 min-h-[34px]',
-            isActive
-              ? 'bg-[#1D4ED8] text-[#F0F6FF] shadow-xs font-semibold'
-              : 'text-[#2C4768] hover:bg-[#E4EDF9] hover:text-[#0F2440]',
-          )}
-        >
-          <span>{tab.label}</span>
-          {typeof tab.count === 'number' ? (
-            <span className={cn('font-mono tabular-nums text-[11px]', isActive ? 'text-[#FDE68A]' : 'text-[#4F6A8C]')}>
-              {tab.count}
-            </span>
-          ) : null}
-        </button>
+        <div key={item.id} className={baseCls}>
+          {content}
+        </div>
       );
     })}
-  </div>
+  </section>
 );
 
 export const Drawer: React.FC<{

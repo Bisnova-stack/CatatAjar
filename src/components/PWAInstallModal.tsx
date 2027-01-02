@@ -93,8 +93,17 @@ export const PWAInstallModal: React.FC<PWAInstallModalProps> = ({
           ) : (
             <>
               <p className="text-sm font-medium text-[#0F2440] leading-relaxed">
-                Silakan klik <strong>&ldquo;Install&rdquo;</strong> di bawah ini!{' '}
-                <span className="font-bold text-[#B45309]">(wajib)</span>
+                {dismissible ? (
+                  <>
+                    Pasang CatatAjar di layar utama agar presensi &amp; jurnal bisa dibuka lebih cepat.{' '}
+                    <span className="font-semibold text-[#4F6A8C]">(opsional)</span>
+                  </>
+                ) : (
+                  <>
+                    Silakan klik <strong>&ldquo;Install&rdquo;</strong> di bawah ini!{' '}
+                    <span className="font-bold text-[#B45309]">(wajib)</span>
+                  </>
+                )}
               </p>
 
               <button
@@ -182,9 +191,9 @@ export const OfflineIndicator: React.FC = () => {
   return (
     <div
       role="status"
-      className="fixed bottom-20 md:bottom-4 left-4 z-[65] inline-flex items-center gap-2 rounded-xl border border-[#F2CA7E] bg-[#FDECC8] px-3 py-1.5 text-xs font-semibold text-[#8A4B08] shadow-md"
+      className="fixed top-[calc(52px+env(safe-area-inset-top))] left-3 right-3 md:top-auto md:right-auto md:bottom-4 md:left-4 z-[65] inline-flex items-center justify-center md:justify-start gap-2 rounded-xl border border-[#F2CA7E] bg-[#FDECC8] px-3 py-1.5 text-xs font-semibold text-[#8A4B08] shadow-md"
     >
-      <span className="h-2 w-2 rounded-full bg-[#D97706] animate-pulse" aria-hidden="true" />
+      <span className="h-2 w-2 rounded-full bg-[#D97706] animate-pulse shrink-0" aria-hidden="true" />
       <span>Mode Offline · Data tersimpan lokal</span>
     </div>
   );

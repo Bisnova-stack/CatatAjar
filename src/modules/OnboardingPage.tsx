@@ -156,15 +156,8 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
     }
 
     const trimmedKey = apiKey.trim();
-    if (!trimmedKey) {
-      setFormError('API Key Google Gemini wajib diisi dan dihubungkan sebelum masuk ke Dashboard.');
-      const inputEl = document.getElementById('onboarding-gemini-key');
-      inputEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      inputEl?.focus();
-      return;
-    }
-    if (testStatus !== 'ok') {
-      setFormError('Klik tombol "Hubungkan" dan pastikan muncul keterangan "Berhasil terhubung!" sebelum masuk ke Dashboard.');
+    if (trimmedKey && testStatus !== 'ok') {
+      setFormError('Klik tombol "Hubungkan" untuk memverifikasi API Key, atau kosongkan kolom jika ingin mengatur Asisten AI nanti.');
       const inputEl = document.getElementById('onboarding-gemini-key');
       inputEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       inputEl?.focus();
@@ -209,7 +202,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#E6EEF8] text-[#0F2440] flex flex-col">
+    <div className="min-h-screen bg-[#CFDCEF] text-[#0F2440] flex flex-col">
       {/* Clean Header */}
       <header className="sticky top-0 z-30 border-b border-[#B2C8E4] bg-[#D6E4F7]/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between gap-4 px-4 sm:px-6">
@@ -240,11 +233,11 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
               Pendaftaran Akun Baru · Langkah Awal
             </p>
             <h1 className="mt-1.5 text-2xl sm:text-[28px] font-bold tracking-tight">
-              Lengkapi Identitas &amp; Koneksi AI Anda
+              Lengkapi Identitas Guru &amp; Sekolah
             </h1>
             <p className="mt-1.5 text-sm text-[#B4CAE6] max-w-2xl leading-relaxed">
-              Sebelum masuk ke Dashboard, silakan isi identitas guru, data sekolah untuk kop dokumen resmi, serta
-              hubungkan API Key Google Gemini agar seluruh fitur bantuan AI siap digunakan.
+              Isi identitas guru dan sekolah untuk kop dokumen resmi. Pengaturan Asisten AI bersifat opsional dan dapat
+              Anda aktifkan kapan saja dari menu Pengaturan.
             </p>
           </div>
 
@@ -422,13 +415,13 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-base font-bold text-[#0F2440]">3. Pemasangan API Key Google Gemini</h2>
-                  <span className="rounded-md border border-[#F2CA7E] bg-[#FDECC8] px-2 py-0.5 text-[11px] font-semibold text-[#8A4B08]">
-                    Wajib diisi!
+                  <h2 className="text-base font-bold text-[#0F2440]">3. Hubungkan Asisten AI (Google Gemini)</h2>
+                  <span className="rounded-md border border-[#93B8EA] bg-[#D5E5FA] px-2 py-0.5 text-[11px] font-semibold text-[#133C8A]">
+                    Opsional · Bisa diatur nanti
                   </span>
                 </div>
                 <p className="text-xs text-[#4F6A8C] mt-0.5">
-                  Khusus menggunakan API Google Gemini. Kunci disimpan aman di perangkat Anda sendiri.
+                  Seluruh fitur inti tetap berjalan penuh tanpa AI. Isi hanya jika Anda ingin memakai bantuan penyusunan draf otomatis. Kunci disimpan aman di perangkat Anda sendiri.
                 </p>
               </div>
             </div>
@@ -477,7 +470,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
             {/* Input API Key + Button Hubungkan */}
             <div className="space-y-2">
               <label htmlFor="onboarding-gemini-key" className="block text-xs font-semibold text-[#243D5C]">
-                Masukkan API Key <span className="text-[#B91C1C]">*</span>
+                Masukkan API Key <span className="font-normal text-[#4F6A8C]">(Opsional)</span>
               </label>
               <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
                 <div className="relative flex-1 min-w-0">
@@ -493,9 +486,8 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                       }
                       if (formError) setFormError(null);
                     }}
-                    placeholder="Masukkan API Key (AIza...)"
+                    placeholder="Kosongkan jika ingin diatur nanti (AIza...)"
                     autoComplete="off"
-                    required
                     className="pr-10 font-mono text-xs sm:text-sm"
                   />
                   <button
@@ -549,10 +541,27 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                     <p className="text-xs mt-0.5 break-words">{testDetail}</p>
                   </div>
                 </div>
+              ) : apiKey.trim() ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium text-[#8A4B08]">
+                  <span>
+                    Klik tombol <strong>Hubungkan</strong> hingga muncul keterangan <strong>&quot;Berhasil terhubung!&quot;</strong>, atau kosongkan untuk melewati.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setApiKey('');
+                      setTestStatus('idle');
+                      setTestDetail('');
+                      setFormError(null);
+                    }}
+                    className="font-semibold text-[#1D4ED8] hover:underline"
+                  >
+                    Kosongkan &amp; atur nanti
+                  </button>
+                </div>
               ) : (
-                <p className="text-[11px] font-medium text-[#8A4B08]">
-                  Wajib diisi dan klik tombol <strong>Hubungkan</strong> hingga muncul keterangan{' '}
-                  <strong>&quot;Berhasil terhubung!&quot;</strong> untuk masuk ke Dashboard.
+                <p className="text-[11px] text-[#4F6A8C]">
+                  Anda dapat langsung masuk ke Dashboard tanpa mengisi API Key, lalu menghubungkannya kapan saja di menu <strong>Pengaturan → Asisten AI</strong>.
                 </p>
               )}
             </div>
@@ -562,8 +571,8 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-[#BFD2EA] bg-[#DCE7F5] px-5 py-4">
             <p className="text-xs text-[#334E6F]">
               {testStatus === 'ok' && apiKey.trim()
-                ? 'API Key sudah terhubung. Seluruh data dapat diubah kapan saja di menu Pengaturan.'
-                : 'Lengkapi identitas wajib dan pastikan API Key Gemini sudah berhasil terhubung.'}
+                ? 'Asisten AI sudah terhubung. Seluruh data dapat diubah kapan saja di menu Pengaturan.'
+                : 'Cukup lengkapi nama guru dan nama sekolah untuk mulai menggunakan CatatAjar.'}
             </p>
             <button
               type="submit"

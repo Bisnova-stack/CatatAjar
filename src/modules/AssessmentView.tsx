@@ -52,6 +52,9 @@ import {
   EmptyState,
   Field,
   Input,
+  KpiStrip,
+  PageHeader,
+  SegmentedTabs,
   Select,
   Textarea,
   cn,
@@ -60,6 +63,8 @@ import {
 interface AssessmentViewProps {
   db: AppDatabase;
   initialTab?: string;
+  initialClassId?: string;
+  onSelectClass?: (classId: string) => void;
   onUpdate: (updater: (prev: AppDatabase) => AppDatabase) => void;
   notify: (title: string, tone?: 'success' | 'error' | 'info') => void;
   onNavigate?: (route: NavRoute, options?: { tab?: string; classId?: string }) => void;
@@ -78,10 +83,26 @@ const DIFFICULTY_PILL_CLS = (d: DifficultyLevel): string => {
   return 'border-[#F2C97D] bg-[#FEF3C7] text-[#9A5B0B]';
 };
 
-export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, onUpdate, notify, onNavigate }) => {
+export const AssessmentView: React.FC<AssessmentViewProps> = ({
+  db,
+  initialTab,
+  initialClassId,
+  onSelectClass,
+  onUpdate,
+  notify,
+  onNavigate,
+}) => {
   const labels = db.settings.labels;
   const [tab, setTab] = useState<string>(initialTab || 'nilai');
-  const [selectedClassId, setSelectedClassId] = useState<string>(db.classes[0]?.id || '');
+  const [selectedClassId, setSelectedClassIdState] = useState<string>(
+    initialClassId && db.classes.some((c) => c.id === initialClassId)
+      ? initialClassId
+      : db.classes[0]?.id || '',
+  );
+  const setSelectedClassId = (id: string) => {
+    setSelectedClassIdState(id);
+    onSelectClass?.(id);
+  };
   const [semester, setSemester] = useState<'Ganjil' | 'Genap'>(db.settings.profile.semester);
   const [examFilter, setExamFilter] = useState<string>('Semua');
   const [studentQuery, setStudentQuery] = useState('');
@@ -427,7 +448,7 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
   const runBatchReportAI = async () => {
     if (!activeClass || students.length === 0) return;
     if (!db.settings.ai.apiKey.trim()) {
-      notify('Atur API key AI terlebih dahulu di Pengaturan → AI (BYOK) untuk mode batch AI.', 'info');
+      notify('Atur API key terlebih dahulu di Pengaturan → Asisten AI untuk mode batch AI.', 'info');
       return;
     }
     const targetObjs = semObjectives.length > 0 ? semObjectives : classObjectives;
@@ -637,26 +658,17 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
   }, [students, classGrades, w, scoreOptions, kktp, isMerdeka]);
 
   return (
-    <div className="space-y-5 font-sans">
-      {/* Vibrant Page Header */}
-      <div className="flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
-        <div className="flex items-center gap-3.5 sm:gap-4">
-          <div className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl bg-[#2563EB] text-white shadow-[0_6px_16px_rgba(37,99,235,0.28)]">
-            <Award className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2} />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F2440]">Asesmen, Bank Soal &amp; Nilai</h1>
-            <p className="mt-0.5 text-xs sm:text-sm text-[#4F6A8C] line-clamp-2 sm:line-clamp-none">
-              Kelola buku nilai berbobot otomatis, bank soal &amp; kisi-kisi, serta deskripsi capaian e-Rapor.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {tab === 'nilai' ? (
+    <div className="space-y-4 font-sans">
+      <PageHeader
+        title="Asesmen, Bank Soal & Nilai"
+        subtitle="Kelola buku nilai berbobot otomatis, bank soal & kisi-kisi, serta deskripsi capaian e-Rapor."
+        icon={Award}
+        actions={
+          tab === 'nilai' ? (
             <>
-              <button
-                type="button"
+              <Button
+                size="sm"
+                variant="pdf"
                 disabled={!activeClass || students.length === 0}
                 onClick={() =>
                   activeClass &&
@@ -669,13 +681,13 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
                     semObjectives,
                   )
                 }
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5C2C0] bg-[#FEF2F2] px-3.5 py-2 text-xs font-semibold text-[#B91C1C] transition-colors hover:bg-[#FEE2E2] disabled:opacity-45 disabled:cursor-not-allowed"
               >
-                <Printer className="h-4 w-4" />
+                <Printer className="h-3.5 w-3.5" />
                 Cetak Leger PDF
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                size="sm"
+                variant="excel"
                 disabled={!activeClass || students.length === 0}
                 onClick={() =>
                   activeClass &&
@@ -687,226 +699,160 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
                     semObjectives,
                   )
                 }
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#BBE5C9] bg-white px-3.5 py-2 text-xs font-semibold text-[#14532D] transition-colors hover:bg-[#ECFDF5] disabled:opacity-45 disabled:cursor-not-allowed"
               >
-                <FileSpreadsheet className="h-4 w-4 text-[#16A34A]" />
+                <FileSpreadsheet className="h-3.5 w-3.5" />
                 Ekspor Leger Excel
-              </button>
+              </Button>
             </>
           ) : tab === 'soal' ? (
             <>
-              <button
-                type="button"
+              <Button
+                size="sm"
+                variant="ai"
                 disabled={!activeClass}
                 onClick={() => {
                   if (!db.settings.ai.apiKey.trim()) {
-                    notify('API key AI belum diatur. Silakan atur di Pengaturan → AI (BYOK).', 'error');
+                    notify('API key belum diatur. Silakan atur di Pengaturan → Asisten AI.', 'error');
                     onNavigate?.('pengaturan', { tab: 'ai' });
                     return;
                   }
                   setAiQDrawer(true);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#F2C97D] bg-[#FFFBEB] px-3.5 py-2 text-xs font-semibold text-[#9A5B0B] transition-colors hover:bg-[#FEF3C7] disabled:opacity-45 disabled:cursor-not-allowed"
               >
-                <Sparkles className="h-4 w-4 text-[#D97706]" />
+                <Sparkles className="h-3.5 w-3.5" />
                 Buat Soal via AI
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
                 disabled={classQuestions.length === 0}
                 onClick={() => exportQuestionsDocx(classQuestions, activeClass, classObjectives, db.settings, true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD8EA] bg-white px-3 py-2 text-xs font-semibold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] disabled:opacity-45 disabled:cursor-not-allowed"
               >
-                <FileDown className="h-4 w-4" />
+                <FileDown className="h-3.5 w-3.5" />
                 Word
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                size="sm"
+                variant="pdf"
                 disabled={classQuestions.length === 0}
                 onClick={() => exportQuestionsPdf(classQuestions, activeClass, classObjectives, db.settings, true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5C2C0] bg-[#FEF2F2] px-3 py-2 text-xs font-semibold text-[#B91C1C] transition-colors hover:bg-[#FEE2E2] disabled:opacity-45 disabled:cursor-not-allowed"
               >
-                <Printer className="h-4 w-4" />
+                <Printer className="h-3.5 w-3.5" />
                 PDF
-              </button>
-              <button
-                type="button"
-                disabled={!activeClass}
-                onClick={() => setQDrawer(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.24)] transition-all hover:bg-[#1D4ED8] disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <Plus className="h-4 w-4" />
+              </Button>
+              <Button size="sm" variant="primary" disabled={!activeClass} onClick={() => setQDrawer(true)}>
+                <Plus className="h-3.5 w-3.5" />
                 Tambah Soal
-              </button>
+              </Button>
             </>
           ) : (
             <>
-              <button
-                type="button"
+              <Button
+                size="sm"
+                variant="ai"
                 disabled={students.length === 0 || batchAiBusy}
                 onClick={() => void runBatchReportAI()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#F2C97D] bg-[#FFFBEB] px-3.5 py-2 text-xs font-semibold text-[#9A5B0B] transition-colors hover:bg-[#FEF3C7] disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {batchAiBusy ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-[#D97706]" />
-                ) : (
-                  <Sparkles className="h-4 w-4 text-[#D97706]" />
-                )}
+                {batchAiBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
                 {batchAiProgress
                   ? `Menyusun ${batchAiProgress.done}/${batchAiProgress.total}...`
                   : 'Buat Batch AI'}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                size="sm"
+                variant="primary"
                 disabled={students.length === 0 || batchAiBusy}
                 onClick={generateAllTemplates}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.24)] transition-all hover:bg-[#1D4ED8] disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <FileText className="h-4 w-4" />
+                <FileText className="h-3.5 w-3.5" />
                 Isi Semua Templat
-              </button>
+              </Button>
             </>
-          )}
-        </div>
-      </div>
+          )
+        }
+      />
 
-      {/* 4 KPI Summary Cards — calm white on mobile (< md), pastel gradients on md: */}
-      <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
-        <div className="flex items-center justify-between gap-2 md:gap-3 rounded-2xl border border-slate-200/80 bg-white md:border-[#D4E3FA] md:bg-gradient-to-br md:from-[#F0F6FF] md:to-[#E2EEFF] p-3.5 md:p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_8px_rgba(37,99,235,0.06)]">
-          <div className="min-w-0">
-            <p className="text-[11px] md:text-xs font-medium md:font-semibold text-slate-500 md:text-[#3B5980] leading-tight">Total Siswa</p>
-            <p className="mt-1 text-2xl md:text-3xl font-bold md:font-extrabold leading-none tracking-tight tabular-nums text-slate-900 md:text-[#0F2440]">
-              {students.length}
-            </p>
-            <p className="mt-1 text-[11px] font-medium text-slate-500 md:text-[#4F6A8C] truncate">
-              Kelas {activeClass?.nama || '—'} · Sem. {semester}
-            </p>
-          </div>
-          <div className="hidden md:flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#D6E7FF] text-[#2563EB]">
-            <Users className="h-6 w-6" />
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between gap-2 md:gap-3 rounded-2xl border border-slate-200/80 bg-white md:border-[#BFEBD2] md:bg-gradient-to-br md:from-[#F0FDF4] md:to-[#DCFCE7] p-3.5 md:p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_8px_rgba(22,163,74,0.06)]">
-          <div className="min-w-0">
-            <p className="text-[11px] md:text-xs font-medium md:font-semibold text-slate-500 md:text-[#166534] leading-tight">Sudah Dinilai</p>
-            <p className="mt-1 text-2xl md:text-3xl font-bold md:font-extrabold leading-none tracking-tight tabular-nums text-slate-900 md:text-[#0F2440]">
-              {kpiStats.scoredCount}/{students.length}
-            </p>
-            <p className="mt-1 text-[11px] font-medium tabular-nums text-slate-500 md:text-[#166534]/80 truncate">
-              {kpiStats.tuntas} tuntas · {kpiStats.belum} belum
-            </p>
-          </div>
-          <div className="hidden md:flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#C9F5DB] text-[#16A34A]">
-            <CheckCircle2 className="h-6 w-6" />
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between gap-2 md:gap-3 rounded-2xl border border-slate-200/80 bg-white md:border-[#F6D7A8] md:bg-gradient-to-br md:from-[#FFF9EE] md:to-[#FFEFD5] p-3.5 md:p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_8px_rgba(217,119,6,0.06)]">
-          <div className="min-w-0">
-            <p className="text-[11px] md:text-xs font-medium md:font-semibold text-slate-500 md:text-[#9A5B0B] leading-tight">Rata-rata Kelas</p>
-            <p className="mt-1 text-2xl md:text-3xl font-bold md:font-extrabold leading-none tracking-tight tabular-nums text-slate-900 md:text-[#0F2440]">
-              {kpiStats.avg ?? '—'}
-            </p>
-            <p className="mt-1 text-[11px] font-medium tabular-nums text-slate-500 md:text-[#9A5B0B]/85">
-              {labels.ketuntasan}: {kktp}
-            </p>
-          </div>
-          <div className="hidden md:flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FDE4B8] text-[#D97706]">
-            <BarChart3 className="h-6 w-6" />
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between gap-2 md:gap-3 rounded-2xl border border-slate-200/80 bg-white md:border-[#DDD0FA] md:bg-gradient-to-br md:from-[#F7F3FF] md:to-[#EDE5FF] p-3.5 md:p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_8px_rgba(124,58,237,0.06)]">
-          <div className="min-w-0">
-            <p className="text-[11px] md:text-xs font-medium md:font-semibold text-slate-500 md:text-[#5B21B6] leading-tight">Bank Soal</p>
-            <p className="mt-1 text-2xl md:text-3xl font-bold md:font-extrabold leading-none tracking-tight tabular-nums text-slate-900 md:text-[#0F2440]">
-              {allClassQuestionsCount}
-            </p>
-            <p className="mt-1 text-[11px] font-medium tabular-nums text-slate-500 md:text-[#5B21B6]/80">
-              {totalQuestionScore} poin aktif
-            </p>
-          </div>
-          <div className="hidden md:flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#E2D6FC] text-[#7C3AED]">
-            <BookOpenCheck className="h-6 w-6" />
-          </div>
-        </div>
-      </div>
+      <KpiStrip
+        items={[
+          {
+            id: 'siswa',
+            label: 'Total Siswa',
+            value: students.length,
+            sublabel: `Kelas ${activeClass?.nama || '—'} · Sem. ${semester}`,
+            icon: Users,
+            tone: 'blue',
+          },
+          {
+            id: 'dinilai',
+            label: 'Sudah Dinilai',
+            value: `${kpiStats.scoredCount}/${students.length}`,
+            sublabel: `${kpiStats.tuntas} tuntas · ${kpiStats.belum} belum`,
+            icon: CheckCircle2,
+            tone: 'emerald',
+          },
+          {
+            id: 'rata',
+            label: 'Rata-rata Kelas',
+            value: kpiStats.avg ?? '—',
+            sublabel: `${labels.ketuntasan}: ${kktp}`,
+            icon: BarChart3,
+            tone: 'amber',
+          },
+          {
+            id: 'soal',
+            label: 'Bank Soal',
+            value: allClassQuestionsCount,
+            sublabel: `${totalQuestionScore} poin aktif`,
+            icon: BookOpenCheck,
+            tone: 'slate',
+            onClick: () => setTab('soal'),
+          },
+        ]}
+      />
 
       {/* Control Strip: Mobile Filter Bottom Sheet Trigger (< md) & Desktop Inline Controls (md:) */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 md:border-[#DCE6F3] bg-white p-3.5 md:p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_10px_rgba(15,41,74,0.04)] lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex flex-col gap-3 rounded-xl border border-[#BFD2EA] bg-[#F2F6FC] p-3.5 shadow-[0_1px_2px_rgba(15,41,74,0.04)] lg:flex-row lg:items-end lg:justify-between">
         {/* Mobile compact filter trigger */}
         <button
           type="button"
           onClick={() => setFilterSheetOpen(true)}
-          className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 min-h-[44px] text-left active:scale-[0.99] md:hidden"
+          className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#BFD2EA] bg-[#EBF2FB] px-3.5 py-2.5 min-h-[44px] text-left active:scale-[0.99] md:hidden"
         >
           <div className="min-w-0">
-            <p className="text-xs font-bold text-slate-900 truncate">
+            <p className="text-xs font-bold text-[#0F2440] truncate">
               {activeClass ? `Kelas ${activeClass.nama} — ${activeClass.mapel}` : 'Pilih Kelas'}
             </p>
-            <p className="text-[11px] text-slate-500 truncate">
+            <p className="text-[11px] text-[#4F6A8C] truncate">
               Semester {semester} · {labels.ketuntasan} {kktp}
             </p>
           </div>
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#BFD2EA] bg-[#F2F6FC] px-2.5 py-1.5 text-[11px] font-semibold text-[#334E6F]">
             <SlidersHorizontal className="h-3.5 w-3.5" />
             Filter
           </span>
         </button>
 
-        <div className="overflow-x-auto no-scrollbar">
-          <div className="inline-flex min-w-max items-center gap-1 rounded-xl border border-slate-200/80 bg-slate-100/80 md:border-[#E2EBF6] md:bg-[#F2F6FC] p-1">
-            {(
-              [
-                { id: 'nilai', label: 'Buku Nilai Digital', icon: FileSpreadsheet },
-                { id: 'soal', label: 'Bank Soal & Kisi-Kisi', count: classQuestions.length, icon: BookOpenCheck },
-                { id: 'rapor', label: 'Deskripsi Rapor', icon: FileText },
-              ] as const
-            ).map((item) => {
-              const Icon = item.icon;
-              const active = tab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setTab(item.id)}
-                  className={cn(
-                    'inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap',
-                    active
-                      ? 'bg-[#2563EB] text-white shadow-[0_3px_8px_rgba(37,99,235,0.24)]'
-                      : 'text-[#3B5980] hover:bg-white hover:text-[#0F2440]',
-                  )}
-                >
-                  <Icon className={cn('h-4 w-4 shrink-0', active ? 'text-white' : 'text-[#2563EB]')} />
-                  <span>{item.label}</span>
-                  {'count' in item && typeof item.count === 'number' ? (
-                    <span
-                      className={cn(
-                        'inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums leading-none',
-                        active ? 'bg-white/25 text-white' : 'bg-[#E2EEFF] text-[#1D4ED8]',
-                      )}
-                    >
-                      {item.count}
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <SegmentedTabs
+          tabs={[
+            { id: 'nilai', label: 'Buku Nilai Digital', icon: FileSpreadsheet },
+            { id: 'soal', label: 'Bank Soal & Kisi-Kisi', count: classQuestions.length, icon: BookOpenCheck },
+            { id: 'rapor', label: 'Deskripsi Rapor', icon: FileText },
+          ]}
+          active={tab}
+          onChange={setTab}
+        />
 
         <div className="hidden md:grid md:grid-cols-2 lg:flex lg:items-end gap-3 shrink-0">
           <label className="block space-y-1.5 sm:w-40">
             <span className="flex items-center gap-1.5 text-xs font-semibold text-[#183153]">
-              <CalendarDays className="h-3.5 w-3.5 text-[#2563EB]" />
+              <CalendarDays className="h-3.5 w-3.5 text-[#1D4ED8]" />
               Semester
             </span>
             <select
               value={semester}
               onChange={(e) => setSemester(e.target.value as 'Ganjil' | 'Genap')}
               aria-label="Pilih semester"
-              className="w-full rounded-xl border border-[#D5E1F0] bg-[#F8FBFF] px-3 py-2 text-sm font-medium text-[#0F2440] transition-colors hover:border-[#93B8EA] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+              className="w-full rounded-xl border border-[#BFD2EA] bg-[#F8FBFF] px-3 py-2 text-sm font-medium text-[#0F2440] transition-colors hover:border-[#93B8EA] focus:border-[#1D4ED8] focus:bg-[#F7FAFF] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
             >
               <option value="Ganjil">Sem. Ganjil</option>
               <option value="Genap">Sem. Genap</option>
@@ -915,14 +861,14 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
 
           <label className="block space-y-1.5 sm:w-60">
             <span className="flex items-center gap-1.5 text-xs font-semibold text-[#183153]">
-              <GraduationCap className="h-3.5 w-3.5 text-[#2563EB]" />
+              <GraduationCap className="h-3.5 w-3.5 text-[#1D4ED8]" />
               Kelas Aktif
             </span>
             <select
               value={activeClassId}
               onChange={(e) => setSelectedClassId(e.target.value)}
               aria-label="Pilih kelas"
-              className="w-full rounded-xl border border-[#D5E1F0] bg-[#F8FBFF] px-3 py-2 text-sm font-medium text-[#0F2440] transition-colors hover:border-[#93B8EA] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+              className="w-full rounded-xl border border-[#BFD2EA] bg-[#F8FBFF] px-3 py-2 text-sm font-medium text-[#0F2440] transition-colors hover:border-[#93B8EA] focus:border-[#1D4ED8] focus:bg-[#F7FAFF] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
             >
               {db.classes.length === 0 ? <option value="">Belum ada kelas</option> : null}
               {db.classes.map((c) => (
@@ -976,9 +922,9 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
       {/* Tab 1: Spreadsheet Gradebook with Sticky Header & Sticky Left Student Column */}
       {tab === 'nilai' ? (
         students.length === 0 ? (
-          <div className="rounded-2xl border border-[#DCE6F3] bg-white p-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+          <div className="rounded-2xl border border-[#BFD2EA] bg-[#F2F6FC] p-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
             <EmptyState
-              icon={<FileSpreadsheet className="h-5 w-5 text-[#2563EB]" />}
+              icon={<FileSpreadsheet className="h-5 w-5 text-[#1D4ED8]" />}
               title={db.classes.length === 0 ? 'Belum ada data kelas' : 'Belum ada siswa di kelas ini'}
               description={
                 db.classes.length === 0
@@ -990,7 +936,7 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
             />
           </div>
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+          <div className="overflow-hidden rounded-2xl border border-[#BFD2EA] bg-[#F2F6FC] shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D7E6FA] bg-[#EDF4FF] px-4 py-3.5 sm:px-5 text-xs text-[#243D5C]">
               <div className="flex flex-wrap items-center gap-3 min-w-0 w-full sm:w-auto">
                 <div className="relative w-full sm:w-64">
@@ -1001,7 +947,7 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
                     onChange={(e) => setStudentQuery(e.target.value)}
                     placeholder="Cari nama atau NIS siswa..."
                     aria-label="Cari siswa"
-                    className="w-full rounded-xl border border-[#D5E1F0] bg-white py-2.5 sm:py-2 pl-9 pr-3 text-sm sm:text-xs font-medium text-[#0F2440] placeholder:text-[#7E96B5] transition-colors hover:border-[#93B8EA] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+                    className="w-full rounded-xl border border-[#BFD2EA] bg-[#F2F6FC] py-2.5 sm:py-2 pl-9 pr-3 text-sm sm:text-xs font-medium text-[#0F2440] placeholder:text-[#7E96B5] transition-colors hover:border-[#93B8EA] focus:border-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
                   />
                 </div>
                 <span className="leading-snug">
@@ -1041,8 +987,8 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                <span className="hidden xl:inline-flex items-center gap-1 rounded-full border border-[#CBD8EA] bg-white px-2.5 py-1 text-[11px] font-medium text-[#4F6A8C]">
-                  <Keyboard className="h-3 w-3 text-[#2563EB]" />
+                <span className="hidden xl:inline-flex items-center gap-1 rounded-full border border-[#BFD2EA] bg-[#F2F6FC] px-2.5 py-1 text-[11px] font-medium text-[#4F6A8C]">
+                  <Keyboard className="h-3 w-3 text-[#1D4ED8]" />
                   Tab / Enter / ↑↓←→
                 </span>
                 <span className="inline-flex items-center rounded-full border border-[#BFDBFE] bg-[#DBEAFE] px-3 py-1 text-xs font-bold tabular-nums text-[#1D4ED8]">
@@ -1052,7 +998,7 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
             </div>
 
             {/* Mobile Single-Assessment Input Mode (< md) — 1 numeric input per student row */}
-            <div className="bg-white md:hidden">
+            <div className="bg-[#F2F6FC] md:hidden">
               {(() => {
                 type MobileCol =
                   | { key: string; short: string; label: string; kind: 'tp'; tpId: string }
@@ -1086,7 +1032,7 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
                 return (
                   <>
                     {/* Assessment Chip Selector Strip */}
-                    <div className="border-b border-slate-100 bg-slate-50/70 px-3.5 py-2.5 space-y-1.5">
+                    <div className="border-b border-[#DCE7F5] bg-[#EBF2FB] px-3.5 py-2.5 space-y-1.5">
                       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                         {cols.map((col) => {
                           const selected = col.key === activeCol.key;
@@ -1098,8 +1044,8 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
                               className={cn(
                                 'inline-flex min-h-[38px] shrink-0 items-center rounded-xl border px-3 text-xs font-semibold whitespace-nowrap transition-colors active:scale-[0.96]',
                                 selected
-                                  ? 'border-slate-900 bg-slate-900 text-white'
-                                  : 'border-slate-200 bg-white text-slate-700',
+                                  ? 'border-[#0F294A] bg-[#0F294A] text-white'
+                                  : 'border-[#BFD2EA] bg-[#F2F6FC] text-[#334E6F]',
                               )}
                             >
                               {col.short}
@@ -1107,18 +1053,18 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
                           );
                         })}
                       </div>
-                      <p className="text-[11px] text-slate-500 line-clamp-1 px-0.5">
-                        Input: <strong className="font-semibold text-slate-800">{activeCol.label}</strong>
+                      <p className="text-[11px] text-[#4F6A8C] line-clamp-1 px-0.5">
+                        Input: <strong className="font-semibold text-[#1E3A5F]">{activeCol.label}</strong>
                       </p>
                     </div>
 
                     {/* Vertical Student List — 1 input per row */}
                     {filteredStudents.length === 0 ? (
-                      <div className="px-4 py-10 text-center text-sm text-slate-500">
+                      <div className="px-4 py-10 text-center text-sm text-[#4F6A8C]">
                         Tidak ada siswa yang cocok dengan pencarian &ldquo;{studentQuery}&rdquo;.
                       </div>
                     ) : (
-                      <div className="divide-y divide-slate-100">
+                      <div className="divide-y divide-[#DCE7F5]">
                         {filteredStudents.map((s, rowIdx) => {
                           const g = classGrades.get(s.id);
                           const finalScore = g ? computeFinalScore(g, w, scoreOptions) : null;
@@ -1128,13 +1074,13 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
                             return (
                               <div key={s.id} className="flex items-center justify-between gap-3 px-4 py-3">
                                 <div className="min-w-0">
-                                  <p className="text-sm font-semibold text-slate-900 truncate">
-                                    <span className="mr-1.5 font-mono text-xs font-medium text-slate-400 tabular-nums">
+                                  <p className="text-sm font-semibold text-[#0F2440] truncate">
+                                    <span className="mr-1.5 font-mono text-xs font-medium text-[#647E9E] tabular-nums">
                                       {rowIdx + 1}.
                                     </span>
                                     {s.nama}
                                   </p>
-                                  <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+                                  <p className="mt-0.5 text-[11px] text-[#4F6A8C] tabular-nums">
                                     {s.nis || s.nisn || 'Tanpa NIS/NISN'}
                                   </p>
                                 </div>
@@ -1147,7 +1093,7 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
                                   >
                                     {status}
                                   </span>
-                                  <span className="w-10 text-right text-lg font-extrabold tabular-nums text-slate-900">
+                                  <span className="w-10 text-right text-lg font-extrabold tabular-nums text-[#0F2440]">
                                     {finalScore !== null ? String(Math.round(finalScore)) : '—'}
                                   </span>
                                 </div>
@@ -1165,13 +1111,13 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
                           return (
                             <div key={s.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
                               <div className="min-w-0 flex-1">
-                                <p className="text-sm font-semibold text-slate-900 truncate leading-tight">
-                                  <span className="mr-1.5 font-mono text-xs font-medium text-slate-400 tabular-nums">
+                                <p className="text-sm font-semibold text-[#0F2440] truncate leading-tight">
+                                  <span className="mr-1.5 font-mono text-xs font-medium text-[#647E9E] tabular-nums">
                                     {rowIdx + 1}.
                                   </span>
                                   {s.nama}
                                 </p>
-                                <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+                                <p className="mt-0.5 text-[11px] text-[#4F6A8C] tabular-nums">
                                   {s.nis || s.nisn || 'Tanpa NIS'}
                                   {finalScore !== null ? ` · NA ${Math.round(finalScore)}` : ''}
                                 </p>
@@ -1192,14 +1138,14 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
                                   }
                                 }}
                                 className={cn(
-                                  'h-11 w-20 shrink-0 rounded-xl border text-center text-base font-bold tabular-nums transition-colors focus:outline-none focus:ring-2 focus:ring-slate-900/15',
+                                  'h-11 w-20 shrink-0 rounded-xl border text-center text-base font-bold tabular-nums transition-colors focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20',
                                   isFeedbackOnly
-                                    ? 'border-slate-200 bg-slate-100 text-slate-700 focus:bg-white'
+                                    ? 'border-[#BFD2EA] bg-[#DCE7F5] text-[#334E6F] focus:bg-[#F7FAFF]'
                                     : isBelow
                                       ? 'border-rose-300 bg-rose-50 text-rose-700 focus:border-rose-500'
                                       : typeof value === 'number'
-                                        ? 'border-slate-300 bg-white text-slate-900 focus:border-slate-900'
-                                        : 'border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-slate-900',
+                                        ? 'border-[#93B8EA] bg-[#F2F6FC] text-[#0F2440] focus:border-[#0F294A]'
+                                        : 'border-[#BFD2EA] bg-[#EBF2FB] text-[#0F2440] placeholder:text-[#647E9E] focus:bg-[#F7FAFF] focus:border-[#0F294A]',
                                 )}
                               />
                             </div>
@@ -1225,20 +1171,20 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
                 const legacyMaxCol = legacyFields.length - 1;
                 const gradeInputClass = (val: number | null | undefined, isFeedbackOnly = false) =>
                   cn(
-                    'sheet-input h-9 w-20 rounded-lg border px-2 text-center text-sm tabular-nums transition-colors focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25',
+                    'sheet-input h-9 w-20 rounded-lg border px-2 text-center text-sm tabular-nums transition-colors focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/25',
                     isFeedbackOnly
-                      ? 'border-[#DCE6F3] bg-[#F1F5F9] text-[#475569] placeholder:text-[#94A3B8] hover:border-[#94A3B8] focus:border-[#2563EB] focus:bg-white'
+                      ? 'border-[#BFD2EA] bg-[#F1F5F9] text-[#475569] placeholder:text-[#94A3B8] hover:border-[#94A3B8] focus:border-[#1D4ED8] focus:bg-[#F7FAFF]'
                       : typeof val === 'number' && val < kktp
                         ? 'border-[#FCA5A5] bg-[#FEF2F2] font-bold text-[#B91C1C] placeholder:text-[#FCA5A5] hover:border-[#DC2626] focus:border-[#DC2626]'
                         : typeof val === 'number'
-                          ? 'border-[#BFDBFE] bg-[#EFF6FF] font-bold text-[#0F2440] placeholder:text-[#94A3B8] hover:border-[#2563EB] focus:border-[#2563EB] focus:bg-white'
-                          : 'border-[#DCE6F3] bg-[#F8FBFF] text-[#0F2440] placeholder:text-[#94A3B8] hover:border-[#93B8EA] focus:border-[#2563EB] focus:bg-white',
+                          ? 'border-[#BFDBFE] bg-[#EFF6FF] font-bold text-[#0F2440] placeholder:text-[#94A3B8] hover:border-[#1D4ED8] focus:border-[#1D4ED8] focus:bg-[#F7FAFF]'
+                          : 'border-[#BFD2EA] bg-[#F8FBFF] text-[#0F2440] placeholder:text-[#94A3B8] hover:border-[#93B8EA] focus:border-[#1D4ED8] focus:bg-[#F7FAFF]',
                   );
                 return (
                   <table className="w-full min-w-[820px] border-collapse text-sm tabular-nums">
                     <thead className="sticky top-0 z-20 bg-[#F2F6FC]">
-                      <tr className="border-b border-[#E2EBF6] text-xs font-semibold text-[#4F6A8C]">
-                        <th className="sticky left-0 z-30 min-w-[240px] border-r border-[#E2EBF6] bg-[#F2F6FC] px-4 py-3 text-left">
+                      <tr className="border-b border-[#DCE7F5] text-xs font-semibold text-[#4F6A8C]">
+                        <th className="sticky left-0 z-30 min-w-[240px] border-r border-[#DCE7F5] bg-[#F2F6FC] px-4 py-3 text-left">
                           No. &amp; Nama Siswa
                         </th>
                         {isMerdeka ? (
@@ -1272,10 +1218,10 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
                         <th className="w-36 px-3 py-3 text-center">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#EDF2F8] bg-white">
+                    <tbody className="divide-y divide-[#DCE7F5] bg-[#F2F6FC]">
                       {filteredStudents.length === 0 ? (
                         <tr>
-                          <td colSpan={12} className="bg-white px-4 py-10 text-center text-sm text-[#4F6A8C]">
+                          <td colSpan={12} className="bg-[#F2F6FC] px-4 py-10 text-center text-sm text-[#4F6A8C]">
                             Tidak ada siswa yang cocok dengan pencarian &ldquo;{studentQuery}&rdquo;.
                           </td>
                         </tr>
@@ -1287,9 +1233,9 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
                         return (
                           <tr
                             key={s.id}
-                            className="group h-14 bg-white transition-colors hover:bg-[#F8FBFF] focus-within:bg-[#EFF6FF]/60"
+                            className="group h-14 bg-[#F2F6FC] transition-colors hover:bg-[#EBF2FB] focus-within:bg-[#EFF6FF]/60"
                           >
-                            <td className="sticky left-0 z-10 border-r border-[#EDF2F8] bg-white px-4 py-2 transition-colors group-hover:bg-[#F8FBFF] group-focus-within:bg-[#EFF6FF]">
+                            <td className="sticky left-0 z-10 border-r border-[#DCE7F5] bg-[#F2F6FC] px-4 py-2 transition-colors group-hover:bg-[#EBF2FB] group-focus-within:bg-[#EFF6FF]">
                               <div className="flex min-w-0 items-center gap-2.5">
                                 <span className="w-5 shrink-0 text-right text-xs font-semibold tabular-nums text-[#647E9E]">
                                   {rowIdx + 1}.
@@ -1379,7 +1325,7 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
                                 );
                               })
                             )}
-                            <td className="border-l border-[#E2EBF6] bg-[#EFF6FF]/70 px-3 py-2 text-center text-base font-extrabold tabular-nums text-[#0F2440]">
+                            <td className="border-l border-[#DCE7F5] bg-[#EFF6FF]/70 px-3 py-2 text-center text-base font-extrabold tabular-nums text-[#0F2440]">
                               {finalScore !== null ? String(Math.round(finalScore)) : '—'}
                             </td>
                             <td className="px-3 py-2 text-center">
@@ -1407,8 +1353,8 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
       {/* Tab 2: Expandable Card List Question Bank */}
       {tab === 'soal' ? (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DCE6F3] bg-white p-3.5 shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
-            <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[#E2EBF6] bg-[#F2F6FC] p-1">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#BFD2EA] bg-[#F2F6FC] p-3.5 shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+            <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[#DCE7F5] bg-[#F2F6FC] p-1">
               {['Semua', 'Ulangan Harian', 'STS/PTS', 'SAS/PAS'].map((kind) => (
                 <button
                   key={kind}
@@ -1417,8 +1363,8 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
                   className={cn(
                     'whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-all',
                     examFilter === kind
-                      ? 'bg-[#2563EB] text-white shadow-[0_3px_8px_rgba(37,99,235,0.24)]'
-                      : 'text-[#3B5980] hover:bg-white hover:text-[#0F2440]',
+                      ? 'bg-[#1D4ED8] text-white shadow-[0_3px_8px_rgba(29,78,216,0.24)]'
+                      : 'text-[#3B5980] hover:bg-[#EBF2FB] hover:text-[#0F2440]',
                   )}
                 >
                   {kind === 'STS/PTS'
@@ -1458,9 +1404,9 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
           ) : null}
 
           {classQuestions.length === 0 ? (
-            <div className="rounded-2xl border border-[#DCE6F3] bg-white p-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+            <div className="rounded-2xl border border-[#BFD2EA] bg-[#F2F6FC] p-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
               <EmptyState
-                icon={<FileSpreadsheet className="h-5 w-5 text-[#2563EB]" />}
+                icon={<FileSpreadsheet className="h-5 w-5 text-[#1D4ED8]" />}
                 title="Bank soal masih kosong"
                 description="Buat butir soal beserta kisi-kisi dan kunci jawaban, lalu ekspor ke Word (.docx) untuk dicetak."
                 actionLabel="Tambah Soal"
@@ -1476,7 +1422,7 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
                 return (
                   <div
                     key={q.id}
-                    className="overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)] transition-all hover:border-[#BBD4F7]"
+                    className="overflow-hidden rounded-2xl border border-[#BFD2EA] bg-[#F2F6FC] shadow-[0_2px_10px_rgba(15,41,74,0.04)] transition-all hover:border-[#BBD4F7]"
                   >
                     <div
                       onClick={() => toggleExpandQ(q.id)}
@@ -1485,7 +1431,7 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') toggleExpandQ(q.id);
                       }}
-                      className="flex cursor-pointer items-start justify-between gap-4 px-5 py-4 transition-colors hover:bg-[#F8FBFF]"
+                      className="flex cursor-pointer items-start justify-between gap-4 px-5 py-4 transition-colors hover:bg-[#EBF2FB]"
                     >
                       <div className="min-w-0 flex-1 space-y-2">
                         <div className="flex flex-wrap items-center gap-2">
@@ -1552,9 +1498,9 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
                             {q.opsi.map((opt, oi) => (
                               <li
                                 key={oi}
-                                className="rounded-xl border border-[#DCE6F3] bg-white px-3.5 py-2.5 font-medium"
+                                className="rounded-xl border border-[#BFD2EA] bg-[#F2F6FC] px-3.5 py-2.5 font-medium"
                               >
-                                <span className="mr-1.5 font-bold text-[#2563EB]">{String.fromCharCode(65 + oi)}.</span>
+                                <span className="mr-1.5 font-bold text-[#1D4ED8]">{String.fromCharCode(65 + oi)}.</span>
                                 {opt}
                               </li>
                             ))}
@@ -1579,9 +1525,9 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
       {/* Tab 3: Deskripsi Rapor */}
       {tab === 'rapor' ? (
         students.length === 0 ? (
-          <div className="rounded-2xl border border-[#DCE6F3] bg-white p-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+          <div className="rounded-2xl border border-[#BFD2EA] bg-[#F2F6FC] p-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
             <EmptyState
-              icon={<FileSpreadsheet className="h-5 w-5 text-[#2563EB]" />}
+              icon={<FileSpreadsheet className="h-5 w-5 text-[#1D4ED8]" />}
               title="Belum ada siswa"
               description="Isi data siswa dan nilai terlebih dahulu untuk menyusun kalimat deskripsi e-Rapor."
             />
@@ -1597,7 +1543,7 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
               return (
                 <div
                   key={s.id}
-                  className="space-y-3 rounded-2xl border border-[#DCE6F3] bg-white p-5 shadow-[0_2px_10px_rgba(15,41,74,0.04)] transition-all hover:border-[#BBD4F7]"
+                  className="space-y-3 rounded-2xl border border-[#BFD2EA] bg-[#F2F6FC] p-5 shadow-[0_2px_10px_rgba(15,41,74,0.04)] transition-all hover:border-[#BBD4F7]"
                 >
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex flex-wrap items-center gap-2.5">
@@ -1632,7 +1578,7 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
                         type="button"
                         disabled={!g?.deskripsiRapor}
                         onClick={() => g?.deskripsiRapor && copyText(g.deskripsiRapor)}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD8EA] bg-white px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] disabled:opacity-45 disabled:cursor-not-allowed"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#BFD2EA] bg-[#F2F6FC] px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] disabled:opacity-45 disabled:cursor-not-allowed"
                       >
                         <Copy className="h-3.5 w-3.5" />
                         Salin
@@ -1867,7 +1813,7 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
           {batchAiItems.map((item, idx) => (
             <div
               key={item.studentId}
-              className="space-y-2 rounded-2xl border border-[#DCE6F3] bg-white p-4 shadow-[0_2px_8px_rgba(15,41,74,0.03)]"
+              className="space-y-2 rounded-2xl border border-[#BFD2EA] bg-[#F2F6FC] p-4 shadow-[0_2px_8px_rgba(15,41,74,0.03)]"
             >
               <div className="flex items-center justify-between gap-2">
                 <label className="flex cursor-pointer items-center gap-2.5">
@@ -1879,7 +1825,7 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({ db, initialTab, 
                         prev.map((row, rIdx) => (rIdx === idx ? { ...row, selected: e.target.checked } : row)),
                       )
                     }
-                    className="h-4 w-4 rounded accent-[#2563EB]"
+                    className="h-4 w-4 rounded accent-[#1D4ED8]"
                   />
                   <span className="text-sm font-bold text-[#0F2440]">{item.nama}</span>
                 </label>

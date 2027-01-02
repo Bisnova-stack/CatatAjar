@@ -30,7 +30,7 @@ import {
 } from '../hooks/usePWAInstall';
 import { SystemAnnouncement, fetchPublicAnnouncement } from '../services/tursoSyncClient';
 import { cn } from '../components/ui/primitives';
-import { mBtnPrimaryCls, mBtnSecondaryCls, mCardCls } from './ui';
+import { MobileSheet, mCardCls } from './ui';
 
 interface MobileDashboardProps {
   db: AppDatabase;
@@ -177,19 +177,19 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({ db, onNavigate
       {/* Compact Greeting Row */}
       <div className="flex items-center justify-between gap-2 px-0.5">
         <div className="min-w-0">
-          <p className="text-[10.5px] text-slate-500">
+          <p className="text-[11px] font-medium text-[#4F6A8C]">
             {realTodayDay}, {formatTanggalID(todayIso)}
           </p>
-          <p className="text-[14px] font-semibold tracking-tight text-slate-900 truncate">
+          <p className="text-[15px] font-bold tracking-tight text-[#0F2440] truncate">
             {teacherShortName}
           </p>
         </div>
         <button
           type="button"
           onClick={() => setShowGuideSheet(true)}
-          className="inline-flex h-7 items-center gap-1 rounded-lg border border-slate-200/90 bg-white px-2 text-[10.5px] font-medium text-slate-600 whitespace-nowrap shrink-0 active:bg-slate-50"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#B2C8E4] bg-[#F2F6FC] px-2.5 text-[11px] font-semibold text-[#1E3A5F] whitespace-nowrap shrink-0 active:bg-[#DCE7F5]"
         >
-          <Compass className="h-3 w-3 text-slate-500" />
+          <Compass className="h-3.5 w-3.5 text-[#1D4ED8]" />
           <span className="tabular-nums">
             Panduan {guideProgress.completed}/{guideProgress.total}
           </span>
@@ -202,12 +202,12 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({ db, onNavigate
           className={cn(
             'rounded-xl border px-3 py-2 text-[11.5px] leading-snug',
             announcement.tone === 'danger'
-              ? 'border-red-200 bg-red-50 text-red-800'
+              ? 'border-[#EEA4A0] bg-[#FADAD8] text-[#8B1E1E]'
               : announcement.tone === 'warning'
-                ? 'border-amber-200 bg-amber-50 text-amber-800'
+                ? 'border-[#F2CA7E] bg-[#FDECC8] text-[#8A4B08]'
                 : announcement.tone === 'success'
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                  : 'border-sky-200 bg-sky-50 text-sky-900',
+                  ? 'border-[#86D9B1] bg-[#D1F2E1] text-[#0E5A36]'
+                  : 'border-[#93B8EA] bg-[#D5E5FA] text-[#0F2440]',
           )}
         >
           {announcement.title ? (
@@ -217,21 +217,21 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({ db, onNavigate
         </div>
       ) : null}
 
-      {/* Active / Next Class Action-First Card */}
-      <section className={cn(mCardCls, 'p-3')}>
+      {/* Active / Next Class Action-First Hero Card */}
+      <section className="rounded-xl bg-gradient-to-br from-[#0F294A] via-[#153B6E] to-[#1D4ED8] p-3.5 text-[#F0F6FF] shadow-sm">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-[10.5px] font-medium text-slate-500">
+            <p className="text-[11px] font-medium text-[#BFDBFE]">
               {nextSchedule
                 ? `Jadwal hari ini · ${nextSchedule.mulai}–${nextSchedule.selesai}`
                 : activeClass
-                  ? 'Kelas cepat'
+                  ? 'Kelas aktif'
                   : 'Mulai mengajar'}
             </p>
-            <h2 className="mt-0.5 text-[14.5px] font-semibold tracking-tight text-slate-900 truncate">
+            <h2 className="mt-0.5 text-[15.5px] font-bold tracking-tight text-white truncate">
               {activeClass ? `${activeClass.nama} · ${activeClass.mapel}` : 'Belum ada kelas'}
             </h2>
-            <p className="mt-0.5 text-[11px] text-slate-500 truncate">
+            <p className="mt-0.5 text-[11.5px] text-[#DCEBFE] truncate">
               {activeClass
                 ? [
                     nextSchedule?.jamKe ? `Jam ke-${nextSchedule.jamKe}` : null,
@@ -244,29 +244,29 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({ db, onNavigate
             </p>
           </div>
           {activeClass ? (
-            <span className="text-[10.5px] font-medium text-slate-500 tabular-nums shrink-0">
-              {db.settings.labels.ketuntasan} {activeClass.kktpOverride ?? db.settings.kktp}
+            <span className="rounded-md bg-white/15 px-2 py-0.5 text-[10.5px] font-semibold text-[#FDE68A] tabular-nums shrink-0">
+              Tuntas ≥ {activeClass.kktpOverride ?? db.settings.kktp}
             </span>
           ) : null}
         </div>
 
-        <div className="mt-2.5 grid grid-cols-2 gap-2">
+        <div className="mt-3 grid grid-cols-2 gap-2">
           {activeClass ? (
             <>
               <button
                 type="button"
                 onClick={() => onNavigate('kbm', { tab: 'presensi', classId: activeClass.id })}
-                className={cn(mBtnPrimaryCls, 'h-9 w-full text-[12px]')}
+                className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-[#F2F6FC] px-3 text-[12.5px] font-bold text-[#0F294A] shadow-xs active:bg-[#E4EDF9] active:scale-[0.98] transition-all"
               >
-                <ClipboardCheck className="h-3.5 w-3.5" />
+                <ClipboardCheck className="h-4 w-4 text-[#1D4ED8]" />
                 <span>Isi Presensi</span>
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('kbm', { tab: 'jurnal', classId: activeClass.id })}
-                className={cn(mBtnSecondaryCls, 'h-9 w-full text-[12px]')}
+                className="inline-flex h-9.5 w-full items-center justify-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3 text-[12.5px] font-semibold text-white active:bg-white/20 transition-all"
               >
-                <NotebookPen className="h-3.5 w-3.5" />
+                <NotebookPen className="h-4 w-4 text-[#FDE68A]" />
                 <span>Jurnal</span>
               </button>
             </>
@@ -274,9 +274,9 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({ db, onNavigate
             <button
               type="button"
               onClick={() => onNavigate('kelas', { tab: 'kelas' })}
-              className={cn(mBtnPrimaryCls, 'col-span-2 h-9 w-full text-[12px]')}
+              className="col-span-2 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-[#F2F6FC] px-3 text-[12.5px] font-bold text-[#0F294A] shadow-xs active:bg-[#E4EDF9] active:scale-[0.98] transition-all"
             >
-              <Users className="h-3.5 w-3.5" />
+              <Users className="h-4 w-4 text-[#1D4ED8]" />
               <span>Tambah Kelas Pertama</span>
             </button>
           )}
@@ -285,9 +285,9 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({ db, onNavigate
 
       {/* Today's Calendar Note */}
       {todayEvent ? (
-        <div className="flex items-center gap-2 rounded-xl border border-amber-200/80 bg-amber-50/70 px-3 py-2 text-[11px] text-amber-900">
-          <AlertCircle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
-          <span className="truncate font-medium">
+        <div className="flex items-center gap-2 rounded-xl border border-[#F2CA7E] bg-[#FDECC8] px-3 py-2 text-[11.5px] text-[#8A4B08]">
+          <AlertCircle className="h-4 w-4 shrink-0 text-[#D97706]" />
+          <span className="truncate font-semibold">
             {todayEvent.jenis}: {todayEvent.judul}
           </span>
         </div>
@@ -298,13 +298,13 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({ db, onNavigate
         <button
           type="button"
           onClick={() => onNavigate('kelas', { tab: 'kelas' })}
-          className={cn(mCardCls, 'p-2.5 text-left active:bg-slate-50')}
+          className={cn(mCardCls, 'p-3 text-left active:bg-[#DCE7F5]')}
         >
-          <p className="text-[10.5px] font-medium text-slate-500">Total Kelas</p>
-          <p className="mt-0.5 text-[18px] font-semibold tracking-tight text-slate-900 tabular-nums">
+          <p className="text-[11px] font-semibold text-[#4F6A8C]">Total Kelas</p>
+          <p className="mt-0.5 text-[20px] font-bold tracking-tight text-[#0F2440] tabular-nums">
             {db.classes.length}
           </p>
-          <p className="text-[10px] text-slate-400">
+          <p className="text-[10.5px] text-[#5A7496]">
             {db.schedules.length} slot jadwal
           </p>
         </button>
@@ -312,37 +312,37 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({ db, onNavigate
         <button
           type="button"
           onClick={() => onNavigate('kelas', { tab: 'siswa' })}
-          className={cn(mCardCls, 'p-2.5 text-left active:bg-slate-50')}
+          className={cn(mCardCls, 'p-3 text-left active:bg-[#DCE7F5]')}
         >
-          <p className="text-[10.5px] font-medium text-slate-500">Total Siswa</p>
-          <p className="mt-0.5 text-[18px] font-semibold tracking-tight text-slate-900 tabular-nums">
+          <p className="text-[11px] font-semibold text-[#4F6A8C]">Total Siswa</p>
+          <p className="mt-0.5 text-[20px] font-bold tracking-tight text-[#0F2440] tabular-nums">
             {db.students.length}
           </p>
-          <p className="text-[10px] text-slate-400">Aktif terdaftar</p>
+          <p className="text-[10.5px] text-[#5A7496]">Aktif terdaftar</p>
         </button>
 
         <button
           type="button"
           onClick={() => onNavigate('kbm', { tab: 'presensi' })}
-          className={cn(mCardCls, 'p-2.5 text-left active:bg-slate-50')}
+          className={cn(mCardCls, 'p-3 text-left active:bg-[#DCE7F5]')}
         >
-          <p className="text-[10.5px] font-medium text-slate-500">Kehadiran</p>
-          <p className="mt-0.5 text-[18px] font-semibold tracking-tight text-slate-900 tabular-nums">
+          <p className="text-[11px] font-semibold text-[#4F6A8C]">Kehadiran</p>
+          <p className="mt-0.5 text-[20px] font-bold tracking-tight text-[#0F2440] tabular-nums">
             {avgAttendance !== null ? `${avgAttendance}%` : '—'}
           </p>
-          <p className="text-[10px] text-slate-400">{db.attendance.length} pertemuan</p>
+          <p className="text-[10.5px] text-[#5A7496]">{db.attendance.length} pertemuan</p>
         </button>
 
         <button
           type="button"
           onClick={() => onNavigate('perangkat')}
-          className={cn(mCardCls, 'p-2.5 text-left active:bg-slate-50')}
+          className={cn(mCardCls, 'p-3 text-left active:bg-[#DCE7F5]')}
         >
-          <p className="text-[10.5px] font-medium text-slate-500">Perangkat Ajar</p>
-          <p className="mt-0.5 text-[18px] font-semibold tracking-tight text-slate-900 tabular-nums">
+          <p className="text-[11px] font-semibold text-[#4F6A8C]">Perangkat Ajar</p>
+          <p className="mt-0.5 text-[20px] font-bold tracking-tight text-[#0F2440] tabular-nums">
             {db.lessonPlans.length}
           </p>
-          <p className="text-[10px] text-slate-400">
+          <p className="text-[10.5px] text-[#5A7496]">
             {db.objectives.length} {db.settings.labels.tujuan}
           </p>
         </button>
@@ -350,22 +350,22 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({ db, onNavigate
 
       {/* Compact Schedule Card */}
       <section className={cn(mCardCls, 'overflow-hidden')}>
-        <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2">
+        <div className="flex items-center justify-between border-b border-[#DCE7F5] px-3 py-2.5">
           <div className="flex items-center gap-1.5">
-            <CalendarDays className="h-3.5 w-3.5 text-slate-500" />
-            <h3 className="text-[12.5px] font-semibold text-slate-900">Jadwal Mengajar</h3>
+            <CalendarDays className="h-4 w-4 text-[#1D4ED8]" />
+            <h3 className="text-[13px] font-bold text-[#0F2440]">Jadwal Mengajar</h3>
           </div>
           <button
             type="button"
             onClick={() => onNavigate('kelas', { tab: 'jadwal' })}
-            className="inline-flex items-center gap-0.5 text-[11px] font-medium text-slate-500 active:text-slate-900"
+            className="inline-flex min-h-[36px] items-center gap-0.5 px-1.5 -my-1 rounded-md text-[11.5px] font-semibold text-[#1D4ED8] active:bg-[#EBF2FB] active:text-[#0F294A]"
           >
             <span>Semua</span>
-            <ChevronRight className="h-3 w-3" />
+            <ChevronRight className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        <div className="grid grid-cols-6 gap-1 border-b border-slate-100 bg-slate-50/70 p-1.5">
+        <div className="grid grid-cols-6 gap-1 border-b border-[#DCE7F5] bg-[#E4EDF9] p-1.5">
           {DAYS_ORDER.map((day) => {
             const active = day === selectedDay;
             return (
@@ -374,10 +374,10 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({ db, onNavigate
                 type="button"
                 onClick={() => setSelectedDay(day)}
                 className={cn(
-                  'h-7 rounded-md text-[10.5px] font-medium transition-colors',
+                  'h-9 rounded-md text-[11px] font-semibold transition-colors',
                   active
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:bg-white',
+                    ? 'bg-[#1D4ED8] text-white shadow-xs'
+                    : 'text-[#334E6F] active:bg-[#F2F6FC]',
                 )}
               >
                 {DAY_SHORT[day]}
@@ -386,9 +386,9 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({ db, onNavigate
           })}
         </div>
 
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-[#DCE7F5]">
           {selectedDaySchedules.length === 0 ? (
-            <p className="px-3 py-4 text-center text-[11.5px] text-slate-400">
+            <p className="px-3 py-5 text-center text-[12px] text-[#5A7496]">
               Tidak ada jadwal pada hari {selectedDay}.
             </p>
           ) : (
@@ -397,30 +397,30 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({ db, onNavigate
               return (
                 <div
                   key={slot.id}
-                  className="flex items-center justify-between gap-2 px-3 py-2"
+                  className="flex items-center justify-between gap-2 px-3 py-2.5"
                 >
                   <div className="min-w-0">
-                    <p className="text-[12.5px] font-medium text-slate-900 truncate">
+                    <p className="text-[13px] font-semibold text-[#0F2440] truncate">
                       {cls?.nama || 'Kelas'} · {cls?.mapel || '-'}
                     </p>
-                    <p className="text-[10.5px] text-slate-500 tabular-nums truncate">
+                    <p className="text-[11px] text-[#4F6A8C] tabular-nums truncate">
                       {slot.mulai}–{slot.selesai} · Jam {slot.jamKe}
                       {slot.ruang ? ` · ${slot.ruang}` : ''}
                     </p>
                   </div>
                   {cls ? (
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
                         onClick={() => onNavigate('kbm', { tab: 'presensi', classId: cls.id })}
-                        className="h-7 rounded-md border border-slate-200 bg-white px-2 text-[10.5px] font-medium text-slate-700 active:bg-slate-100"
+                        className="h-9 rounded-md border border-[#B2C8E4] bg-[#EBF2FB] px-3 text-[11.5px] font-semibold text-[#0F294A] active:bg-[#D5E5FA]"
                       >
                         Absen
                       </button>
                       <button
                         type="button"
                         onClick={() => onNavigate('kbm', { tab: 'jurnal', classId: cls.id })}
-                        className="h-7 rounded-md border border-slate-200 bg-white px-2 text-[10.5px] font-medium text-slate-700 active:bg-slate-100"
+                        className="h-9 rounded-md border border-[#B2C8E4] bg-[#EBF2FB] px-3 text-[11.5px] font-semibold text-[#0F294A] active:bg-[#D5E5FA]"
                       >
                         Jurnal
                       </button>
@@ -436,35 +436,35 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({ db, onNavigate
       {/* Weekly Reminders */}
       {weeklyReminders.length > 0 ? (
         <section className={cn(mCardCls, 'overflow-hidden')}>
-          <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2">
-            <h3 className="text-[12.5px] font-semibold text-slate-900">Pengingat Minggu Ini</h3>
-            <span className="text-[10.5px] font-medium text-slate-500 tabular-nums">
+          <div className="flex items-center justify-between border-b border-[#DCE7F5] px-3 py-2.5">
+            <h3 className="text-[13px] font-bold text-[#0F2440]">Pengingat Minggu Ini</h3>
+            <span className="text-[11px] font-semibold text-[#4F6A8C] tabular-nums">
               {pendingRemindersCount > 0 ? `${pendingRemindersCount} belum` : 'Lengkap'}
             </span>
           </div>
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-[#DCE7F5]">
             {weeklyReminders.map(({ cls, hasAtt, hasJrn, done }) => (
               <div
                 key={cls.id}
-                className="flex items-center justify-between gap-2 px-3 py-2"
+                className="flex items-center justify-between gap-2 px-3 py-2.5"
               >
                 <div className="min-w-0">
-                  <p className="text-[12px] font-medium text-slate-900 truncate">
+                  <p className="text-[12.5px] font-semibold text-[#0F2440] truncate">
                     {cls.nama} · {cls.mapel}
                   </p>
-                  <p className="text-[10.5px] text-slate-500">
+                  <p className="text-[11px] text-[#4F6A8C]">
                     Presensi: {hasAtt ? 'Sudah' : 'Belum'} · Jurnal: {hasJrn ? 'Sudah' : 'Belum'}
                   </p>
                 </div>
                 {done ? (
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                  <CheckCircle2 className="h-5 w-5 shrink-0 text-[#0E8A55]" />
                 ) : (
                   <button
                     type="button"
                     onClick={() =>
                       onNavigate('kbm', { tab: hasAtt ? 'jurnal' : 'presensi', classId: cls.id })
                     }
-                    className="h-7 rounded-md bg-slate-900 px-2.5 text-[10.5px] font-medium text-white shrink-0 active:scale-95"
+                    className="h-9 rounded-md bg-[#0F294A] px-3.5 text-[11.5px] font-semibold text-white shrink-0 active:scale-95"
                   >
                     Isi
                   </button>
@@ -477,15 +477,15 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({ db, onNavigate
 
       {/* Compact Readiness Bars */}
       <section className={cn(mCardCls, 'p-3')}>
-        <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center justify-between mb-2.5">
           <div className="flex items-center gap-1.5">
-            <BookOpen className="h-3.5 w-3.5 text-slate-500" />
-            <h3 className="text-[12.5px] font-semibold text-slate-900">Kelengkapan Perangkat</h3>
+            <BookOpen className="h-4 w-4 text-[#1D4ED8]" />
+            <h3 className="text-[13px] font-bold text-[#0F2440]">Kelengkapan Perangkat</h3>
           </div>
           <button
             type="button"
             onClick={() => onNavigate('laporan')}
-            className="text-[11px] font-medium text-slate-500 active:text-slate-900"
+            className="inline-flex min-h-[36px] items-center rounded-md px-1.5 -my-1 text-[11.5px] font-semibold text-[#1D4ED8] active:bg-[#EBF2FB] active:text-[#0F294A]"
           >
             Laporan
           </button>
@@ -493,15 +493,15 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({ db, onNavigate
         <div className="space-y-2.5">
           {readiness.map((item) => (
             <div key={item.label}>
-              <div className="flex items-center justify-between text-[11px] mb-1">
-                <span className="text-slate-600">{item.label}</span>
-                <span className="font-medium text-slate-800 tabular-nums">
+              <div className="flex items-center justify-between text-[11.5px] mb-1">
+                <span className="font-medium text-[#334E6F]">{item.label}</span>
+                <span className="font-semibold text-[#0F2440] tabular-nums">
                   {item.count} · {item.pct}%
                 </span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-[#DCE7F5]">
                 <div
-                  className="h-full rounded-full bg-slate-800 transition-all"
+                  className="h-full rounded-full bg-[#1D4ED8] transition-all"
                   style={{ width: `${item.pct}%` }}
                 />
               </div>
@@ -510,27 +510,24 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({ db, onNavigate
         </div>
       </section>
 
-      {/* Guide Modal Drawer */}
-      {showGuideSheet ? (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center" role="dialog" aria-modal="true">
-          <div
-            className="fixed inset-0 bg-slate-950/35"
-            onClick={() => setShowGuideSheet(false)}
-          />
-          <div className="relative z-10 max-h-[86dvh] w-full overflow-y-auto rounded-t-2xl bg-[#F7F8FA] p-3 pb-safe">
-            <GettingStartedGuide
-              db={db}
-              onNavigate={(r, opts) => {
-                setShowGuideSheet(false);
-                onNavigate(r, opts);
-              }}
-              forceShow
-              hideCollapsedButton
-              onCloseForceShow={() => setShowGuideSheet(false)}
-            />
-          </div>
-        </div>
-      ) : null}
+      {/* Guide Modal Drawer using shared MobileSheet */}
+      <MobileSheet
+        open={showGuideSheet}
+        onClose={() => setShowGuideSheet(false)}
+        title="Panduan Memulai"
+        subtitle={`${guideProgress.completed} dari ${guideProgress.total} langkah selesai`}
+      >
+        <GettingStartedGuide
+          db={db}
+          onNavigate={(r, opts) => {
+            setShowGuideSheet(false);
+            onNavigate(r, opts);
+          }}
+          forceShow
+          hideCollapsedButton
+          onCloseForceShow={() => setShowGuideSheet(false)}
+        />
+      </MobileSheet>
 
       <PWAInstallModal
         open={showPwaModal}

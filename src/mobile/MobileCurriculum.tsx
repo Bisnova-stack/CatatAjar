@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
@@ -6,7 +6,6 @@ import {
   FileText,
   Printer,
   Search,
-  SlidersHorizontal,
   Wand2,
 } from 'lucide-react';
 import { AppDatabase, LessonPlan, ToastMessage } from '../types/app';
@@ -33,6 +32,9 @@ import {
 interface MobileCurriculumProps {
   db: AppDatabase;
   initialTab?: string;
+  activeClassId?: string;
+  onSelectClass?: (classId: string) => void;
+  onTabChange?: (tab: string) => void;
   onUpdate: (updater: (prev: AppDatabase) => AppDatabase) => void;
   notify: (title: string, tone?: ToastMessage['tone']) => void;
 }
@@ -42,6 +44,9 @@ type CurrTab = 'cptp' | 'promes' | 'modul' | 'bahan';
 export const MobileCurriculum: React.FC<MobileCurriculumProps> = ({
   db,
   initialTab,
+  activeClassId: sharedClassId,
+  onSelectClass,
+  onTabChange,
   onUpdate,
   notify,
 }) => {
@@ -59,11 +64,31 @@ export const MobileCurriculum: React.FC<MobileCurriculumProps> = ({
     t === 'promes' || t === 'modul' || t === 'bahan' ? t : 'cptp';
 
   const [tab, setTab] = useState<CurrTab>(() => resolveTab(initialTab));
-  const [classId, setClassId] = useState<string>(db.classes[0]?.id || '');
+  const [classId, setClassId] = useState<string>(sharedClassId || db.classes[0]?.id || '');
   const [search, setSearch] = useState('');
   const [filterOpen, setFilterOpen] = useState(false);
   const [expandedCpId, setExpandedCpId] = useState<string | null>(null);
   const [previewPlan, setPreviewPlan] = useState<LessonPlan | null>(null);
+
+  useEffect(() => {
+    if (initialTab) setTab(resolveTab(initialTab));
+  }, [initialTab]);
+
+  useEffect(() => {
+    if (sharedClassId && db.classes.some((c) => c.id === sharedClassId)) {
+      setClassId(sharedClassId);
+    }
+  }, [sharedClassId, db.classes]);
+
+  const handleTabChange = (next: CurrTab) => {
+    setTab(next);
+    onTabChange?.(next);
+  };
+
+  const handleClassChange = (nextId: string) => {
+    setClassId(nextId);
+    onSelectClass?.(nextId);
+  };
 
   const activeClassId =
     db.classes.some((c) => c.id === classId) ? classId : db.classes[0]?.id || '';
@@ -150,7 +175,7 @@ export const MobileCurriculum: React.FC<MobileCurriculumProps> = ({
     <div className="space-y-2.5">
       <MobileSegmented
         active={tab}
-        onChange={setTab}
+        onChange={handleTabChange}
         items={[
           { id: 'cptp', label: `${db.settings.labels.capaian}/${db.settings.labels.tujuan}` },
           { id: 'promes', label: db.settings.labels.promes },
@@ -159,34 +184,24 @@ export const MobileCurriculum: React.FC<MobileCurriculumProps> = ({
         ]}
       />
 
-      <div className="flex items-center gap-1.5">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-          <input
-            type="search"
-            className={cn(mInputCls, 'h-8.5 pl-8')}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari perangkat ajar..."
-          />
-        </div>
-        <button
-          type="button"
-          onClick={() => setFilterOpen(true)}
-          aria-label="Filter kelas"
-          className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 active:bg-slate-50"
-        >
-          <SlidersHorizontal className="h-3.5 w-3.5" />
-        </button>
-      </div>
-
       {activeClass ? (
         <MobileFilterTrigger
           label={`${activeClass.nama} · ${activeClass.mapel} · ${activeClass.jpPerMinggu} JP/mgg`}
           onClick={() => setFilterOpen(true)}
-          rightSlot={<span className="text-[11px] font-medium text-slate-500">Ganti</span>}
+          rightSlot={<span className="text-[11.5px] font-semibold text-[#1D4ED8] shrink-0">Ganti</span>}
         />
       ) : null}
+
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6C88AA]" />
+        <input
+          type="search"
+          className={cn(mInputCls, 'pl-9')}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Cari perangkat ajar..."
+        />
+      </div>
 
       {/* TAB: CP / TP (Read-friendly) */}
       {tab === 'cptp' ? (
@@ -208,12 +223,12 @@ export const MobileCurriculum: React.FC<MobileCurriculumProps> = ({
                     className="flex w-full items-start justify-between gap-2 p-3 text-left"
                   >
                     <div className="min-w-0">
-                      <p className="text-[10.5px] font-medium text-slate-500">
+                      <p className="text-[11px] font-semibold text-[#4F6A8C]">
                         {cp.cpCode} · {cp.elemen} · {cp.phase}
                       </p>
                       <p
                         className={cn(
-                          'mt-1 text-[12px] leading-relaxed text-slate-800',
+                          'mt-1 text-[12.5px] leading-relaxed text-[#0F2440]',
                           !expanded && 'line-clamp-2',
                         )}
                       >
@@ -221,19 +236,19 @@ export const MobileCurriculum: React.FC<MobileCurriculumProps> = ({
                       </p>
                     </div>
                     {expanded ? (
-                      <ChevronUp className="h-4 w-4 shrink-0 text-slate-400 mt-0.5" />
+                      <ChevronUp className="h-4 w-4 shrink-0 text-[#4F6A8C] mt-0.5" />
                     ) : (
-                      <ChevronDown className="h-4 w-4 shrink-0 text-slate-400 mt-0.5" />
+                      <ChevronDown className="h-4 w-4 shrink-0 text-[#4F6A8C] mt-0.5" />
                     )}
                   </button>
                   {expanded && children.length > 0 ? (
-                    <div className="border-t border-slate-100 divide-y divide-slate-100 bg-slate-50/50">
+                    <div className="border-t border-[#DCE7F5] divide-y divide-[#DCE7F5] bg-[#EBF2FB]">
                       {children.map((o) => (
-                        <div key={o.id} className="px-3 py-2">
-                          <p className="text-[10.5px] font-medium text-slate-500 tabular-nums">
+                        <div key={o.id} className="px-3 py-2.5">
+                          <p className="text-[11px] font-semibold text-[#4F6A8C] tabular-nums">
                             {o.kode} · {o.semester} · {o.alokasiJP} JP
                           </p>
-                          <p className="mt-0.5 text-[12px] leading-relaxed text-slate-800">
+                          <p className="mt-0.5 text-[12.5px] leading-relaxed text-[#0F2440]">
                             {o.tujuanText}
                           </p>
                         </div>
@@ -245,15 +260,15 @@ export const MobileCurriculum: React.FC<MobileCurriculumProps> = ({
             })}
 
             {filteredObjectives.filter((o) => !o.cpId).length > 0 ? (
-              <div className={cn(mCardCls, 'overflow-hidden divide-y divide-slate-100')}>
+              <div className={cn(mCardCls, 'overflow-hidden divide-y divide-[#DCE7F5]')}>
                 {filteredObjectives
                   .filter((o) => !o.cpId)
                   .map((o) => (
                     <div key={o.id} className="p-3">
-                      <p className="text-[10.5px] font-medium text-slate-500 tabular-nums">
+                      <p className="text-[11px] font-semibold text-[#4F6A8C] tabular-nums">
                         {o.kode} · {o.elemen} · {o.semester} · {o.alokasiJP} JP
                       </p>
-                      <p className="mt-0.5 text-[12px] leading-relaxed text-slate-800">
+                      <p className="mt-0.5 text-[12.5px] leading-relaxed text-[#0F2440]">
                         {o.tujuanText}
                       </p>
                     </div>
@@ -295,22 +310,22 @@ export const MobileCurriculum: React.FC<MobileCurriculumProps> = ({
           {filteredObjectives.length === 0 ? (
             <MobileEmpty title="Belum ada tujuan pembelajaran" />
           ) : (
-            <div className={cn(mCardCls, 'overflow-hidden divide-y divide-slate-100')}>
+            <div className={cn(mCardCls, 'overflow-hidden divide-y divide-[#DCE7F5]')}>
               {filteredObjectives.map((o) => {
                 const dist = promesJpByTp.get(o.id) || 0;
                 const pct = o.alokasiJP > 0 ? Math.min(100, Math.round((dist / o.alokasiJP) * 100)) : 0;
                 return (
                   <div key={o.id} className="p-3">
-                    <div className="flex items-center justify-between gap-2 text-[10.5px] text-slate-500">
-                      <span className="font-semibold text-slate-800">{o.kode} · {o.semester}</span>
-                      <span className="tabular-nums">
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-[#4F6A8C]">
+                      <span className="font-bold text-[#0F2440]">{o.kode} · {o.semester}</span>
+                      <span className="tabular-nums font-semibold">
                         {dist}/{o.alokasiJP} JP
                       </span>
                     </div>
-                    <p className="mt-1 text-[12px] leading-relaxed text-slate-700">{o.tujuanText}</p>
-                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                    <p className="mt-1 text-[12.5px] leading-relaxed text-[#334E6F]">{o.tujuanText}</p>
+                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#DCE7F5]">
                       <div
-                        className="h-full rounded-full bg-slate-800"
+                        className="h-full rounded-full bg-[#1D4ED8]"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -335,14 +350,14 @@ export const MobileCurriculum: React.FC<MobileCurriculumProps> = ({
               const obj = objectives.find((o) => o.id === plan.objectiveId);
               return (
                 <div key={plan.id} className={cn(mCardCls, 'p-3')}>
-                  <p className="text-[10.5px] font-medium text-slate-500 tabular-nums">
+                  <p className="text-[11px] font-medium text-[#4F6A8C] tabular-nums">
                     Pert. {plan.pertemuanKe} · {plan.durasiJP} JP · {plan.status || 'Draf'}
                   </p>
-                  <h3 className="mt-0.5 text-[13px] font-semibold text-slate-900 leading-snug">
+                  <h3 className="mt-0.5 text-[13.5px] font-bold text-[#0F2440] leading-snug">
                     {plan.judul}
                   </h3>
                   {plan.tujuan ? (
-                    <p className="mt-1 text-[11.5px] leading-relaxed text-slate-600 line-clamp-2">
+                    <p className="mt-1 text-[12px] leading-relaxed text-[#334E6F] line-clamp-2">
                       {plan.tujuan}
                     </p>
                   ) : null}
@@ -390,16 +405,16 @@ export const MobileCurriculum: React.FC<MobileCurriculumProps> = ({
             description="Tautan materi, slide, video, atau LKPD akan tampil di sini."
           />
         ) : (
-          <div className={cn(mCardCls, 'overflow-hidden divide-y divide-slate-100')}>
+          <div className={cn(mCardCls, 'overflow-hidden divide-y divide-[#DCE7F5]')}>
             {filteredResources.map((r) => (
               <div key={r.id} className="flex items-start justify-between gap-2 p-3">
                 <div className="min-w-0">
-                  <p className="text-[10px] font-medium uppercase text-slate-400">
+                  <p className="text-[10.5px] font-semibold uppercase text-[#4F6A8C]">
                     {r.resourceType}
                   </p>
-                  <p className="text-[12.5px] font-medium text-slate-900 truncate">{r.title}</p>
+                  <p className="text-[13px] font-semibold text-[#0F2440] truncate">{r.title}</p>
                   {r.notes ? (
-                    <p className="mt-0.5 text-[11px] text-slate-500 line-clamp-2">{r.notes}</p>
+                    <p className="mt-0.5 text-[11.5px] text-[#4F6A8C] line-clamp-2">{r.notes}</p>
                   ) : null}
                 </div>
                 {r.urlOrDriveId && r.urlOrDriveId.startsWith('http') ? (
@@ -407,9 +422,9 @@ export const MobileCurriculum: React.FC<MobileCurriculumProps> = ({
                     href={r.urlOrDriveId}
                     target="_blank"
                     rel="noreferrer"
-                    className={cn(mBtnSecondaryCls, 'h-7 px-2 text-[11px]')}
+                    className={cn(mBtnSecondaryCls, 'h-8 px-2.5 text-[11.5px]')}
                   >
-                    <ExternalLink className="h-3 w-3" />
+                    <ExternalLink className="h-3.5 w-3.5" />
                     <span>Buka</span>
                   </a>
                 ) : null}
@@ -431,7 +446,7 @@ export const MobileCurriculum: React.FC<MobileCurriculumProps> = ({
             className={mSelectCls}
             value={activeClassId}
             onChange={(e) => {
-              setClassId(e.target.value);
+              handleClassChange(e.target.value);
               setFilterOpen(false);
             }}
           >
@@ -492,7 +507,7 @@ export const MobileCurriculum: React.FC<MobileCurriculumProps> = ({
         }
       >
         {previewPlan ? (
-          <div className="space-y-3 text-[12.5px] leading-relaxed text-slate-700">
+          <div className="space-y-3 text-[12.5px] leading-relaxed text-[#334E6F]">
             {[
               { label: 'Tujuan Pembelajaran', value: previewPlan.tujuan },
               { label: 'Pemahaman Bermakna', value: previewPlan.pemahamanBermakna },
@@ -506,7 +521,7 @@ export const MobileCurriculum: React.FC<MobileCurriculumProps> = ({
               .filter((sec) => Boolean(sec.value && sec.value.trim()))
               .map((sec) => (
                 <div key={sec.label}>
-                  <h4 className="text-[11px] font-semibold text-slate-900 mb-0.5">{sec.label}</h4>
+                  <h4 className="text-[11px] font-semibold text-[#0F2440] mb-0.5">{sec.label}</h4>
                   <p className="whitespace-pre-line">{sec.value}</p>
                 </div>
               ))}

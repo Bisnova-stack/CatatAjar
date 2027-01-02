@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calendar,
   ChevronDown,
@@ -33,6 +33,8 @@ import {
   mBtnPrimaryCls,
   mBtnSecondaryCls,
   mCardCls,
+  mIconBtnCls,
+  mIconDangerBtnCls,
   mInputCls,
   mLabelCls,
   mSelectCls,
@@ -42,6 +44,9 @@ import {
 interface MobileClassesProps {
   db: AppDatabase;
   initialTab?: string;
+  activeClassId?: string;
+  onSelectClass?: (classId: string) => void;
+  onTabChange?: (tab: string) => void;
   onUpdate: (updater: (prev: AppDatabase) => AppDatabase) => void;
   notify: (title: string, tone?: ToastMessage['tone']) => void;
 }
@@ -60,6 +65,9 @@ const DAY_SHORT: Record<DayName, string> = {
 export const MobileClasses: React.FC<MobileClassesProps> = ({
   db,
   initialTab,
+  activeClassId: sharedClassId,
+  onSelectClass,
+  onTabChange,
   onUpdate,
   notify,
 }) => {
@@ -67,10 +75,30 @@ export const MobileClasses: React.FC<MobileClassesProps> = ({
     t === 'siswa' || t === 'jadwal' || t === 'kalender' ? t : 'kelas';
 
   const [tab, setTab] = useState<ClassesTab>(() => resolveTab(initialTab));
-  const [selectedClassId, setSelectedClassId] = useState<string>(db.classes[0]?.id || '');
+  const [selectedClassId, setSelectedClassId] = useState<string>(sharedClassId || db.classes[0]?.id || '');
   const [searchQuery, setSearchQuery] = useState('');
   const [dayFilter, setDayFilter] = useState<DayName | 'Semua'>('Semua');
   const [classPickerOpen, setClassPickerOpen] = useState(false);
+
+  useEffect(() => {
+    if (initialTab) setTab(resolveTab(initialTab));
+  }, [initialTab]);
+
+  useEffect(() => {
+    if (sharedClassId && db.classes.some((c) => c.id === sharedClassId)) {
+      setSelectedClassId(sharedClassId);
+    }
+  }, [sharedClassId, db.classes]);
+
+  const handleTabChange = (next: ClassesTab) => {
+    setTab(next);
+    onTabChange?.(next);
+  };
+
+  const handleClassChange = (nextId: string) => {
+    setSelectedClassId(nextId);
+    onSelectClass?.(nextId);
+  };
 
   // Forms inside sheets
   const [classSheetOpen, setClassSheetOpen] = useState(false);
@@ -219,7 +247,7 @@ export const MobileClasses: React.FC<MobileClassesProps> = ({
         ? prev.classes.map((c) => (c.id === payload.id ? payload : c))
         : [...prev.classes, payload],
     }));
-    setSelectedClassId(payload.id);
+    handleClassChange(payload.id);
     setClassSheetOpen(false);
     notify(editingClass ? 'Kelas diperbarui.' : 'Kelas baru ditambahkan.', 'success');
   };
@@ -402,28 +430,38 @@ export const MobileClasses: React.FC<MobileClassesProps> = ({
     else openNewEvent();
   };
 
+  const addLabel =
+    tab === 'kelas'
+      ? 'Tambah Rombel'
+      : tab === 'siswa'
+        ? 'Tambah Siswa'
+        : tab === 'jadwal'
+          ? 'Tambah Jadwal'
+          : 'Tambah Agenda';
+
   return (
     <div className="space-y-2.5">
-      {/* Compact Tab Bar + Add Button */}
-      <div className="flex items-center gap-1.5">
-        <MobileSegmented
-          className="flex-1"
-          active={tab}
-          onChange={setTab}
-          items={[
-            { id: 'kelas', label: 'Rombel', count: db.classes.length },
-            { id: 'siswa', label: 'Siswa' },
-            { id: 'jadwal', label: 'Jadwal' },
-            { id: 'kalender', label: 'Kalender' },
-          ]}
-        />
+      {/* Compact Tab Bar */}
+      <MobileSegmented
+        active={tab}
+        onChange={handleTabChange}
+        items={[
+          { id: 'kelas', label: 'Rombel', count: db.classes.length },
+          { id: 'siswa', label: 'Siswa' },
+          { id: 'jadwal', label: 'Jadwal' },
+          { id: 'kalender', label: 'Kalender' },
+        ]}
+      />
+
+      {/* Contextual Add Action Bar */}
+      <div className="flex justify-end">
         <button
           type="button"
           onClick={handlePrimaryAdd}
-          aria-label="Tambah"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white active:scale-95"
+          className={cn(mBtnPrimaryCls, 'h-9')}
         >
           <Plus className="h-4 w-4" />
+          <span>{addLabel}</span>
         </button>
       </div>
 
@@ -435,7 +473,7 @@ export const MobileClasses: React.FC<MobileClassesProps> = ({
             description="Tambahkan rombel yang Anda ampu untuk mulai mencatat siswa dan jadwal."
             action={
               <button type="button" onClick={openNewClass} className={mBtnPrimaryCls}>
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-4 w-4" />
                 <span>Tambah Kelas</span>
               </button>
             }
@@ -446,10 +484,10 @@ export const MobileClasses: React.FC<MobileClassesProps> = ({
               <div key={cls.id} className={cn(mCardCls, 'p-3')}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h3 className="text-[13px] font-semibold text-slate-900 truncate">
+                    <h3 className="text-[13.5px] font-bold text-[#0F2440] truncate">
                       {cls.nama} · {cls.mapel}
                     </h3>
-                    <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+                    <p className="mt-0.5 text-[11.5px] text-[#4F6A8C] tabular-nums">
                       {studentCounts.get(cls.id) || 0} siswa · {cls.jpPerMinggu} JP/mgg ·{' '}
                       {db.settings.labels.ketuntasan} {cls.kktpOverride ?? db.settings.kktp}
                       {cls.ruang ? ` · ${cls.ruang}` : ''}
@@ -459,42 +497,43 @@ export const MobileClasses: React.FC<MobileClassesProps> = ({
                     <button
                       type="button"
                       onClick={() => openEditClass(cls)}
-                      aria-label="Edit kelas"
-                      className="flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100"
+                      aria-label={`Edit kelas ${cls.nama}`}
+                      className={mIconBtnCls}
                     >
-                      <Edit3 className="h-3.5 w-3.5" />
+                      <Edit3 className="h-4 w-4" />
                     </button>
                     <button
                       type="button"
                       onClick={() =>
                         setConfirmState({
                           title: `Hapus kelas ${cls.nama}?`,
-                          message: 'Kelas dan keterkaitannya pada jadwal akan dihapus.',
+                          message: 'Kelas dan seluruh jadwal terkait akan dihapus. Data siswa kelas ini tetap aman hingga dipindahkan atau dihapus.',
                           onConfirm: () => {
                             onUpdate((prev) => ({
                               ...prev,
                               classes: prev.classes.filter((c) => c.id !== cls.id),
+                              schedules: prev.schedules.filter((s) => s.classId !== cls.id),
                             }));
                             setConfirmState(null);
-                            notify('Kelas dihapus.', 'info');
+                            notify('Kelas dan jadwal terkait dihapus.', 'info');
                           },
                         })
                       }
-                      aria-label="Hapus kelas"
-                      className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-red-50 hover:text-red-600"
+                      aria-label={`Hapus kelas ${cls.nama}`}
+                      className={mIconDangerBtnCls}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                 </div>
-                <div className="mt-2 pt-2 border-t border-slate-100 flex items-center gap-1.5">
+                <div className="mt-2 pt-2 border-t border-[#DCE7F5] flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => {
-                      setSelectedClassId(cls.id);
-                      setTab('siswa');
+                      handleClassChange(cls.id);
+                      handleTabChange('siswa');
                     }}
-                    className="h-7 rounded-md border border-slate-200 bg-slate-50/70 px-2.5 text-[11px] font-medium text-slate-700 active:bg-slate-100"
+                    className="h-9 rounded-md border border-[#B2C8E4] bg-[#EBF2FB] px-3 text-[11.5px] font-semibold text-[#0F294A] active:bg-[#D5E5FA]"
                   >
                     Lihat Siswa
                   </button>
@@ -513,24 +552,26 @@ export const MobileClasses: React.FC<MobileClassesProps> = ({
               className="flex-1"
               label={activeClass ? `${activeClass.nama} · ${activeClass.mapel}` : 'Pilih kelas'}
               onClick={() => setClassPickerOpen(true)}
-              rightSlot={<ChevronDown className="h-3.5 w-3.5 text-slate-400 shrink-0" />}
+              rightSlot={<ChevronDown className="h-3.5 w-3.5 text-[#647E9E] shrink-0" />}
             />
             <button
               type="button"
               onClick={downloadStudentTemplateCsv}
               title="Unduh templat Excel"
-              className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 active:bg-slate-50"
+              aria-label="Unduh templat Excel"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#BFD2EA] bg-[#F2F6FC] text-[#1E3A5F] active:bg-[#DCE7F5]"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-4 w-4" />
             </button>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               title="Impor Excel/CSV"
+              aria-label="Impor Excel atau CSV"
               disabled={!activeClassId}
-              className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 active:bg-slate-50 disabled:opacity-40"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#BFD2EA] bg-[#F2F6FC] text-[#1E3A5F] active:bg-[#DCE7F5] disabled:opacity-40"
             >
-              <Upload className="h-3.5 w-3.5" />
+              <Upload className="h-4 w-4" />
             </button>
             <input
               ref={fileInputRef}
@@ -542,13 +583,13 @@ export const MobileClasses: React.FC<MobileClassesProps> = ({
           </div>
 
           <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6C88AA]" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari nama atau NIS siswa..."
-              className={cn(mInputCls, 'pl-8 h-8.5')}
+              className={cn(mInputCls, 'pl-9')}
             />
           </div>
 
@@ -559,26 +600,26 @@ export const MobileClasses: React.FC<MobileClassesProps> = ({
               action={
                 db.classes.length > 0 ? (
                   <button type="button" onClick={openNewStudent} className={mBtnPrimaryCls}>
-                    <Plus className="h-3.5 w-3.5" />
+                    <Plus className="h-4 w-4" />
                     <span>Tambah Siswa</span>
                   </button>
                 ) : undefined
               }
             />
           ) : (
-            <div className={cn(mCardCls, 'overflow-hidden divide-y divide-slate-100')}>
-              <div className="flex items-center justify-between bg-slate-50/70 px-3 py-1.5 text-[10.5px] font-medium text-slate-500">
+            <div className={cn(mCardCls, 'overflow-hidden divide-y divide-[#DCE7F5]')}>
+              <div className="flex items-center justify-between bg-[#E4EDF9] px-3 py-2 text-[11px] font-semibold text-[#334E6F]">
                 <span>Daftar Siswa</span>
                 <span className="tabular-nums">{filteredStudents.length} orang</span>
               </div>
               {filteredStudents.map((st, idx) => (
                 <div key={st.id} className="flex items-center gap-2 px-3 py-2">
-                  <span className="w-5 text-[10.5px] text-slate-400 tabular-nums shrink-0">
+                  <span className="w-5 text-[11px] text-[#6C88AA] tabular-nums shrink-0">
                     {idx + 1}.
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[12.5px] font-medium text-slate-900 truncate">{st.nama}</p>
-                    <p className="text-[10.5px] text-slate-500 tabular-nums truncate">
+                    <p className="text-[13px] font-semibold text-[#0F2440] truncate">{st.nama}</p>
+                    <p className="text-[11px] text-[#4F6A8C] tabular-nums truncate">
                       {st.jenisKelamin}
                       {st.nis ? ` · NIS ${st.nis}` : ''}
                       {st.nisn ? ` · ${st.nisn}` : ''}
@@ -588,10 +629,10 @@ export const MobileClasses: React.FC<MobileClassesProps> = ({
                     <button
                       type="button"
                       onClick={() => openEditStudent(st)}
-                      aria-label="Edit siswa"
-                      className="flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100"
+                      aria-label={`Edit ${st.nama}`}
+                      className={mIconBtnCls}
                     >
-                      <Edit3 className="h-3.5 w-3.5" />
+                      <Edit3 className="h-4 w-4" />
                     </button>
                     <button
                       type="button"
@@ -609,10 +650,10 @@ export const MobileClasses: React.FC<MobileClassesProps> = ({
                           },
                         })
                       }
-                      aria-label="Hapus siswa"
-                      className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-red-50 hover:text-red-600"
+                      aria-label={`Hapus ${st.nama}`}
+                      className={mIconDangerBtnCls}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                 </div>
@@ -625,7 +666,7 @@ export const MobileClasses: React.FC<MobileClassesProps> = ({
       {/* TAB: JADWAL */}
       {tab === 'jadwal' ? (
         <div className="space-y-2">
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             {(['Semua', ...DAYS_ORDER] as Array<'Semua' | DayName>).map((day) => {
               const active = dayFilter === day;
               return (
@@ -634,10 +675,10 @@ export const MobileClasses: React.FC<MobileClassesProps> = ({
                   type="button"
                   onClick={() => setDayFilter(day)}
                   className={cn(
-                    'h-7 rounded-lg px-2.5 text-[11px] font-medium whitespace-nowrap shrink-0 border transition-colors',
+                    'h-8 rounded-lg px-3 text-[11.5px] font-semibold whitespace-nowrap shrink-0 border transition-colors',
                     active
-                      ? 'border-slate-900 bg-slate-900 text-white'
-                      : 'border-slate-200 bg-white text-slate-600',
+                      ? 'border-[#1D4ED8] bg-[#1D4ED8] text-white'
+                      : 'border-[#BFD2EA] bg-[#F2F6FC] text-[#334E6F]',
                   )}
                 >
                   {day === 'Semua' ? 'Semua' : DAY_SHORT[day]}
@@ -653,23 +694,23 @@ export const MobileClasses: React.FC<MobileClassesProps> = ({
               action={
                 db.classes.length > 0 ? (
                   <button type="button" onClick={openNewSchedule} className={mBtnPrimaryCls}>
-                    <Plus className="h-3.5 w-3.5" />
+                    <Plus className="h-4 w-4" />
                     <span>Tambah Jadwal</span>
                   </button>
                 ) : undefined
               }
             />
           ) : (
-            <div className={cn(mCardCls, 'overflow-hidden divide-y divide-slate-100')}>
+            <div className={cn(mCardCls, 'overflow-hidden divide-y divide-[#DCE7F5]')}>
               {filteredSchedules.map((slot) => {
                 const cls = classMap.get(slot.classId);
                 return (
                   <div key={slot.id} className="flex items-center justify-between gap-2 px-3 py-2.5">
                     <div className="min-w-0">
-                      <p className="text-[12.5px] font-medium text-slate-900 truncate">
+                      <p className="text-[13px] font-semibold text-[#0F2440] truncate">
                         {cls?.nama || 'Kelas'} · {cls?.mapel || '-'}
                       </p>
-                      <p className="text-[10.5px] text-slate-500 tabular-nums truncate">
+                      <p className="text-[11px] text-[#4F6A8C] tabular-nums truncate">
                         {slot.day} · {slot.mulai}–{slot.selesai} · Jam {slot.jamKe}
                         {slot.ruang ? ` · ${slot.ruang}` : ''}
                       </p>
@@ -679,9 +720,9 @@ export const MobileClasses: React.FC<MobileClassesProps> = ({
                         type="button"
                         onClick={() => openEditSchedule(slot)}
                         aria-label="Edit jadwal"
-                        className="flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100"
+                        className={mIconBtnCls}
                       >
-                        <Edit3 className="h-3.5 w-3.5" />
+                        <Edit3 className="h-4 w-4" />
                       </button>
                       <button
                         type="button"
@@ -700,9 +741,9 @@ export const MobileClasses: React.FC<MobileClassesProps> = ({
                           })
                         }
                         aria-label="Hapus jadwal"
-                        className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-red-50 hover:text-red-600"
+                        className={mIconDangerBtnCls}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
@@ -721,19 +762,19 @@ export const MobileClasses: React.FC<MobileClassesProps> = ({
             description="Catat hari libur, ujian, atau kegiatan sekolah untuk hitungan minggu efektif."
             action={
               <button type="button" onClick={openNewEvent} className={mBtnPrimaryCls}>
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-4 w-4" />
                 <span>Tambah Agenda</span>
               </button>
             }
           />
         ) : (
-          <div className={cn(mCardCls, 'overflow-hidden divide-y divide-slate-100')}>
+          <div className={cn(mCardCls, 'overflow-hidden divide-y divide-[#DCE7F5]')}>
             {sortedEvents.map((ev) => (
               <div key={ev.id} className="flex items-start justify-between gap-2 px-3 py-2.5">
                 <div className="min-w-0">
-                  <p className="text-[12.5px] font-medium text-slate-900 truncate">{ev.judul}</p>
-                  <p className="mt-0.5 flex items-center gap-1 text-[10.5px] text-slate-500">
-                    <Calendar className="h-3 w-3 shrink-0" />
+                  <p className="text-[13px] font-semibold text-[#0F2440] truncate">{ev.judul}</p>
+                  <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#4F6A8C]">
+                    <Calendar className="h-3.5 w-3.5 shrink-0 text-[#1D4ED8]" />
                     <span className="truncate">
                       {formatTanggalID(ev.tanggalMulai)}
                       {ev.tanggalSelesai && ev.tanggalSelesai !== ev.tanggalMulai
@@ -741,7 +782,7 @@ export const MobileClasses: React.FC<MobileClassesProps> = ({
                         : ''}
                     </span>
                   </p>
-                  <p className="text-[10px] text-slate-400 mt-0.5">
+                  <p className="text-[10.5px] text-[#5A7496] mt-0.5">
                     {ev.jenis} · Semester {ev.semester}
                   </p>
                 </div>
@@ -750,9 +791,9 @@ export const MobileClasses: React.FC<MobileClassesProps> = ({
                     type="button"
                     onClick={() => openEditEvent(ev)}
                     aria-label="Edit agenda"
-                    className="flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100"
+                    className={mIconBtnCls}
                   >
-                    <Edit3 className="h-3.5 w-3.5" />
+                    <Edit3 className="h-4 w-4" />
                   </button>
                   <button
                     type="button"
@@ -771,9 +812,9 @@ export const MobileClasses: React.FC<MobileClassesProps> = ({
                       })
                     }
                     aria-label="Hapus agenda"
-                    className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-red-50 hover:text-red-600"
+                    className={mIconDangerBtnCls}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
               </div>
@@ -788,7 +829,7 @@ export const MobileClasses: React.FC<MobileClassesProps> = ({
         onClose={() => setClassPickerOpen(false)}
         title="Pilih Kelas"
       >
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-[#DCE7F5]">
           {db.classes.map((cls) => {
             const active = cls.id === activeClassId;
             return (
@@ -796,23 +837,23 @@ export const MobileClasses: React.FC<MobileClassesProps> = ({
                 key={cls.id}
                 type="button"
                 onClick={() => {
-                  setSelectedClassId(cls.id);
+                  handleClassChange(cls.id);
                   setClassPickerOpen(false);
                 }}
                 className={cn(
-                  'flex w-full items-center justify-between px-2 py-2.5 text-left rounded-lg',
-                  active ? 'bg-slate-100' : 'active:bg-slate-50',
+                  'flex w-full items-center justify-between px-3 py-3 text-left rounded-lg',
+                  active ? 'bg-[#D5E5FA]' : 'active:bg-[#E4EDF9]',
                 )}
               >
                 <div className="min-w-0">
-                  <p className="text-[12.5px] font-medium text-slate-900 truncate">
+                  <p className="text-[13px] font-semibold text-[#0F2440] truncate">
                     {cls.nama} · {cls.mapel}
                   </p>
-                  <p className="text-[10.5px] text-slate-500">
+                  <p className="text-[11px] text-[#4F6A8C]">
                     {studentCounts.get(cls.id) || 0} siswa · {cls.jpPerMinggu} JP
                   </p>
                 </div>
-                {active ? <span className="text-[11px] font-semibold text-slate-900">Aktif</span> : null}
+                {active ? <span className="text-[11px] font-bold text-[#1D4ED8]">Aktif</span> : null}
               </button>
             );
           })}
