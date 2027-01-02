@@ -182,7 +182,7 @@ export const OfflineIndicator: React.FC = () => {
   return (
     <div
       role="status"
-      className="fixed bottom-4 left-4 z-[65] inline-flex items-center gap-2 rounded-lg border border-[#F2CA7E] bg-[#FDECC8] px-3 py-1.5 text-xs font-semibold text-[#8A4B08] shadow-md"
+      className="fixed bottom-20 md:bottom-4 left-4 z-[65] inline-flex items-center gap-2 rounded-xl border border-[#F2CA7E] bg-[#FDECC8] px-3 py-1.5 text-xs font-semibold text-[#8A4B08] shadow-md"
     >
       <span className="h-2 w-2 rounded-full bg-[#D97706] animate-pulse" aria-hidden="true" />
       <span>Mode Offline · Data tersimpan lokal</span>
