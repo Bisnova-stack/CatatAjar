@@ -186,31 +186,42 @@ export const Drawer: React.FC<{
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="fixed inset-0 bg-[#0F2440]/45 backdrop-blur-[1px]" onClick={onClose} />
+    <div
+      className="fixed inset-0 z-50 flex items-end md:items-stretch md:justify-end"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
+      <div className="fixed inset-0 bg-slate-900/45 backdrop-blur-[2px]" onClick={onClose} />
       <div
         className={cn(
-          'relative z-10 flex h-full w-full flex-col bg-[#F2F6FC] border-l border-[#94B2D8] shadow-2xl',
+          'relative z-10 flex w-full flex-col bg-white md:bg-[#F2F6FC] shadow-2xl',
+          'max-h-[92dvh] rounded-t-3xl border-t border-slate-200',
+          'md:h-full md:max-h-none md:rounded-none md:border-t-0 md:border-l md:border-[#94B2D8]',
           widthClass,
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#BFD2EA] bg-[#DCE7F5] px-6 py-4">
+        {/* Mobile grab handle */}
+        <div className="flex justify-center pt-2.5 pb-1 md:hidden" aria-hidden="true">
+          <span className="h-1.5 w-10 rounded-full bg-slate-300" />
+        </div>
+        <div className="flex items-start justify-between gap-3 border-b border-slate-200/80 md:border-[#BFD2EA] bg-white md:bg-[#DCE7F5] px-4 py-3 md:px-6 md:py-4 rounded-t-3xl md:rounded-none">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold text-[#0F2440] truncate">{title}</h2>
-            {subtitle ? <p className="text-xs text-[#4F6A8C] mt-0.5">{subtitle}</p> : null}
+            <h2 className="text-base font-bold text-slate-900 md:text-[#0F2440] truncate">{title}</h2>
+            {subtitle ? <p className="text-xs text-slate-500 md:text-[#4F6A8C] mt-0.5 line-clamp-2 md:line-clamp-none">{subtitle}</p> : null}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup panel"
-            className="rounded-lg p-2 text-[#334E6F] hover:bg-[#CFDFF3] hover:text-[#0F2440]"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-900 md:text-[#334E6F] md:hover:bg-[#CFDFF3] md:hover:text-[#0F2440] -mr-1"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5 md:h-4 md:w-4" />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+        <div className="flex-1 overflow-y-auto px-4 py-4 md:px-6 md:py-5">{children}</div>
         {footer ? (
-          <div className="flex items-center justify-end gap-2 border-t border-[#BFD2EA] bg-[#DCE7F5] px-6 py-3.5">
+          <div className="flex items-center justify-end gap-2 border-t border-slate-200/80 md:border-[#BFD2EA] bg-slate-50 md:bg-[#DCE7F5] px-4 py-3 pb-safe md:px-6 md:py-3.5">
             {footer}
           </div>
         ) : null}
