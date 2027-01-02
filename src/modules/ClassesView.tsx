@@ -12,6 +12,7 @@ import {
   MapPin,
   Plus,
   Search,
+  SlidersHorizontal,
   Upload,
   UserCheck,
   Users,
@@ -55,6 +56,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
   const [tab, setTab] = useState<string>(initialTab || 'rombel');
   const [selectedClassId, setSelectedClassId] = useState<string>(db.classes[0]?.id || '');
   const [search, setSearch] = useState('');
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<{
     kind: 'class' | 'student' | 'schedule' | 'calendar';
     id: string;
@@ -717,10 +719,45 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
       {/* Tab 2: Data Siswa */}
       {tab === 'siswa' ? (
         <div className="space-y-4">
-          {/* Crisp Filter Strip */}
-          <div className="rounded-2xl border border-[#DCE6F3] bg-white px-5 py-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:max-w-2xl">
+          {/* Filter Strip: Bottom Sheet trigger on mobile (< md), 2-col on md: */}
+          <div className="rounded-2xl border border-slate-200/80 md:border-[#DCE6F3] bg-white p-4 md:px-5 md:py-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+            {/* Mobile compact search + Bottom Sheet filter button */}
+            <div className="flex flex-col gap-2.5 md:hidden">
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1 min-w-0">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Cari nama, NIS, atau NISN..."
+                    className="rounded-xl border-slate-200 bg-slate-50 pl-9 focus:bg-white min-h-[42px]"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFilterSheetOpen(true)}
+                  className="inline-flex h-[42px] shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 active:scale-[0.98]"
+                >
+                  <SlidersHorizontal className="h-4 w-4 text-slate-600" />
+                  <span>{activeClassObj ? activeClassObj.nama : 'Kelas'}</span>
+                </button>
+              </div>
+              {filteredStudents.length > 0 ? (
+                <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+                  <span className="truncate font-medium">
+                    {activeClassObj ? `Kelas ${activeClassObj.nama} · ${activeClassObj.mapel}` : 'Semua Kelas'}
+                  </span>
+                  <div className="flex items-center gap-1.5 font-semibold tabular-nums shrink-0">
+                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-700">L: {studentGenderCounts.l}</span>
+                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-700">P: {studentGenderCounts.p}</span>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
+            {/* Desktop Filter Grid (md:) */}
+            <div className="hidden md:flex md:flex-row md:items-end md:justify-between gap-3">
+              <div className="grid flex-1 grid-cols-2 gap-3 lg:max-w-2xl">
                 <label className="block space-y-1.5">
                   <span className="flex items-center gap-1.5 text-xs font-semibold text-[#1E3A5F]">
                     <Users className="h-3.5 w-3.5 text-[#2563EB]" />
@@ -771,6 +808,61 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
             </div>
           </div>
 
+          {/* Mobile Bottom Sheet: Pilih Kelas */}
+          <Drawer
+            open={filterSheetOpen}
+            onClose={() => setFilterSheetOpen(false)}
+            title="Pilih Rombel / Kelas"
+            subtitle="Tampilkan daftar siswa berdasarkan kelas yang diampu."
+            footer={
+              <Button variant="secondary" onClick={() => setFilterSheetOpen(false)}>
+                Selesai
+              </Button>
+            }
+          >
+            <div className="space-y-2">
+              {db.classes.length === 0 ? (
+                <p className="text-sm text-slate-500 py-4 text-center">Belum ada kelas terdaftar.</p>
+              ) : (
+                db.classes.map((c) => {
+                  const active = c.id === activeClassId;
+                  const count = db.students.filter((st) => st.classId === c.id).length;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedClassId(c.id);
+                        setFilterSheetOpen(false);
+                      }}
+                      className={cn(
+                        'flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors min-h-[52px]',
+                        active
+                          ? 'border-slate-900 bg-slate-900 text-white'
+                          : 'border-slate-200 bg-white text-slate-900 hover:bg-slate-50',
+                      )}
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold truncate">Kelas {c.nama}</p>
+                        <p className={cn('text-xs truncate', active ? 'text-slate-300' : 'text-slate-500')}>
+                          {c.mapel} · {c.tingkat}
+                        </p>
+                      </div>
+                      <span
+                        className={cn(
+                          'shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums',
+                          active ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-600',
+                        )}
+                      >
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </Drawer>
+
           {filteredStudents.length === 0 ? (
             <EmptyState
               icon={<Users className="h-5 w-5" />}
@@ -784,26 +876,71 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
               onAction={db.classes.length > 0 ? () => fileInputRef.current?.click() : openNewClass}
             />
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DFE2FA] bg-[#F4F5FF] px-5 py-3.5">
+            <div className="overflow-hidden rounded-2xl border border-slate-200/80 md:border-[#DCE6F3] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 md:border-[#DFE2FA] bg-slate-50/70 md:bg-[#F4F5FF] px-4 md:px-5 py-3.5">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E0E4FE] text-[#4F46E5]">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-200/70 text-slate-700 md:bg-[#E0E4FE] md:text-[#4F46E5]">
                     <FileSpreadsheet className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
-                    <h3 className="text-sm font-bold text-[#0F2440] truncate">
+                    <h3 className="text-sm font-bold text-slate-900 md:text-[#0F2440] truncate">
                       {activeClassObj
                         ? `Daftar Siswa — Kelas ${activeClassObj.nama} (${activeClassObj.mapel})`
                         : 'Daftar Siswa'}
                     </h3>
                   </div>
                 </div>
-                <span className="inline-flex items-center rounded-full border border-[#C7D2FE] bg-[#E0E7FF] px-3 py-0.5 text-xs font-bold text-[#4338CA] tabular-nums">
+                <span className="inline-flex items-center rounded-full border border-slate-200 bg-white md:border-[#C7D2FE] md:bg-[#E0E7FF] px-2.5 md:px-3 py-0.5 text-xs font-bold text-slate-700 md:text-[#4338CA] tabular-nums">
                   {filteredStudents.length} siswa
                 </span>
               </div>
 
-              <div className="max-h-[calc(100vh-300px)] overflow-auto">
+              {/* Mobile Vertical Student Card List (< md) — Zero horizontal scroll */}
+              <div className="divide-y divide-slate-100 bg-white md:hidden">
+                {filteredStudents.map((s, idx) => (
+                  <div key={s.id} className="flex items-start justify-between gap-3 px-4 py-3.5">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-semibold tabular-nums text-slate-600">
+                        {idx + 1}
+                      </span>
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-semibold text-slate-900 leading-snug truncate">{s.nama}</p>
+                          <span
+                            className={cn(
+                              'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold',
+                              s.jenisKelamin === 'P'
+                                ? 'bg-pink-50 text-pink-700 border border-pink-200/70'
+                                : 'bg-blue-50 text-blue-700 border border-blue-200/70',
+                            )}
+                          >
+                            {s.jenisKelamin}
+                          </span>
+                        </div>
+                        <p className="text-xs font-mono text-slate-500 tabular-nums">
+                          NIS: {s.nis || '-'} · NISN: {s.nisn || '-'}
+                        </p>
+                        {s.catatan ? (
+                          <p className="text-xs text-slate-500 leading-relaxed pt-0.5">{s.catatan}</p>
+                        ) : null}
+                      </div>
+                    </div>
+                    <ActionMenu
+                      items={[
+                        { label: 'Edit Siswa', onClick: () => openEditStudent(s) },
+                        {
+                          label: 'Hapus Siswa',
+                          danger: true,
+                          onClick: () => setPendingDelete({ kind: 'student', id: s.id, label: s.nama }),
+                        },
+                      ]}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table (md:) */}
+              <div className="hidden md:block max-h-[calc(100vh-300px)] overflow-auto">
                 <table className="w-full min-w-[680px] border-collapse text-sm tabular-nums">
                   <thead className="sticky top-0 z-20 bg-[#F2F6FC]">
                     <tr className="border-b border-[#E2EBF6] text-left text-xs font-semibold text-[#4F6A8C]">
@@ -1014,8 +1151,51 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ db, initialTab, onUpda
               onAction={openNewCalendar}
             />
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
-              <div className="max-h-[calc(100vh-280px)] overflow-auto">
+            <div className="overflow-hidden rounded-2xl border border-slate-200/80 md:border-[#DCE6F3] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+              {/* Mobile Vertical Calendar Card List (< md) */}
+              <div className="divide-y divide-slate-100 bg-white md:hidden">
+                {db.calendar
+                  .slice()
+                  .sort((a, b) => a.tanggalMulai.localeCompare(b.tanggalMulai))
+                  .map((ev) => (
+                    <div key={ev.id} className="flex items-start justify-between gap-3 px-4 py-3.5">
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={cn(
+                              'inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold',
+                              ev.jenis === 'Libur' && 'border-red-200 bg-red-50 text-red-700',
+                              ev.jenis === 'Ujian' && 'border-amber-200 bg-amber-50 text-amber-700',
+                              ev.jenis === 'Efektif' && 'border-emerald-200 bg-emerald-50 text-emerald-700',
+                              ev.jenis === 'Kegiatan' && 'border-slate-200 bg-slate-100 text-slate-700',
+                            )}
+                          >
+                            {ev.jenis}
+                          </span>
+                          <span className="text-[11px] font-medium text-slate-500">Sem. {ev.semester}</span>
+                        </div>
+                        <p className="text-sm font-semibold text-slate-900 leading-snug">{ev.judul}</p>
+                        <p className="text-xs font-mono text-slate-500 tabular-nums">
+                          {formatTanggalID(ev.tanggalMulai)}
+                          {ev.tanggalSelesai !== ev.tanggalMulai ? ` – ${formatTanggalID(ev.tanggalSelesai)}` : ''}
+                        </p>
+                      </div>
+                      <ActionMenu
+                        items={[
+                          { label: 'Edit Agenda', onClick: () => openEditCalendar(ev) },
+                          {
+                            label: 'Hapus Agenda',
+                            danger: true,
+                            onClick: () => setPendingDelete({ kind: 'calendar', id: ev.id, label: ev.judul }),
+                          },
+                        ]}
+                      />
+                    </div>
+                  ))}
+              </div>
+
+              {/* Desktop Table (md:) */}
+              <div className="hidden md:block max-h-[calc(100vh-280px)] overflow-auto">
                 <table className="w-full min-w-[600px] border-collapse text-sm tabular-nums">
                   <thead className="sticky top-0 z-20 bg-[#F2F6FC]">
                     <tr className="border-b border-[#E2EBF6] text-left text-xs font-semibold text-[#4F6A8C]">
