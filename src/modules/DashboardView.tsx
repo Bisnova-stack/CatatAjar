@@ -212,10 +212,104 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ db, onNavigate }) 
   const nextSlot = daySchedules.find((s) => s.id === nextSlotId);
   const teacherFirstName = (db.settings.profile.namaGuru || 'Bapak/Ibu Guru').split(',')[0];
 
+  const nextSlotClass = nextSlot ? classMap.get(nextSlot.classId) : undefined;
+  const fallbackClass = db.classes[0];
+  const heroMobileClass = nextSlotClass || fallbackClass;
+  const heroMobileStudents = heroMobileClass
+    ? db.students.filter((s) => s.classId === heroMobileClass.id).length
+    : 0;
+
   return (
-    <div className="space-y-5">
-      {/* Blue Hero Welcome Banner */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0B5AD9] via-[#1366F2] to-[#0E5CE8] px-6 py-5 text-white shadow-[0_10px_28px_rgba(19,102,242,0.22)]">
+    <div className="space-y-4 md:space-y-5">
+      {/* Mobile Action-First Hero Card (< 768px) — calm Notion-inspired palette */}
+      <section className="md:hidden space-y-3" aria-label="Kelas aktif dan aksi cepat">
+        <div className="flex items-center justify-between gap-2 px-0.5">
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-slate-500">
+              {todayName}, {formatTanggalID(todayISO)}
+            </p>
+            <h1 className="text-lg font-bold tracking-tight text-slate-900 truncate">
+              Halo, {teacherFirstName}
+            </h1>
+          </div>
+          <button
+            type="button"
+            onClick={() => setGuideForceShow((prev) => !prev)}
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white px-3 text-xs font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] active:scale-[0.98] whitespace-nowrap shrink-0"
+          >
+            <Info className="h-3.5 w-3.5 text-slate-500" />
+            <span>
+              Panduan ({guideStats.completed}/{guideStats.total})
+            </span>
+          </button>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.05)] space-y-3.5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                  {nextSlot ? 'Kelas Aktif / Berikutnya' : heroMobileClass ? 'Aksi Cepat Kelas' : 'Belum Ada Jadwal'}
+                </span>
+                {nextSlot ? (
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 tabular-nums">
+                    <Clock className="h-3.5 w-3.5 text-slate-400" />
+                    {nextSlot.mulai}–{nextSlot.selesai}
+                  </span>
+                ) : null}
+              </div>
+              {heroMobileClass ? (
+                <>
+                  <h2 className="text-base font-bold text-slate-900 leading-snug">
+                    Kelas {heroMobileClass.nama} — {heroMobileClass.mapel}
+                  </h2>
+                  <p className="text-xs text-slate-500 tabular-nums">
+                    {nextSlot ? `Jam ke-${nextSlot.jamKe} · ` : ''}
+                    {nextSlot?.ruang || heroMobileClass.ruang || 'Ruang belum diisi'} · {heroMobileStudents} siswa
+                  </p>
+                </>
+              ) : (
+                <p className="text-sm text-slate-500 leading-relaxed">
+                  Tambahkan kelas atau jadwal mengajar untuk langsung mengisi presensi dan jurnal dari HP.
+                </p>
+              )}
+            </div>
+          </div>
+
+          {heroMobileClass ? (
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => onNavigate('kbm', { tab: 'presensi', classId: heroMobileClass.id })}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-slate-900 px-3 text-sm font-semibold text-white active:scale-[0.98] whitespace-nowrap"
+              >
+                <ClipboardCheck className="h-4 w-4" />
+                <span>Isi Presensi</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('kbm', { tab: 'jurnal', classId: heroMobileClass.id })}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 hover:bg-slate-50 active:scale-[0.98] whitespace-nowrap"
+              >
+                <PenLine className="h-4 w-4 text-slate-600" />
+                <span>Jurnal</span>
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onNavigate('kelas', { tab: 'jadwal' })}
+              className="inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white active:scale-[0.98]"
+            >
+              <CalendarDays className="h-4 w-4" />
+              <span>Atur Kelas &amp; Jadwal</span>
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* Desktop Blue Hero Welcome Banner (md: and up, untouched) */}
+      <div className="hidden md:block relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0B5AD9] via-[#1366F2] to-[#0E5CE8] px-6 py-5 text-white shadow-[0_10px_28px_rgba(19,102,242,0.22)]">
         {/* Subtle decorative wave highlights */}
         <div
           aria-hidden="true"
@@ -226,26 +320,26 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ db, onNavigate }) 
           className="pointer-events-none absolute right-24 -top-20 h-56 w-56 rounded-full bg-[#38BDF8]/18"
         />
 
-        <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-5">
           <div className="min-w-0 flex-1 space-y-2">
-            <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-[27px] leading-tight">
+            <h1 className="text-[26px] font-extrabold tracking-tight text-white leading-tight">
               Selamat Mengajar, {teacherFirstName}!
             </h1>
-            <p className="text-sm text-white/90 max-w-xl">
+            <p className="text-sm text-white/90 max-w-xl leading-relaxed">
               Kelola administrasi pembelajaran dengan lebih mudah, cepat, dan rapi.
             </p>
-            <div className="flex flex-wrap items-center gap-2 pt-2">
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-xs">
+            <div className="flex flex-wrap items-center gap-2 pt-1.5">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/15 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-xs whitespace-nowrap shrink-0">
                 <CalendarDays className="h-3.5 w-3.5 text-white/90" />
                 {todayName}, {formatTanggalID(todayISO)}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-xs">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/15 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-xs whitespace-nowrap shrink-0">
                 <Briefcase className="h-3.5 w-3.5 text-white/90" />
-                Tahun Ajaran {db.settings.profile.tahunAjaran}
+                TA {db.settings.profile.tahunAjaran}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-xs">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/15 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-xs whitespace-nowrap shrink-0">
                 <GraduationCap className="h-3.5 w-3.5 text-white/90" />
-                Semester {db.settings.profile.semester}
+                Sem. {db.settings.profile.semester}
               </span>
             </div>
           </div>
@@ -271,7 +365,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ db, onNavigate }) 
               onClick={() =>
                 onNavigate('kbm', { tab: 'jurnal', classId: nextSlot?.classId || db.classes[0]?.id })
               }
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#F59E0B] to-[#F9A825] px-4 py-2.5 text-sm font-bold text-white shadow-[0_6px_16px_rgba(245,158,11,0.36)] transition-colors hover:from-[#D97706] hover:to-[#F59E0B] whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#F59E0B] to-[#F9A825] px-4 py-2.5 min-h-[42px] text-sm font-bold text-white shadow-[0_6px_16px_rgba(245,158,11,0.36)] transition-colors hover:from-[#D97706] hover:to-[#F59E0B] active:scale-[0.98] whitespace-nowrap"
             >
               <PenLine className="h-4 w-4" />
               <span>Isi Jurnal Mengajar</span>
@@ -280,7 +374,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ db, onNavigate }) 
             <button
               type="button"
               onClick={() => setGuideForceShow((prev) => !prev)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/95 px-4 py-2 text-xs font-semibold text-[#1E3A5F] shadow-xs transition-colors hover:bg-white whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/95 px-4 py-2 min-h-[38px] text-xs font-semibold text-[#1E3A5F] shadow-xs transition-colors hover:bg-white active:scale-[0.98] whitespace-nowrap"
             >
               <Info className="h-3.5 w-3.5 text-[#2563EB]" />
               <span>
@@ -300,7 +394,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ db, onNavigate }) 
             announcement.tone === 'warning' && 'border-[#F2CA7E] bg-[#FDECC8] text-[#8A4B08]',
             announcement.tone === 'success' && 'border-[#86D9B1] bg-[#D1F2E1] text-[#0E5A36]',
             (!announcement.tone || announcement.tone === 'info') &&
-              'border-[#93B8EA] bg-[#D5E5FA] text-[#133C8A]',
+              'border-slate-200/80 bg-white text-slate-800 md:border-[#93B8EA] md:bg-[#D5E5FA] md:text-[#133C8A]',
           )}
         >
           <Megaphone className="h-4 w-4 shrink-0 mt-0.5" />
@@ -347,114 +441,110 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ db, onNavigate }) 
         </div>
       ) : null}
 
-      {/* 4 Pastel KPI Cards */}
-      <section aria-label="Ringkasan statistik" className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#D4E3FA] bg-gradient-to-br from-[#F0F6FF] to-[#E2EEFF] p-4 shadow-[0_2px_8px_rgba(37,99,235,0.06)]">
-          <div className="flex items-start gap-3 min-w-0">
-            <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#D6E7FF] text-[#2563EB]">
-              <GraduationCap className="h-5 w-5" />
+      {/* 4 KPI Cards — calm neutral 2-col on mobile (< md), pastel gradients on desktop (md:) */}
+      <section aria-label="Ringkasan statistik" className="grid grid-cols-2 gap-3 md:gap-3.5 lg:grid-cols-4">
+        <div className="flex items-center justify-between gap-2 md:gap-3 rounded-2xl border border-slate-200/80 bg-white md:border-[#D4E3FA] md:bg-gradient-to-br md:from-[#F0F6FF] md:to-[#E2EEFF] p-3.5 md:p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_8px_rgba(37,99,235,0.06)]">
+          <div className="flex items-start gap-2.5 md:gap-3 min-w-0">
+            <div className="mt-0.5 flex h-9 w-9 md:h-11 md:w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 md:bg-[#D6E7FF] md:text-[#2563EB]">
+              <GraduationCap className="h-4 w-4 md:h-5 md:w-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#1E3A5F]">Kelas Diampu</p>
-              <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-[#0F2440] tabular-nums leading-tight">
+              <p className="text-[11px] md:text-xs font-medium md:font-semibold text-slate-500 md:text-[#1E3A5F] leading-tight">Kelas Diampu</p>
+              <p className="mt-0.5 text-2xl font-bold md:font-extrabold tracking-tight text-slate-900 md:text-[#0F2440] tabular-nums leading-tight">
                 {db.classes.length}
               </p>
-              <p className="mt-0.5 text-[11px] font-medium text-[#4F6A8C]">Rombel aktif semester ini</p>
+              <p className="mt-0.5 hidden md:block text-[11px] font-medium text-[#4F6A8C]">Rombel aktif semester ini</p>
             </div>
           </div>
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#C7DFFF]/70 text-[#60A5FA]">
+          <div className="hidden md:flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#C7DFFF]/70 text-[#60A5FA]">
             <Users className="h-5 w-5" />
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#BFEBD2] bg-gradient-to-br from-[#F0FDF4] to-[#DCFCE7] p-4 shadow-[0_2px_8px_rgba(22,163,74,0.06)]">
-          <div className="flex items-start gap-3 min-w-0">
-            <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#C9F5DB] text-[#16A34A]">
-              <Users className="h-5 w-5" />
+        <div className="flex items-center justify-between gap-2 md:gap-3 rounded-2xl border border-slate-200/80 bg-white md:border-[#BFEBD2] md:bg-gradient-to-br md:from-[#F0FDF4] md:to-[#DCFCE7] p-3.5 md:p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_8px_rgba(22,163,74,0.06)]">
+          <div className="flex items-start gap-2.5 md:gap-3 min-w-0">
+            <div className="mt-0.5 flex h-9 w-9 md:h-11 md:w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 md:bg-[#C9F5DB] md:text-[#16A34A]">
+              <Users className="h-4 w-4 md:h-5 md:w-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#14532D]">Total Siswa</p>
-              <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-[#0F2440] tabular-nums leading-tight">
+              <p className="text-[11px] md:text-xs font-medium md:font-semibold text-slate-500 md:text-[#14532D] leading-tight">Total Siswa</p>
+              <p className="mt-0.5 text-2xl font-bold md:font-extrabold tracking-tight text-slate-900 md:text-[#0F2440] tabular-nums leading-tight">
                 {db.students.length}
               </p>
-              <p className="mt-0.5 text-[11px] font-medium text-[#15803D]/80">Tercatat di seluruh kelas</p>
+              <p className="mt-0.5 hidden md:block text-[11px] font-medium text-[#15803D]/80">Tercatat di seluruh kelas</p>
             </div>
           </div>
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#B9F0CF]/70 text-[#4ADE80]">
+          <div className="hidden md:flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#B9F0CF]/70 text-[#4ADE80]">
             <Users className="h-5 w-5" />
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#F6D7A8] bg-gradient-to-br from-[#FFF9EE] to-[#FFEFD5] p-4 shadow-[0_2px_8px_rgba(217,119,6,0.06)]">
-          <div className="flex items-start gap-3 min-w-0">
-            <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FDE4B8] text-[#D97706]">
-              <CheckCircle2 className="h-5 w-5" />
+        <div className="flex items-center justify-between gap-2 md:gap-3 rounded-2xl border border-slate-200/80 bg-white md:border-[#F6D7A8] md:bg-gradient-to-br md:from-[#FFF9EE] md:to-[#FFEFD5] p-3.5 md:p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_8px_rgba(217,119,6,0.06)]">
+          <div className="flex items-start gap-2.5 md:gap-3 min-w-0">
+            <div className="mt-0.5 flex h-9 w-9 md:h-11 md:w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 md:bg-[#FDE4B8] md:text-[#D97706]">
+              <CheckCircle2 className="h-4 w-4 md:h-5 md:w-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#78350F]">Rata-rata Kehadiran</p>
-              <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-[#0F2440] tabular-nums leading-tight">
+              <p className="text-[11px] md:text-xs font-medium md:font-semibold text-slate-500 md:text-[#78350F] leading-tight">Kehadiran</p>
+              <p className="mt-0.5 text-2xl font-bold md:font-extrabold tracking-tight text-slate-900 md:text-[#0F2440] tabular-nums leading-tight">
                 {avgAttendance !== null ? `${avgAttendance}%` : '—'}
               </p>
-              <p className="mt-0.5 text-[11px] font-medium text-[#9A5B0B]/85 tabular-nums">
+              <p className="mt-0.5 hidden md:block text-[11px] font-medium text-[#9A5B0B]/85 tabular-nums">
                 {db.attendance.length} pertemuan direkap
               </p>
             </div>
           </div>
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FBD89D]/70 text-[#F59E0B]">
+          <div className="hidden md:flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FBD89D]/70 text-[#F59E0B]">
             <Check className="h-5 w-5 stroke-[2.5]" />
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#DDD0FA] bg-gradient-to-br from-[#F7F3FF] to-[#EDE5FF] p-4 shadow-[0_2px_8px_rgba(124,58,237,0.06)]">
-          <div className="flex items-start gap-3 min-w-0">
-            <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E2D6FC] text-[#7C3AED]">
-              <Sparkles className="h-5 w-5" />
+        <button
+          type="button"
+          onClick={() => onNavigate('pengaturan', { tab: 'ai' })}
+          className="flex items-center justify-between gap-2 md:gap-3 rounded-2xl border border-slate-200/80 bg-white md:border-[#DDD0FA] md:bg-gradient-to-br md:from-[#F7F3FF] md:to-[#EDE5FF] p-3.5 md:p-4 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_8px_rgba(124,58,237,0.06)] active:scale-[0.98] transition-transform"
+        >
+          <div className="flex items-start gap-2.5 md:gap-3 min-w-0">
+            <div className="mt-0.5 flex h-9 w-9 md:h-11 md:w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 md:bg-[#E2D6FC] md:text-[#7C3AED]">
+              <Sparkles className="h-4 w-4 md:h-5 md:w-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#4C1D95]">Integrasi AI (BYOK)</p>
-              <button
-                type="button"
-                onClick={() => onNavigate('pengaturan', { tab: 'ai' })}
-                className="mt-1 text-left"
-              >
-                <StatusBadge tone={aiVerified ? 'emerald' : hasApiKey ? 'amber' : 'blue'}>
-                  {aiVerified
-                    ? `Terhubung · ${db.settings.ai.provider.toUpperCase()}`
-                    : hasApiKey
-                      ? `Belum Diuji · ${db.settings.ai.provider.toUpperCase()}`
-                      : 'Belum Diatur'}
+              <p className="text-[11px] md:text-xs font-medium md:font-semibold text-slate-500 md:text-[#4C1D95] leading-tight">AI (BYOK)</p>
+              <div className="mt-1">
+                <StatusBadge tone={aiVerified ? 'emerald' : hasApiKey ? 'amber' : 'slate'}>
+                  {aiVerified ? 'Aktif' : hasApiKey ? 'Belum Diuji' : 'Belum Diatur'}
                 </StatusBadge>
-              </button>
-              <p className="mt-1 text-[11px] font-medium text-[#5B4B8A] truncate">
+              </div>
+              <p className="mt-1 hidden md:block text-[11px] font-medium text-[#5B4B8A] truncate">
                 {hasApiKey ? db.settings.ai.model : 'Klik untuk konfigurasi'}
               </p>
             </div>
           </div>
-        </div>
+        </button>
       </section>
 
       {/* Main Split Grid */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
+      <div className="grid grid-cols-1 gap-4 md:gap-5 lg:grid-cols-12 items-start">
         {/* Left: Jadwal Mengajar Hari Ini */}
-        <section className="lg:col-span-7 overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
-          <div className="flex flex-col gap-3 border-b border-[#EDF2F8] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <section className="lg:col-span-7 overflow-hidden rounded-2xl border border-slate-200/80 md:border-[#DCE6F3] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+          <div className="flex flex-col gap-3 border-b border-slate-100 md:border-[#EDF2F8] px-4 py-3.5 md:px-5 md:py-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2.5">
-              <CalendarDays className="h-5 w-5 text-[#2563EB]" />
-              <h2 className="text-base font-bold text-[#0F2440]">
+              <CalendarDays className="h-5 w-5 text-slate-700 md:text-[#2563EB]" />
+              <h2 className="text-base font-bold text-slate-900 md:text-[#0F2440]">
                 Jadwal Mengajar {selectedDay === todayName ? 'Hari Ini' : selectedDay}
               </h2>
             </div>
-            <div className="inline-flex items-center gap-0.5 overflow-x-auto rounded-xl border border-[#DCE6F3] bg-[#F8FBFF] p-1 max-w-full">
+            <div className="grid grid-cols-6 sm:inline-flex items-center gap-1 rounded-xl border border-slate-200/80 bg-slate-50 md:border-[#DCE6F3] md:bg-[#F8FBFF] p-1 w-full sm:w-auto">
               {DAYS_ORDER.map((day) => (
                 <button
                   key={day}
                   type="button"
                   onClick={() => setSelectedDay(day)}
                   className={cn(
-                    'rounded-lg px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 min-h-[30px] transition-colors',
+                    'rounded-lg px-1.5 sm:px-2.5 py-1.5 sm:py-1 text-xs font-semibold whitespace-nowrap shrink-0 min-h-[40px] sm:min-h-[30px] transition-colors active:scale-[0.96]',
                     selectedDay === day
-                      ? 'bg-[#2563EB] text-white shadow-xs'
-                      : 'text-[#334E6F] hover:bg-[#E8F1FD] hover:text-[#0F2440]',
+                      ? 'bg-slate-900 md:bg-[#2563EB] text-white shadow-xs'
+                      : 'text-slate-600 md:text-[#334E6F] hover:bg-slate-200/70 md:hover:bg-[#E8F1FD] hover:text-slate-900 md:hover:text-[#0F2440]',
                   )}
                 >
                   {day.slice(0, 3)}
@@ -463,7 +553,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ db, onNavigate }) 
             </div>
           </div>
 
-          <div className="p-5">
+          <div className="p-4 md:p-5">
             {daySchedules.length === 0 ? (
               <EmptyState
                 icon={<CalendarDays className="h-5 w-5" />}
@@ -483,64 +573,64 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ db, onNavigate }) 
                     <div
                       key={slot.id}
                       className={cn(
-                        'flex flex-col gap-3.5 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between transition-colors',
+                        'flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between transition-colors',
                         isNext
-                          ? 'border-[#BDD8FB] bg-[#F0F6FF]'
-                          : 'border-[#E2EBF6] bg-white hover:border-[#BFD4F2] hover:bg-[#F8FBFF]',
+                          ? 'border-slate-300 bg-slate-50 md:border-[#BDD8FB] md:bg-[#F0F6FF]'
+                          : 'border-slate-200/80 md:border-[#E2EBF6] bg-white hover:border-slate-300 md:hover:border-[#BFD4F2] md:hover:bg-[#F8FBFF]',
                       )}
                     >
                       <div className="min-w-0 space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1D4ED8] tabular-nums">
-                            <Clock className="h-3.5 w-3.5" />
+                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 md:text-[#1D4ED8] tabular-nums">
+                            <Clock className="h-3.5 w-3.5 text-slate-500 md:text-[#1D4ED8]" />
                             {slot.mulai} – {slot.selesai}
                           </span>
                           {isNext ? (
-                            <span className="inline-flex items-center rounded-full border border-[#F2C97D] bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-bold text-[#9A5B0B]">
+                            <span className="inline-flex items-center rounded-full border border-slate-200 bg-white md:border-[#F2C97D] md:bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-bold text-slate-700 md:text-[#9A5B0B]">
                               Jadwal Berikutnya
                             </span>
                           ) : null}
                         </div>
-                        <h3 className="text-[15px] font-bold text-[#0F2440] truncate">
+                        <h3 className="text-[15px] font-bold text-slate-900 md:text-[#0F2440] truncate">
                           Kelas {cls.nama} — {cls.mapel}
                         </h3>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#4F6A8C] tabular-nums">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 md:text-[#4F6A8C] tabular-nums">
                           <span className="inline-flex items-center gap-1">
-                            <BookOpen className="h-3.5 w-3.5 text-[#647E9E]" />
+                            <BookOpen className="h-3.5 w-3.5 text-slate-400 md:text-[#647E9E]" />
                             Jam ke-{slot.jamKe}
                           </span>
-                          <span className="text-[#CBD8EA]" aria-hidden="true">|</span>
+                          <span className="text-slate-300 md:text-[#CBD8EA]" aria-hidden="true">|</span>
                           <span className="inline-flex items-center gap-1">
-                            <MapPin className="h-3.5 w-3.5 text-[#647E9E]" />
+                            <MapPin className="h-3.5 w-3.5 text-slate-400 md:text-[#647E9E]" />
                             {slot.ruang || cls.ruang || 'Ruang belum diisi'}
                           </span>
-                          <span className="text-[#CBD8EA]" aria-hidden="true">|</span>
+                          <span className="text-slate-300 md:text-[#CBD8EA]" aria-hidden="true">|</span>
                           <span className="inline-flex items-center gap-1">
-                            <Users className="h-3.5 w-3.5 text-[#647E9E]" />
+                            <Users className="h-3.5 w-3.5 text-slate-400 md:text-[#647E9E]" />
                             {studentCount} siswa
                           </span>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center shrink-0">
                         <button
                           type="button"
                           onClick={() => onNavigate('kbm', { tab: 'presensi', classId: cls.id })}
                           className={cn(
-                            'inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap',
+                            'inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-[36px] text-xs font-semibold transition-colors active:scale-[0.98] whitespace-nowrap',
                             isNext
-                              ? 'bg-[#2563EB] text-white shadow-[0_4px_12px_rgba(37,99,235,0.22)] hover:bg-[#1D4ED8]'
-                              : 'border border-[#BFD4F2] bg-white text-[#1E3A5F] hover:bg-[#EFF6FF]',
+                              ? 'bg-slate-900 md:bg-[#2563EB] text-white md:shadow-[0_4px_12px_rgba(37,99,235,0.22)] md:hover:bg-[#1D4ED8]'
+                              : 'border border-slate-200 md:border-[#BFD4F2] bg-white text-slate-800 md:text-[#1E3A5F] hover:bg-slate-50 md:hover:bg-[#EFF6FF]',
                           )}
                         >
-                          <ClipboardCheck className="h-3.5 w-3.5" />
+                          <ClipboardCheck className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                           Presensi
                         </button>
                         <button
                           type="button"
                           onClick={() => onNavigate('kbm', { tab: 'jurnal', classId: cls.id })}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#8CB9F5] bg-white px-4 py-2 text-xs font-semibold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] whitespace-nowrap"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 md:border-[#8CB9F5] bg-white px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-[36px] text-xs font-semibold text-slate-800 md:text-[#1D4ED8] transition-colors hover:bg-slate-50 md:hover:bg-[#EFF6FF] active:scale-[0.98] whitespace-nowrap"
                         >
-                          <BookOpen className="h-3.5 w-3.5" />
+                          <BookOpen className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                           Jurnal
                         </button>
                       </div>
@@ -553,13 +643,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ db, onNavigate }) 
         </section>
 
         {/* Right: Pengingat Minggu Ini + Kelengkapan Perangkat Ajar */}
-        <section className="lg:col-span-5 space-y-5">
+        <section className="lg:col-span-5 space-y-4 md:space-y-5">
           {/* Weekly status reminders */}
-          <div className="overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
-            <div className="flex items-center justify-between gap-3 border-b border-[#E1E5FA] bg-[#F4F5FF] px-5 py-3.5">
+          <div className="overflow-hidden rounded-2xl border border-slate-200/80 md:border-[#DCE6F3] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 md:border-[#E1E5FA] bg-slate-50/70 md:bg-[#F4F5FF] px-4 md:px-5 py-3.5">
               <div className="flex items-center gap-2">
-                <Bell className="h-4.5 w-4.5 text-[#7C3AED]" />
-                <h2 className="text-sm font-bold text-[#0F2440]">Pengingat Minggu Ini</h2>
+                <Bell className="h-4.5 w-4.5 text-slate-700 md:text-[#7C3AED]" />
+                <h2 className="text-sm font-bold text-slate-900 md:text-[#0F2440]">Pengingat Minggu Ini</h2>
               </div>
               <span
                 className={cn(
@@ -574,22 +664,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ db, onNavigate }) 
             </div>
 
             {db.classes.length === 0 ? (
-              <p className="px-5 py-6 text-sm text-[#5B7290]">
+              <p className="px-4 md:px-5 py-6 text-sm text-slate-500 md:text-[#5B7290]">
                 Belum ada kelas terdaftar. Tambahkan rombel pertama di menu Kelas &amp; Jadwal.
               </p>
             ) : (
-              <div className="divide-y divide-[#EDF2F8]">
+              <div className="divide-y divide-slate-100 md:divide-[#EDF2F8]">
                 {weeklyStatus.map(({ cls, hasAttendance, hasJournal }) => (
                   <div
                     key={cls.id}
-                    className="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-[#F8FBFF]"
+                    className="flex items-center justify-between gap-3 px-4 md:px-5 py-3.5 transition-colors hover:bg-slate-50/60 md:hover:bg-[#F8FBFF]"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EDF4FF] text-[#2563EB]">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 md:bg-[#EDF4FF] md:text-[#2563EB]">
                         <BookOpen className="h-4.5 w-4.5" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-sm font-bold text-[#0F2440] truncate">
+                        <p className="text-sm font-bold text-slate-900 md:text-[#0F2440] truncate">
                           {cls.nama} — {cls.mapel}
                         </p>
                         <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
@@ -635,7 +725,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ db, onNavigate }) 
                             classId: cls.id,
                           })
                         }
-                        className="inline-flex items-center gap-0.5 rounded-xl border border-[#BFD4F2] bg-white px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] whitespace-nowrap shrink-0"
+                        className="inline-flex min-h-[40px] md:min-h-0 items-center gap-0.5 rounded-xl border border-slate-200 md:border-[#BFD4F2] bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 md:text-[#1D4ED8] transition-colors hover:bg-slate-50 md:hover:bg-[#EFF6FF] whitespace-nowrap shrink-0"
                       >
                         Lengkapi
                         <ChevronRight className="h-3.5 w-3.5" />
@@ -648,22 +738,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ db, onNavigate }) 
           </div>
 
           {/* Curriculum progress card */}
-          <div className="overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
-            <div className="flex items-center justify-between gap-3 border-b border-[#C6F0DA] bg-[#ECFDF5] px-5 py-3.5">
+          <div className="overflow-hidden rounded-2xl border border-slate-200/80 md:border-[#DCE6F3] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 md:border-[#C6F0DA] bg-slate-50/70 md:bg-[#ECFDF5] px-4 md:px-5 py-3.5">
               <div className="flex items-center gap-2">
-                <Layers className="h-4.5 w-4.5 text-[#16A34A]" />
-                <h2 className="text-sm font-bold text-[#0F2440]">Kelengkapan Perangkat Ajar</h2>
+                <Layers className="h-4.5 w-4.5 text-slate-700 md:text-[#16A34A]" />
+                <h2 className="text-sm font-bold text-slate-900 md:text-[#0F2440]">Kelengkapan Perangkat Ajar</h2>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigate('perangkat')}
-                className="inline-flex items-center gap-0.5 rounded-xl border border-[#BFD4F2] bg-white px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[40px] md:min-h-0 items-center gap-0.5 rounded-xl border border-slate-200 md:border-[#BFD4F2] bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 md:text-[#1D4ED8] transition-colors hover:bg-slate-50 md:hover:bg-[#EFF6FF] whitespace-nowrap shrink-0"
               >
                 Kelola
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
             </div>
-            <div className="p-5 space-y-4">
+            <div className="p-4 md:p-5 space-y-4">
               {progressItems.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -678,12 +768,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ db, onNavigate }) 
                     </div>
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-semibold text-[#0F2440] truncate">{item.label}</span>
-                        <span className="font-semibold tabular-nums text-[#334E6F] whitespace-nowrap">
+                        <span className="font-semibold text-slate-900 md:text-[#0F2440] truncate">{item.label}</span>
+                        <span className="font-semibold tabular-nums text-slate-600 md:text-[#334E6F] whitespace-nowrap">
                           {item.done}/{item.total} ({item.pct}%)
                         </span>
                       </div>
-                      <div className="h-2.5 w-full rounded-full bg-[#E6EEF8] overflow-hidden">
+                      <div className="h-2.5 w-full rounded-full bg-slate-100 md:bg-[#E6EEF8] overflow-hidden">
                         <div
                           className={cn('h-full rounded-full transition-all', item.barColor)}
                           style={{ width: `${item.total === 0 ? 0 : Math.min(100, item.pct)}%` }}
@@ -694,7 +784,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ db, onNavigate }) 
                 );
               })}
               {db.classes.length === 0 ? (
-                <p className="text-xs text-[#5B7290] flex items-center gap-1.5 pt-1">
+                <p className="text-xs text-slate-500 md:text-[#5B7290] flex items-center gap-1.5 pt-1">
                   <ClipboardList className="h-3.5 w-3.5" />
                   Tambahkan kelas terlebih dahulu untuk melacak progres.
                 </p>
