@@ -19,6 +19,7 @@ import {
   Paperclip,
   Pencil,
   Printer,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   TrendingUp,
@@ -39,6 +40,7 @@ import {
 import {
   Button,
   ConfirmBar,
+  Drawer,
   EmptyState,
   Field,
   Input,
@@ -114,6 +116,7 @@ export const KbmView: React.FC<KbmViewProps> = ({ db, initialTab, initialClassId
   const [pertemuanKe, setPertemuanKe] = useState<string>('1');
   const [attNotes, setAttNotes] = useState<string>('');
   const [draftEntries, setDraftEntries] = useState<Record<string, AttendanceStatus>>({});
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
 
   // Spacious 2-column journal form state
   const [dragActive, setDragActive] = useState(false);
@@ -428,20 +431,20 @@ export const KbmView: React.FC<KbmViewProps> = ({ db, initialTab, initialClassId
   return (
     <div className="space-y-5 font-sans">
       {/* Vibrant Page Header */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-start sm:items-center gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#2563EB] text-white shadow-[0_6px_16px_rgba(37,99,235,0.28)]">
-            <ClipboardCheck className="h-7 w-7" strokeWidth={2} />
+      <div className="flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+        <div className="flex items-center gap-3.5 sm:gap-4">
+          <div className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl bg-[#2563EB] text-white shadow-[0_6px_16px_rgba(37,99,235,0.28)]">
+            <ClipboardCheck className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2} />
           </div>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#0F2440]">KBM &amp; Presensi</h1>
-            <p className="mt-0.5 text-sm text-[#4F6A8C]">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F2440]">KBM &amp; Presensi</h1>
+            <p className="mt-0.5 text-xs sm:text-sm text-[#4F6A8C] line-clamp-2 sm:line-clamp-none">
               Catat kehadiran cepat per pertemuan, isi jurnal mengajar digital, dan ekspor rekap.
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center shrink-0">
           <button
             type="button"
             disabled={!activeClass}
@@ -449,7 +452,7 @@ export const KbmView: React.FC<KbmViewProps> = ({ db, initialTab, initialClassId
               activeClass &&
               exportAttendanceAndJournalXlsx(activeClass, students, classAttendance, classJournals, classObjectives)
             }
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#BBE5C9] bg-white px-3.5 py-2 text-xs font-semibold text-[#14532D] transition-colors hover:bg-[#ECFDF5] disabled:opacity-45 disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#BBE5C9] bg-white px-3.5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-[#14532D] transition-colors hover:bg-[#ECFDF5] disabled:opacity-45 disabled:cursor-not-allowed"
           >
             <FileSpreadsheet className="h-4 w-4 text-[#16A34A]" />
             Excel
@@ -462,7 +465,7 @@ export const KbmView: React.FC<KbmViewProps> = ({ db, initialTab, initialClassId
               activeClass &&
               exportAttendanceAndJournalPdf(activeClass, students, classAttendance, classJournals, db.settings)
             }
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5C2C0] bg-[#FEF2F2] px-3.5 py-2 text-xs font-semibold text-[#B91C1C] transition-colors hover:bg-[#FEE2E2] disabled:opacity-45 disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#F5C2C0] bg-[#FEF2F2] px-3.5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-[#B91C1C] transition-colors hover:bg-[#FEE2E2] disabled:opacity-45 disabled:cursor-not-allowed"
           >
             <Printer className="h-4 w-4" />
             PDF
@@ -473,7 +476,7 @@ export const KbmView: React.FC<KbmViewProps> = ({ db, initialTab, initialClassId
               type="button"
               onClick={markAllPresent}
               disabled={!activeClassId || students.length === 0}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.24)] transition-all hover:bg-[#1D4ED8] disabled:opacity-50 disabled:cursor-not-allowed"
+              className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm sm:text-sm font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.24)] transition-all hover:bg-[#1D4ED8] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <CheckCheck className="h-4 w-4" />
               Tandai Semua Hadir
@@ -483,7 +486,7 @@ export const KbmView: React.FC<KbmViewProps> = ({ db, initialTab, initialClassId
               type="button"
               onClick={saveJournal}
               disabled={!activeClassId}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.24)] transition-all hover:bg-[#1D4ED8] disabled:opacity-50 disabled:cursor-not-allowed"
+              className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.24)] transition-all hover:bg-[#1D4ED8] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <NotebookPen className="h-4 w-4" />
               {editingJournalId ? 'Perbarui Jurnal' : 'Simpan Jurnal'}
@@ -492,73 +495,97 @@ export const KbmView: React.FC<KbmViewProps> = ({ db, initialTab, initialClassId
         </div>
       </div>
 
-      {/* 4 Pastel KPI Summary Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#D4E3FA] bg-gradient-to-br from-[#F0F6FF] to-[#E2EEFF] p-4 shadow-[0_2px_8px_rgba(37,99,235,0.06)]">
+      {/* 4 KPI Summary Cards — calm white on mobile (< md), pastel gradients on md: */}
+      <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
+        <div className="flex items-center justify-between gap-2 md:gap-3 rounded-2xl border border-slate-200/80 bg-white md:border-[#D4E3FA] md:bg-gradient-to-br md:from-[#F0F6FF] md:to-[#E2EEFF] p-3.5 md:p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_8px_rgba(37,99,235,0.06)]">
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-[#3B5980]">Rata-rata Kehadiran</p>
-            <p className="mt-1 text-3xl font-extrabold leading-none tracking-tight tabular-nums text-[#0F2440]">
+            <p className="text-[11px] md:text-xs font-medium md:font-semibold text-slate-500 md:text-[#3B5980] leading-tight">Rata-rata Hadir</p>
+            <p className="mt-1 text-2xl md:text-3xl font-bold md:font-extrabold leading-none tracking-tight tabular-nums text-slate-900 md:text-[#0F2440]">
               {classAvgPct !== null ? `${classAvgPct}%` : '—'}
             </p>
-            <p className="mt-1.5 text-[11px] font-medium tabular-nums text-[#4F6A8C]">
+            <p className="mt-1 hidden md:block text-[11px] font-medium tabular-nums text-[#4F6A8C]">
               {classAttendance.length} pertemuan tercatat
             </p>
           </div>
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#D6E7FF] text-[#2563EB]">
+          <div className="hidden md:flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#D6E7FF] text-[#2563EB]">
             <TrendingUp className="h-6 w-6" />
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#BFEBD2] bg-gradient-to-br from-[#F0FDF4] to-[#DCFCE7] p-4 shadow-[0_2px_8px_rgba(22,163,74,0.06)]">
+        <div className="flex items-center justify-between gap-2 md:gap-3 rounded-2xl border border-slate-200/80 bg-white md:border-[#BFEBD2] md:bg-gradient-to-br md:from-[#F0FDF4] md:to-[#DCFCE7] p-3.5 md:p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_8px_rgba(22,163,74,0.06)]">
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-[#166534]">Hadir (Tanggal Aktif)</p>
-            <p className="mt-1 text-3xl font-extrabold leading-none tracking-tight tabular-nums text-[#0F2440]">
+            <p className="text-[11px] md:text-xs font-medium md:font-semibold text-slate-500 md:text-[#166534] leading-tight">Hadir Hari Ini</p>
+            <p className="mt-1 text-2xl md:text-3xl font-bold md:font-extrabold leading-none tracking-tight tabular-nums text-slate-900 md:text-[#0F2440]">
               {counts.H}
             </p>
-            <p className="mt-1.5 text-[11px] font-medium tabular-nums text-[#166534]/80">
-              dari {students.length} siswa · terisi {filledCount}
+            <p className="mt-1 text-[11px] font-medium tabular-nums text-slate-500 md:text-[#166534]/80">
+              dari {students.length} siswa
             </p>
           </div>
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#C9F5DB] text-[#16A34A]">
+          <div className="hidden md:flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#C9F5DB] text-[#16A34A]">
             <UserCheck className="h-6 w-6" />
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#F6D7A8] bg-gradient-to-br from-[#FFF9EE] to-[#FFEFD5] p-4 shadow-[0_2px_8px_rgba(217,119,6,0.06)]">
+        <div className="flex items-center justify-between gap-2 md:gap-3 rounded-2xl border border-slate-200/80 bg-white md:border-[#F6D7A8] md:bg-gradient-to-br md:from-[#FFF9EE] md:to-[#FFEFD5] p-3.5 md:p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_8px_rgba(217,119,6,0.06)]">
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-[#9A5B0B]">Sakit &amp; Izin</p>
-            <p className="mt-1 text-3xl font-extrabold leading-none tracking-tight tabular-nums text-[#0F2440]">
+            <p className="text-[11px] md:text-xs font-medium md:font-semibold text-slate-500 md:text-[#9A5B0B] leading-tight">Sakit &amp; Izin</p>
+            <p className="mt-1 text-2xl md:text-3xl font-bold md:font-extrabold leading-none tracking-tight tabular-nums text-slate-900 md:text-[#0F2440]">
               {counts.S + counts.I}
             </p>
-            <p className="mt-1.5 text-[11px] font-medium tabular-nums text-[#9A5B0B]/85">
-              Sakit {counts.S} · Izin {counts.I}
+            <p className="mt-1 text-[11px] font-medium tabular-nums text-slate-500 md:text-[#9A5B0B]/85">
+              S {counts.S} · I {counts.I}
             </p>
           </div>
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FDE4B8] text-[#D97706]">
+          <div className="hidden md:flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FDE4B8] text-[#D97706]">
             <CalendarClock className="h-6 w-6" />
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#DDD0FA] bg-gradient-to-br from-[#F7F3FF] to-[#EDE5FF] p-4 shadow-[0_2px_8px_rgba(124,58,237,0.06)]">
+        <div className="flex items-center justify-between gap-2 md:gap-3 rounded-2xl border border-slate-200/80 bg-white md:border-[#DDD0FA] md:bg-gradient-to-br md:from-[#F7F3FF] md:to-[#EDE5FF] p-3.5 md:p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_8px_rgba(124,58,237,0.06)]">
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-[#5B21B6]">Jurnal Mengajar</p>
-            <p className="mt-1 text-3xl font-extrabold leading-none tracking-tight tabular-nums text-[#0F2440]">
+            <p className="text-[11px] md:text-xs font-medium md:font-semibold text-slate-500 md:text-[#5B21B6] leading-tight">Jurnal Kelas</p>
+            <p className="mt-1 text-2xl md:text-3xl font-bold md:font-extrabold leading-none tracking-tight tabular-nums text-slate-900 md:text-[#0F2440]">
               {allClassJournalsCount}
             </p>
-            <p className="mt-1.5 text-[11px] font-medium tabular-nums text-[#5B21B6]/80">
-              Alpa tanggal ini: {counts.A}
+            <p className="mt-1 text-[11px] font-medium tabular-nums text-slate-500 md:text-[#5B21B6]/80">
+              Alpa hari ini: {counts.A}
             </p>
           </div>
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#E2D6FC] text-[#7C3AED]">
+          <div className="hidden md:flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#E2D6FC] text-[#7C3AED]">
             <NotebookPen className="h-6 w-6" />
           </div>
         </div>
       </div>
 
-      {/* Control Bar: Tabs + Class & Date Selectors */}
-      <div className="rounded-2xl border border-[#DCE6F3] bg-white p-4 shadow-[0_2px_10px_rgba(15,41,74,0.04)] space-y-4">
+      {/* Control Bar: Mobile Bottom Sheet Trigger (< md) & Desktop Inline Filters (md:) */}
+      <div className="rounded-2xl border border-slate-200/80 md:border-[#DCE6F3] bg-white p-3.5 md:p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_10px_rgba(15,41,74,0.04)] space-y-3 md:space-y-4">
+        {/* Mobile compact filter trigger button */}
+        <button
+          type="button"
+          onClick={() => setFilterSheetOpen(true)}
+          className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 min-h-[44px] text-left active:scale-[0.99] md:hidden"
+        >
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-slate-900 truncate">
+              {activeClass ? `Kelas ${activeClass.nama} — ${activeClass.mapel}` : 'Pilih Kelas'}
+            </p>
+            <p className="text-[11px] text-slate-500 tabular-nums truncate">
+              {tab === 'presensi'
+                ? `${formatTanggalID(selectedDate)} · Pertemuan ke-${pertemuanKe}`
+                : journalMonthFilter === 'all'
+                  ? 'Semua Bulan Riwayat Jurnal'
+                  : `Bulan ${MONTHS_ID[Number(journalMonthFilter) - 1] || ''}`}
+            </p>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700">
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            Filter
+          </span>
+        </button>
+
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end flex-1">
+          <div className="hidden md:grid md:grid-cols-2 lg:flex lg:flex-wrap lg:items-end gap-3 flex-1">
             <label className="block space-y-1.5 sm:min-w-[240px]">
               <span className="flex items-center gap-1.5 text-xs font-semibold text-[#183153]">
                 <GraduationCap className="h-3.5 w-3.5 text-[#2563EB]" />
@@ -638,32 +665,34 @@ export const KbmView: React.FC<KbmViewProps> = ({ db, initialTab, initialClassId
             )}
           </div>
 
-          <div className="inline-flex items-center gap-1 rounded-xl border border-[#E2EBF6] bg-[#F2F6FC] p-1 shrink-0 w-fit">
+          <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 rounded-xl border border-[#E2EBF6] bg-[#F2F6FC] p-1 shrink-0 w-full sm:w-fit">
             <button
               type="button"
               onClick={() => setTab('presensi')}
               className={cn(
-                'inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap',
+                'inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg px-2.5 sm:px-3.5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap',
                 tab === 'presensi'
                   ? 'bg-[#2563EB] text-white shadow-[0_3px_8px_rgba(37,99,235,0.24)]'
                   : 'text-[#3B5980] hover:bg-white hover:text-[#0F2440]',
               )}
             >
-              <ClipboardCheck className={cn('h-4 w-4', tab === 'presensi' ? 'text-white' : 'text-[#2563EB]')} />
-              Presensi Pertemuan
+              <ClipboardCheck className={cn('h-4 w-4 shrink-0', tab === 'presensi' ? 'text-white' : 'text-[#2563EB]')} />
+              <span>Presensi</span>
+              <span className="hidden sm:inline">Pertemuan</span>
             </button>
             <button
               type="button"
               onClick={() => setTab('jurnal')}
               className={cn(
-                'inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap',
+                'inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg px-2.5 sm:px-3.5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap',
                 tab === 'jurnal'
                   ? 'bg-[#2563EB] text-white shadow-[0_3px_8px_rgba(37,99,235,0.24)]'
                   : 'text-[#3B5980] hover:bg-white hover:text-[#0F2440]',
               )}
             >
-              <NotebookPen className={cn('h-4 w-4', tab === 'jurnal' ? 'text-white' : 'text-[#2563EB]')} />
-              Jurnal Mengajar
+              <NotebookPen className={cn('h-4 w-4 shrink-0', tab === 'jurnal' ? 'text-white' : 'text-[#2563EB]')} />
+              <span>Jurnal</span>
+              <span className="hidden sm:inline">Mengajar</span>
               <span
                 className={cn(
                   'inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums leading-none',
@@ -676,6 +705,76 @@ export const KbmView: React.FC<KbmViewProps> = ({ db, initialTab, initialClassId
           </div>
         </div>
       </div>
+
+      {/* Mobile Bottom Sheet: Filter Kelas, Tanggal, Pertemuan / Bulan */}
+      <Drawer
+        open={filterSheetOpen}
+        onClose={() => setFilterSheetOpen(false)}
+        title="Filter Presensi & Jurnal"
+        subtitle="Pilih kelas, tanggal pertemuan, atau filter bulan riwayat."
+        footer={
+          <Button variant="primary" onClick={() => setFilterSheetOpen(false)}>
+            Terapkan Filter
+          </Button>
+        }
+      >
+        <div className="space-y-4">
+          <Field label="Kelas Aktif">
+            <Select
+              value={activeClassId}
+              onChange={(e) => setSelectedClassId(e.target.value)}
+            >
+              {db.classes.length === 0 ? <option value="">Belum ada kelas</option> : null}
+              {db.classes.map((c) => (
+                <option key={c.id} value={c.id}>
+                  Kelas {c.nama} — {c.mapel}
+                </option>
+              ))}
+            </Select>
+          </Field>
+
+          {tab === 'presensi' ? (
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Tanggal Presensi">
+                <Input
+                  type="date"
+                  value={selectedDate}
+                  onChange={(e) => setSelectedDate(e.target.value)}
+                />
+              </Field>
+              <Field label="Pertemuan ke-">
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  value={pertemuanKe}
+                  onChange={(e) => {
+                    setPertemuanKe(e.target.value);
+                    persistAttendanceSnapshot(draftEntries, e.target.value, attNotes);
+                  }}
+                />
+              </Field>
+            </div>
+          ) : (
+            <Field label="Filter Bulan Riwayat Jurnal">
+              <Select
+                value={journalMonthFilter}
+                onChange={(e) => setJournalMonthFilter(e.target.value)}
+              >
+                <option value="all">Semua Bulan</option>
+                {MONTHS_ID.map((name, idx) => {
+                  const mm = String(idx + 1).padStart(2, '0');
+                  return (
+                    <option key={mm} value={mm}>
+                      {name}
+                    </option>
+                  );
+                })}
+              </Select>
+            </Field>
+          )}
+        </div>
+      </Drawer>
 
       {activeCalendarAlert ? (
         <div className="flex items-start gap-3 rounded-2xl border border-[#F6D7A8] bg-[#FFF8EB] px-4 py-3 text-xs sm:text-sm text-[#9A5B0B] shadow-[0_2px_8px_rgba(217,119,6,0.06)]">
@@ -702,25 +801,36 @@ export const KbmView: React.FC<KbmViewProps> = ({ db, initialTab, initialClassId
             />
           </div>
         ) : (
-          <div className="space-y-4">
-            {/* Main Attendance Table Card */}
-            <div className="overflow-hidden rounded-2xl border border-[#DCE6F3] bg-white shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D7E6FA] bg-[#EDF4FF] px-5 py-3.5">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2563EB] text-white">
+          <div className="space-y-4 pb-20 md:pb-0">
+            {/* Main Attendance Card */}
+            <div className="overflow-hidden rounded-2xl border border-slate-200/80 md:border-[#DCE6F3] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_10px_rgba(15,41,74,0.04)]">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 md:border-[#D7E6FA] bg-slate-50/70 md:bg-[#EDF4FF] px-4 md:px-5 py-3.5">
+                <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 md:bg-[#2563EB] text-white">
                     <ClipboardCheck className="h-4 w-4" />
                   </div>
-                  <div>
-                    <h2 className="text-sm font-bold text-[#0F2440]">
+                  <div className="min-w-0">
+                    <h2 className="text-sm font-bold text-slate-900 md:text-[#0F2440] truncate">
                       Daftar Hadir {activeClass ? `Kelas ${activeClass.nama}` : ''}
                     </h2>
-                    <p className="text-[11px] font-medium tabular-nums text-[#4F6A8C]">
+                    <p className="text-[11px] font-medium tabular-nums text-slate-500 md:text-[#4F6A8C]">
                       {formatTanggalID(selectedDate)} · Pertemuan ke-{pertemuanKe}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                {/* Desktop count badges + quick mobile "Hadir Semua" button */}
+                <button
+                  type="button"
+                  onClick={markAllPresent}
+                  disabled={!activeClassId || students.length === 0}
+                  className="md:hidden inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 active:scale-[0.97] disabled:opacity-50"
+                >
+                  <CheckCheck className="h-3.5 w-3.5 text-emerald-600" />
+                  Hadir Semua
+                </button>
+
+                <div className="hidden md:flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center rounded-full border border-[#BBF7D0] bg-[#DCFCE7] px-2.5 py-0.5 text-xs font-bold tabular-nums text-[#166534]">
                     H: {counts.H}
                   </span>
@@ -733,14 +843,72 @@ export const KbmView: React.FC<KbmViewProps> = ({ db, initialTab, initialClassId
                   <span className="inline-flex items-center rounded-full border border-[#FECACA] bg-[#FEE2E2] px-2.5 py-0.5 text-xs font-bold tabular-nums text-[#B91C1C]">
                     A: {counts.A}
                   </span>
-                  <span className="hidden md:inline-flex items-center gap-1 rounded-full border border-[#CBD8EA] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#4F6A8C]">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#CBD8EA] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#4F6A8C]">
                     <Keyboard className="h-3 w-3 text-[#2563EB]" />
                     Tekan H / S / I / A
                   </span>
                 </div>
               </div>
 
-              <div className="overflow-auto max-h-[calc(100vh-300px)]">
+              {/* Mobile One-Hand Attendance Rows (< md) — 4 inline quick-toggle pills (H/S/I/A) on the right */}
+              <div className="divide-y divide-slate-100 bg-white md:hidden">
+                {students.map((s, idx) => {
+                  const current = draftEntries[s.id];
+                  const pct = computeAttendancePercentage(classAttendance, s.id);
+                  const activeColors: Record<AttendanceStatus, string> = {
+                    H: 'bg-emerald-600 text-white border-emerald-700',
+                    S: 'bg-amber-500 text-white border-amber-600',
+                    I: 'bg-blue-600 text-white border-blue-700',
+                    A: 'bg-rose-600 text-white border-rose-700',
+                  };
+                  return (
+                    <div key={s.id} className="flex items-center justify-between gap-2.5 px-3.5 py-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-slate-900 leading-tight truncate">
+                          <span className="mr-1.5 font-mono text-xs font-medium text-slate-400 tabular-nums">
+                            {idx + 1}.
+                          </span>
+                          {s.nama}
+                        </p>
+                        <p className="mt-0.5 text-[11px] font-medium tabular-nums text-slate-500">
+                          {pct !== null ? `Hadir ${pct}%` : s.nis || 'Belum direkap'}
+                        </p>
+                      </div>
+
+                      <div
+                        className="flex shrink-0 items-center gap-1"
+                        role="radiogroup"
+                        aria-label={`Status ${s.nama}`}
+                      >
+                        {STATUS_OPTIONS.map((opt) => {
+                          const active = current === opt.code;
+                          return (
+                            <button
+                              key={opt.code}
+                              type="button"
+                              role="radio"
+                              aria-checked={active}
+                              title={opt.title}
+                              onClick={() => setStudentStatus(s.id, opt.code)}
+                              className={cn(
+                                'inline-flex min-w-[36px] h-9 items-center justify-center rounded-lg border text-xs font-bold transition-colors active:scale-[0.94]',
+                                active
+                                  ? activeColors[opt.code]
+                                  : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100',
+                              )}
+                            >
+                              {opt.code}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Spreadsheet Table (>= md) */}
+              <div className="hidden md:block overflow-auto max-h-[calc(100vh-300px)]">
                 <table className="w-full min-w-[640px] border-collapse text-sm tabular-nums">
                   <thead className="sticky top-0 z-20 bg-[#F2F6FC]">
                     <tr className="border-b border-[#E2EBF6] text-left text-xs font-semibold text-[#4F6A8C]">
@@ -835,7 +1003,7 @@ export const KbmView: React.FC<KbmViewProps> = ({ db, initialTab, initialClassId
             </div>
 
             {/* Meeting Note Card */}
-            <div className="flex flex-col gap-3 rounded-2xl border border-[#DCE6F3] bg-white p-5 shadow-[0_2px_10px_rgba(15,41,74,0.04)] sm:flex-row sm:items-end">
+            <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 md:border-[#DCE6F3] bg-white p-4 md:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_10px_rgba(15,41,74,0.04)] sm:flex-row sm:items-end">
               <Field label="Catatan Kehadiran Pertemuan Ini" className="flex-1">
                 <Input
                   value={attNotes}
@@ -849,11 +1017,34 @@ export const KbmView: React.FC<KbmViewProps> = ({ db, initialTab, initialClassId
               <button
                 type="button"
                 onClick={saveAttendance}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.24)] transition-all hover:bg-[#1D4ED8] shrink-0"
+                className="hidden md:inline-flex items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.24)] transition-all hover:bg-[#1D4ED8] shrink-0"
               >
                 <CheckCheck className="h-4 w-4" />
                 Konfirmasi Catatan
               </button>
+            </div>
+
+            {/* Mobile Sticky "Simpan Presensi" Bar above Bottom Nav */}
+            <div className="fixed bottom-[calc(60px+env(safe-area-inset-bottom))] left-0 right-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md px-4 py-2.5 md:hidden shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
+              <div className="flex items-center justify-between gap-3 max-w-screen-sm mx-auto">
+                <div className="min-w-0 text-xs tabular-nums text-slate-600 font-semibold">
+                  <span className="text-emerald-700">H:{counts.H}</span>
+                  <span className="mx-1 text-slate-300">·</span>
+                  <span className="text-amber-700">S:{counts.S}</span>
+                  <span className="mx-1 text-slate-300">·</span>
+                  <span className="text-blue-700">I:{counts.I}</span>
+                  <span className="mx-1 text-slate-300">·</span>
+                  <span className="text-rose-700">A:{counts.A}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={saveAttendance}
+                  className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white active:scale-[0.98]"
+                >
+                  <CheckCheck className="h-4 w-4" />
+                  Simpan Presensi
+                </button>
+              </div>
             </div>
           </div>
         )
@@ -1222,7 +1413,7 @@ export const KbmView: React.FC<KbmViewProps> = ({ db, initialTab, initialClassId
                   return (
                     <div
                       key={j.id}
-                      className="flex flex-col gap-4 rounded-2xl border border-[#DCE6F3] bg-white p-5 shadow-[0_2px_10px_rgba(15,41,74,0.04)] transition-all hover:border-[#BBD4F7] sm:flex-row sm:justify-between"
+                      className="flex flex-col gap-3.5 md:gap-4 rounded-2xl border border-slate-200/80 md:border-[#DCE6F3] bg-white p-4 md:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:shadow-[0_2px_10px_rgba(15,41,74,0.04)] transition-all hover:border-slate-300 md:hover:border-[#BBD4F7] sm:flex-row sm:justify-between"
                     >
                       <div className="min-w-0 space-y-2.5">
                         <div className="flex flex-wrap items-center gap-2">
@@ -1327,12 +1518,12 @@ export const KbmView: React.FC<KbmViewProps> = ({ db, initialTab, initialClassId
                         ) : null}
                       </div>
 
-                      <div className="flex shrink-0 items-start gap-1.5">
+                      <div className="flex shrink-0 items-center md:items-start gap-2 md:gap-1.5">
                         <button
                           type="button"
                           onClick={() => startEditJournal(j)}
                           aria-label="Edit jurnal"
-                          className="rounded-xl border border-[#DCE6F3] bg-[#F8FBFF] p-2 text-[#4F6A8C] transition-colors hover:border-[#BFDBFE] hover:bg-[#EFF6FF] hover:text-[#1D4ED8]"
+                          className="inline-flex h-10 w-10 md:h-auto md:w-auto items-center justify-center rounded-xl border border-slate-200 md:border-[#DCE6F3] bg-slate-50 md:bg-[#F8FBFF] md:p-2 text-slate-600 md:text-[#4F6A8C] transition-colors hover:bg-slate-100 md:hover:border-[#BFDBFE] md:hover:bg-[#EFF6FF] md:hover:text-[#1D4ED8]"
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
@@ -1340,7 +1531,7 @@ export const KbmView: React.FC<KbmViewProps> = ({ db, initialTab, initialClassId
                           type="button"
                           onClick={() => setPendingDeleteJournal(j)}
                           aria-label="Hapus jurnal"
-                          className="rounded-xl border border-[#DCE6F3] bg-[#F8FBFF] p-2 text-[#647E9E] transition-colors hover:border-[#FECACA] hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
+                          className="inline-flex h-10 w-10 md:h-auto md:w-auto items-center justify-center rounded-xl border border-slate-200 md:border-[#DCE6F3] bg-slate-50 md:bg-[#F8FBFF] md:p-2 text-slate-500 md:text-[#647E9E] transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 md:hover:border-[#FECACA] md:hover:bg-[#FEE2E2] md:hover:text-[#B91C1C]"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
